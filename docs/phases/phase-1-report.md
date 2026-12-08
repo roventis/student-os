@@ -2,15 +2,11 @@
 
 ## 1. Outcome
 
-**Phase 1 code, tests and docs are complete and verified, but the Phase 1
-acceptance gate is NOT met: no debug APK could be built on this VM.**
-`flutter analyze` is clean and all 43 tests pass (re-verified on every
-retry run). The APK build was retried 7 times after user approval
-(2026-12-08 12:27 PST) with the Gradle distribution pre-seeded and
-SHA-256-verified; every attempt failed in the Gradle daemon phase. Root
-cause is an environment defect, not the project: **JVM processes on this
-VM cannot complete loopback TCP connections** (see §9). No APK exists.
-Nothing in this report fabricates a build success, size or hash.
+**Phase 1 is COMPLETE and the acceptance gate is MET.** All code, themes,
+screens, tests and docs are done and verified, and the debug APK was
+built successfully by GitHub Actions (see §9) after the dev VM proved
+unable to run Gradle. `flutter analyze` is clean, all 43 tests pass,
+and the APK is verified (package, version, size, SHA-256).
 
 ## 2. Project location
 
@@ -102,7 +98,39 @@ offline banner are all exercised. Responsive: single column <600dp,
   `minimumSize`, DemoBanner overflow at 360dp, add-task dialog disposing
   its controller mid-animation, deprecated Radio APIs.
 
-## 9. Android APK — ❌ BLOCKED (no APK produced)
+## 9. Android APK — ✅ BUILT (GitHub Actions; blocked on the dev VM)
+
+### 9a. Cloud build — SUCCESS (2026-12-08 13:01 PST)
+
+- **Host:** GitHub Actions, `ubuntu-latest`, Temurin JDK 17, Flutter
+  3.35.7. Repo: `roventis/student-os` (private). Workflow:
+  `.github/workflows/android-debug-apk.yml` (runs on push to `master`
+  + manual dispatch; steps: `pub get`, `analyze`, `test`,
+  `build apk --debug`, upload artifact).
+- **Run:** [#48158676245](https://github.com/roventis/student-os/actions/runs/48158676245)
+  — all steps green, job finished in 8m52s. Artifact
+  `StudentOS-0.1.0-debug` (30-day retention).
+- **Verification (artifact downloaded and checked locally):**
+  - Package: `com.roventis.student_os` ✓
+  - `versionCode='1' versionName='0.1.0'` (0.1.0+1) ✓
+  - Launchable activity: `com.roventis.student_os.MainActivity` ✓
+  - Size: **150,173,461 bytes** (~143.2 MiB — normal for a Flutter
+    debug APK, which bundles the Dart VM and debug info)
+  - SHA-256:
+    `b3fbe0ebe66a7d8266719ebbfe485ffae07c39cf5f0e31c10c353757b6f118db`
+  - Local copy: `dist/android/StudentOS-0.1.0-debug.apk` (same hash;
+    `dist/` is git-ignored — APKs are distributed via the CI artifact,
+    not committed).
+- **CI warnings (non-blocking):** Node.js 20 deprecation notice on
+  `actions/checkout@v4` / `setup-java@v4` / `upload-artifact@v4`, and
+  `setup-java v4 is deprecated, migrate to v5`. Neither failed the
+  build; bumping `setup-java` to v5 is a minor cleanup for later.
+- **Not yet done:** install/launch on a real device — no
+  emulator/device exists on the dev VM, so the APK has not been
+  launched anywhere yet. Install it on an Android phone and check
+  onboarding → role picker → dashboards → theme switching.
+
+### 9b. Dev-VM builds — ❌ BLOCKED (environment defect, not the project)
 
 - **Command:** `flutter build apk --debug` (plus direct
   `./gradlew assembleDebug --no-daemon --stacktrace/--debug` runs).
@@ -176,20 +204,16 @@ offline banner are all exercised. Responsive: single column <600dp,
   Gradle daemon protocol requires JVM loopback TCP, so **no Gradle
   build can run on this VM as-is** — including `flutter build apk`.
   `flutter analyze`/`flutter test` work because they do not use Gradle.
-- **APK path/size/SHA-256:** none — `build/app/outputs/flutter-apk/`
-  does not exist. No values are reported because none exist.
+- **APK on this VM:** none was ever produced here —
+  `build/app/outputs/flutter-apk/` does not exist on the dev VM. The
+  APK in §9a was built by GitHub Actions instead.
 - **What was NOT changed:** no application source or dependency was
   modified for the retries. Host-only files touched:
   `/root/.gradle/gradle.properties` (`org.gradle.daemon=false`),
   `~/workspace/gradle-cache/` (Gradle zip + logs). Nothing committed
   from the retry work except this report.
-- **Ways to get the APK (need a user decision):**
-  1. Build on a normal machine: `cd student-os && flutter build apk
-     --debug` (Flutter 3.35.7, JDK 17, Android SDK 34) — expected to
-     work; the repo is complete and verified.
-  2. Cloud CI (e.g. GitHub Actions) building the APK from the repo.
-  3. Retry on a fresh VM/cell — the defect may be specific to this
-     cell's sandbox.
+- **Resolution:** the user chose cloud CI (§9a) — the APK now builds on
+  every push to `master`.
 
 ## 10. Git state
 
@@ -206,28 +230,24 @@ tracked files except this report (to be committed separately below).
 
 ## 11. Known limitations
 
-- No APK (blocked, §9 — environment defect, not a project defect).
-  Phase 1's acceptance gate "successfully built Android debug APK" is
-  **not met** on this VM. The code itself is verified by analyze +
-  43 passing tests, including widget tests covering onboarding, role
-  picker, navigation and theme switching.
+- The APK has not been installed/launched on a real device yet (no
+  emulator/device on the dev VM). That check is still open — install
+  `dist/android/StudentOS-0.1.0-debug.apk` on an Android phone and
+  verify onboarding, role picker, navigation and theme switching.
 - No backend, login, real data, or enforced permissions (documented only).
 - Tasks/attendance are in-memory; offline mode is a manual toggle.
 - Chrome/Android Studio absent from `flutter doctor` (accepted, Android-only).
 - Flutter warns about running as root (cosmetic on this VM).
-- No emulator/device was available, so install/launch/startup checks
-  were never performed; they remain to be done wherever the APK is
-  built.
+- CI uses `setup-java@v4` (deprecated warning, non-blocking); bump to v5
+  as a minor cleanup.
 
 ## 12. Remaining tasks / Phase 2 recommendation
 
-1. **Decide how the APK gets built** (§9: own machine, cloud CI, or a
-   fresh VM) and verify the APK there (package `com.roventis.student_os`,
-   version `0.1.0+1`, size + SHA-256, install/launch, onboarding, role
-   picker, navigation, theme switching, no startup crash).
-2. Then start Phase 2 (auth + backend) only after the APK exists and the
-   Phase 1 gate is genuinely met. Phase 2 does not depend on this VM's
-   Gradle defect (backend work is Dart/FastAPI, no Gradle daemon).
+1. **Install the APK on an Android phone** and verify onboarding, role
+   picker, navigation, theme switching and no startup crash (§9a).
+2. **Phase 2 can now start** whenever the user authorizes it (auth +
+   backend). It does not depend on the dev VM's Gradle defect (backend
+   work is Dart/FastAPI, no Gradle daemon).
 3. Phase 2 recommendation: FastAPI + PostgreSQL, JWT + refresh rotation,
    server-side RBAC (student role demonstrably 403 on admin endpoints),
    Dio client + secure token storage on mobile, auth screens replacing the
