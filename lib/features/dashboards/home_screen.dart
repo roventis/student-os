@@ -5,16 +5,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/user_role.dart';
 import '../../core/providers/role_provider.dart';
+import '../../core/theme/tokens.dart';
 import '../../shared/widgets/demo_banner.dart';
 import '../../shared/widgets/states.dart';
-import 'admin_dashboard.dart';
 import 'faculty_dashboard.dart';
+import 'hod_dashboard.dart';
+import 'institution_admin_dashboard.dart';
 import 'parent_dashboard.dart';
+import 'principal_dashboard.dart';
 import 'student_dashboard.dart';
+import 'super_admin_dashboard.dart';
 
 /// Home tab: picks the dashboard for the current role. Shows a brief
 /// skeleton while the (demo) dashboard "loads" so the loading state is
-/// exercised on every visit.
+/// exercised on every visit; the skeleton cross-fades into content over
+/// [AppMotion.screen].
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
 
@@ -37,9 +42,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget build(BuildContext context) {
     final role = ref.watch(roleProvider);
     return ResponsiveBody(
-      child: _loading
-          ? const LoadingSkeleton(itemCount: 4)
-          : _dashboardFor(role),
+      child: AnimatedSwitcher(
+        duration: AppMotion.screen,
+        switchInCurve: AppMotion.emphasizedDecelerate,
+        switchOutCurve: AppMotion.emphasizedAccelerate,
+        child: _loading
+            ? const LoadingSkeleton(key: ValueKey('loading'), itemCount: 4)
+            : KeyedSubtree(key: ValueKey(role), child: _dashboardFor(role)),
+      ),
     );
   }
 
@@ -53,15 +63,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       case UserRole.parent:
         return const ParentDashboard();
       case UserRole.institutionAdmin:
-        return const AdminDashboard(
-          variant: AdminDashboardVariant.institutionAdmin,
-        );
+        return const InstitutionAdminDashboard();
       case UserRole.principal:
-        return const AdminDashboard(variant: AdminDashboardVariant.principal);
+        return const PrincipalDashboard();
       case UserRole.hod:
-        return const AdminDashboard(variant: AdminDashboardVariant.hod);
+        return const HodDashboard();
       case UserRole.superAdmin:
-        return const AdminDashboard(variant: AdminDashboardVariant.superAdmin);
+        return const SuperAdminDashboard();
     }
   }
 }
