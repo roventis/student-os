@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/tokens.dart';
+import '../../core/theme/typography.dart';
 import '../../shared/widgets/demo_banner.dart';
 
 /// AI Study Assistant — Phase 1 placeholder chat.
@@ -9,6 +10,9 @@ import '../../shared/widgets/demo_banner.dart';
 /// demo responses chosen by keyword. The assistant never fabricates
 /// grades, attendance, examination dates or fee records: questions about
 /// official records get a refusal that points at the real record screens.
+///
+/// The canned-reply logic below is unchanged from Phase 1 — only the
+/// presentation changed (bubbles, suggestion chips, typing indicator).
 class AiAssistantScreen extends StatefulWidget {
   const AiAssistantScreen({super.key});
 
@@ -18,6 +22,7 @@ class AiAssistantScreen extends StatefulWidget {
 
 class _AiAssistantScreenState extends State<AiAssistantScreen> {
   final _controller = TextEditingController();
+  final _scrollController = ScrollController();
   final _messages = <({bool fromUser, String text})>[
     (
       fromUser: false,
@@ -26,6 +31,9 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
           'concept, build a revision plan, or make practice questions.',
     ),
   ];
+
+  /// Shown while the canned reply is being "composed".
+  bool _typing = false;
 
   static const _officialRecordWords = [
     'grade',
@@ -37,6 +45,13 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     'fees',
     'exam date',
     'result',
+  ];
+
+  static const _suggestions = [
+    'Explain photosynthesis',
+    'Binary trees',
+    'Make a revision plan',
+    'Give me a practice question',
   ];
 
   String _cannedReply(String input) {
@@ -75,17 +90,39 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
 
   void _send() {
     final text = _controller.text.trim();
-    if (text.isEmpty) return;
+    if (text.isEmpty || _typing) return;
+    final reply = _cannedReply(text);
     setState(() {
       _messages.add((fromUser: true, text: text));
-      _messages.add((fromUser: false, text: _cannedReply(text)));
+      _typing = true;
     });
     _controller.clear();
+    _scrollToBottom();
+    // The reply is local and instant, but a short typing pause reads as a
+    // conversation instead of an echo. The indicator is removed with the
+    // reply, so no animation runs forever.
+    Future<void>.delayed(const Duration(milliseconds: 600), () {
+      if (!mounted) return;
+      setState(() {
+        _typing = false;
+        _messages.add((fromUser: false, text: reply));
+      });
+      _scrollToBottom();
+    });
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+      }
+    });
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -121,7 +158,7 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                     child: Text(
                       'AI backend not connected in Phase 1 — answers are '
                       'local demo responses, not live AI.',
-                      style: theme.textTheme.bodySmall?.copyWith(
+                      style: AppTypography.bodySmall.copyWith(
                         color: theme.colorScheme.onErrorContainer,
                         fontWeight: FontWeight.w600,
                       ),
@@ -135,42 +172,48 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
             const SizedBox(height: AppTokens.space12),
             Expanded(
               child: ListView.builder(
-                itemCount: _messages.length,
+                controller: _scrollController,
+                itemCount: _messages.length + (_typing ? 1 : 0),
                 itemBuilder: (context, index) {
+                  if (_typing && index == _messages.length) {
+                    return const Align(
+                      alignment: Alignment.centerLeft,
+                      child: _TypingIndicator(),
+                    );
+                  }
                   final message = _messages[index];
-                  final alignment = message.fromUser
-                      ? Alignment.centerRight
-                      : Alignment.centerLeft;
-                  return Align(
-                    alignment: alignment,
-                    child: Container(
-                      constraints: const BoxConstraints(maxWidth: 480),
-                      margin: const EdgeInsets.only(bottom: AppTokens.space8),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppTokens.space12,
-                        vertical: AppTokens.space12,
-                      ),
-                      decoration: BoxDecoration(
-                        color: message.fromUser
-                            ? theme.colorScheme.primary
-                            : theme.colorScheme.surfaceContainerHighest,
-                        borderRadius: BorderRadius.circular(AppTokens.radiusM),
-                      ),
-                      child: Text(
-                        message.text,
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: message.fromUser
-                              ? theme.colorScheme.onPrimary
-                              : theme.colorScheme.onSurface,
-                        ),
-                      ),
-                    ),
+                  return _MessageBubble(
+                    fromUser: message.fromUser,
+                    text: message.text,
                   );
                 },
               ),
             ),
             const SizedBox(height: AppTokens.space8),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: _suggestions
+                    .map(
+                      (chip) => Padding(
+                        padding: const EdgeInsets.only(right: AppTokens.space8),
+                        child: ActionChip(
+                          label: Text(chip),
+                          onPressed: _typing
+                              ? null
+                              : () {
+                                  _controller.text = chip;
+                                  _send();
+                                },
+                        ),
+                      ),
+                    )
+                    .toList(),
+              ),
+            ),
+            const SizedBox(height: AppTokens.space8),
             Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(
                   child: TextField(
@@ -183,44 +226,162 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                   ),
                 ),
                 const SizedBox(width: AppTokens.space8),
-                FilledButton(
+                IconButton.filled(
                   onPressed: _send,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(
-                      AppTokens.minTouchTarget,
-                      AppTokens.minTouchTarget,
-                    ),
-                    padding: EdgeInsets.zero,
-                    shape: const CircleBorder(),
-                  ),
-                  child: const Icon(Icons.send),
+                  icon: const Icon(Icons.send),
+                  tooltip: 'Send message',
                 ),
               ],
             ),
             const SizedBox(height: AppTokens.space8),
-            Wrap(
-              spacing: AppTokens.space8,
-              children:
-                  [
-                        'Explain photosynthesis',
-                        'Binary trees',
-                        'Make a revision plan',
-                        'Give me a practice question',
-                      ]
-                      .map(
-                        (chip) => ActionChip(
-                          label: Text(chip),
-                          onPressed: () {
-                            _controller.text = chip;
-                            _send();
-                          },
-                        ),
-                      )
-                      .toList(),
-            ),
-            const SizedBox(height: AppTokens.space8),
             const _AiDisclaimer(),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MessageBubble extends StatelessWidget {
+  const _MessageBubble({required this.fromUser, required this.text});
+
+  final bool fromUser;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final bubble = Container(
+      constraints: const BoxConstraints(maxWidth: 480),
+      margin: const EdgeInsets.only(bottom: AppTokens.space8),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppTokens.space12,
+        vertical: AppTokens.space12,
+      ),
+      decoration: BoxDecoration(
+        color: fromUser
+            ? theme.colorScheme.primary
+            : theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(
+            fromUser ? AppTokens.radiusM : AppTokens.radiusS,
+          ),
+          topRight: Radius.circular(
+            fromUser ? AppTokens.radiusS : AppTokens.radiusM,
+          ),
+          bottomLeft: const Radius.circular(AppTokens.radiusM),
+          bottomRight: const Radius.circular(AppTokens.radiusM),
+        ),
+      ),
+      child: Text(
+        text,
+        style: AppTypography.body.copyWith(
+          color: fromUser
+              ? theme.colorScheme.onPrimary
+              : theme.colorScheme.onSurface,
+        ),
+      ),
+    );
+    if (fromUser) {
+      return Align(alignment: Alignment.centerRight, child: bubble);
+    }
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: theme.colorScheme.primaryContainer,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            Icons.auto_awesome_outlined,
+            size: 18,
+            color: theme.colorScheme.primary,
+            semanticLabel: 'Assistant',
+          ),
+        ),
+        const SizedBox(width: AppTokens.space8),
+        Flexible(child: bubble),
+      ],
+    );
+  }
+}
+
+/// Three animated dots shown while the canned reply is being composed.
+/// Mounted only while typing, so the animation stops with the reply.
+class _TypingIndicator extends StatefulWidget {
+  const _TypingIndicator();
+
+  @override
+  State<_TypingIndicator> createState() => _TypingIndicatorState();
+}
+
+class _TypingIndicatorState extends State<_TypingIndicator>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      label: 'Assistant is typing',
+      child: Container(
+        margin: const EdgeInsets.only(bottom: AppTokens.space8),
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTokens.space16,
+          vertical: AppTokens.space12,
+        ),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(AppTokens.radiusM),
+        ),
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            return Row(
+              mainAxisSize: MainAxisSize.min,
+              children: List.generate(3, (index) {
+                final phase = (_controller.value * 3 - index * 0.33).clamp(
+                  0.0,
+                  1.0,
+                );
+                final opacity =
+                    0.35 + 0.65 * (1 - (phase - 0.5).abs() * 2).clamp(0.0, 1.0);
+                return Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppTokens.space4,
+                  ),
+                  child: Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.onSurfaceVariant.withValues(
+                        alpha: opacity,
+                      ),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                );
+              }),
+            );
+          },
         ),
       ),
     );

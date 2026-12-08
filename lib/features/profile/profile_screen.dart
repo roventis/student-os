@@ -7,8 +7,11 @@ import '../../core/models/user_role.dart';
 import '../../core/providers/onboarding_provider.dart';
 import '../../core/providers/role_provider.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/theme/typography.dart';
+import '../../core/utils/academic_calc.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/demo_banner.dart';
+import '../../shared/widgets/dialogs.dart';
 
 /// Profile tab: who is signed in (demo), role, institution, and actions:
 /// switch role, settings, sign out (back to onboarding).
@@ -16,25 +19,13 @@ class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   Future<void> _signOut(BuildContext context, WidgetRef ref) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text(
+    final confirmed = await ConfirmDialog.show(
+      context,
+      title: 'Sign out?',
+      message:
           'You will return to onboarding. Your demo role choice will be '
           'cleared.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Sign out'),
-          ),
-        ],
-      ),
+      confirmLabel: 'Sign out',
     );
     if (confirmed == true) {
       await ref.read(roleProvider.notifier).clear();
@@ -65,12 +56,11 @@ class ProfileScreen extends ConsumerWidget {
                 child: Row(
                   children: [
                     CircleAvatar(
-                      radius: 32,
+                      radius: 28,
                       backgroundColor: theme.colorScheme.primaryContainer,
                       child: Text(
                         name.characters.first,
-                        style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
+                        style: AppTypography.pageTitle.copyWith(
                           color: theme.colorScheme.primary,
                         ),
                       ),
@@ -80,22 +70,18 @@ class ProfileScreen extends ConsumerWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            name,
-                            style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
+                          Text(name, style: AppTypography.sectionTitle),
+                          const SizedBox(height: AppTokens.space4),
                           Text(
                             role?.displayName ?? 'No role selected',
-                            style: theme.textTheme.bodyMedium?.copyWith(
+                            style: AppTypography.label.copyWith(
                               color: theme.colorScheme.primary,
-                              fontWeight: FontWeight.w600,
                             ),
                           ),
+                          const SizedBox(height: AppTokens.space4),
                           Text(
                             DemoData.institutionName,
-                            style: theme.textTheme.bodySmall?.copyWith(
+                            style: AppTypography.bodySmall.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
                           ),
@@ -106,35 +92,59 @@ class ProfileScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: AppTokens.space16),
+              SectionHeader(title: 'Account'),
+              const SizedBox(height: AppTokens.space8),
+              AppCard(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppTokens.space16,
+                  vertical: AppTokens.space8,
+                ),
+                child: Column(
+                  children: [
+                    _ActionRow(
+                      icon: Icons.swap_horiz_outlined,
+                      title: 'Switch role',
+                      subtitle: 'Preview another dashboard',
+                      onTap: () => context.push('/role-picker'),
+                    ),
+                    const Divider(height: 1),
+                    _ActionRow(
+                      icon: Icons.settings_outlined,
+                      title: 'Settings',
+                      subtitle: 'Theme, offline demo, about',
+                      onTap: () => context.push('/settings'),
+                    ),
+                    const Divider(height: 1),
+                    _ActionRow(
+                      icon: Icons.notifications_outlined,
+                      title: 'Notifications',
+                      subtitle: 'Announcements and alerts',
+                      onTap: () => context.push('/notifications'),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppTokens.space16),
+              SectionHeader(title: 'Academic information'),
+              const SizedBox(height: AppTokens.space8),
               AppCard(
                 child: Column(
                   children: [
-                    ListTile(
-                      leading: const Icon(Icons.swap_horiz_outlined),
-                      title: const Text('Switch role'),
-                      subtitle: const Text('Preview another dashboard'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push('/role-picker'),
-                      contentPadding: EdgeInsets.zero,
+                    _InfoRow(
+                      label: 'Institution',
+                      value: DemoData.institutionName,
                     ),
-                    const Divider(),
-                    ListTile(
-                      leading: const Icon(Icons.settings_outlined),
-                      title: const Text('Settings'),
-                      subtitle: const Text('Theme, offline demo, about'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push('/settings'),
-                      contentPadding: EdgeInsets.zero,
+                    const SizedBox(height: AppTokens.space12),
+                    _InfoRow(
+                      label: 'Academic year',
+                      value: DemoData.academicYear,
                     ),
-                    const Divider(),
-                    ListTile(
-                      leading: const Icon(Icons.notifications_outlined),
-                      title: const Text('Notifications'),
-                      subtitle: const Text('Announcements and alerts'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push('/notifications'),
-                      contentPadding: EdgeInsets.zero,
+                    const SizedBox(height: AppTokens.space12),
+                    _InfoRow(
+                      label: 'Role',
+                      value: role?.description ?? 'No role selected',
                     ),
+                    ..._roleRows(role),
                   ],
                 ),
               ),
@@ -151,7 +161,7 @@ class ProfileScreen extends ConsumerWidget {
               Text(
                 'Student OS 0.1.0 · Roventis Technologies · Phase 1 demo. '
                 'Sign-in, backend sync and real records arrive in Phase 2.',
-                style: theme.textTheme.bodySmall?.copyWith(
+                style: AppTypography.bodySmall.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
                 textAlign: TextAlign.center,
@@ -160,6 +170,166 @@ class ProfileScreen extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+
+  /// Demo academic rows for the current role. All values come from
+  /// [DemoData] and are labelled as demo by the banner above.
+  List<Widget> _roleRows(UserRole? role) {
+    switch (role) {
+      case UserRole.student:
+        final percent = attendancePercentage(
+          attended: DemoData.attendanceAttended,
+          total: DemoData.attendanceTotal,
+        ).round();
+        return [
+          const SizedBox(height: AppTokens.space12),
+          _InfoRow(
+            label: 'Attendance',
+            value:
+                '${DemoData.attendanceAttended} of '
+                '${DemoData.attendanceTotal} classes · $percent%',
+          ),
+          const SizedBox(height: AppTokens.space12),
+          _InfoRow(
+            label: 'Study streak',
+            value: '${DemoData.studyStreakDays} days',
+          ),
+          const SizedBox(height: AppTokens.space12),
+          _InfoRow(
+            label: 'Next exam',
+            value:
+                '${DemoData.examName} · in ${DemoData.examCountdownDays} days',
+          ),
+        ];
+      case UserRole.faculty:
+        return [
+          const SizedBox(height: AppTokens.space12),
+          _InfoRow(
+            label: 'Classes today',
+            value: '${DemoData.todaysClasses.length} classes',
+          ),
+          const SizedBox(height: AppTokens.space12),
+          _InfoRow(
+            label: 'Pending evaluations',
+            value: '${DemoData.pendingEvaluations}',
+          ),
+          const SizedBox(height: AppTokens.space12),
+          _InfoRow(
+            label: 'Assignments to review',
+            value: '${DemoData.assignmentsToReview}',
+          ),
+        ];
+      case UserRole.parent:
+        return [
+          const SizedBox(height: AppTokens.space12),
+          _InfoRow(label: 'Linked student', value: DemoData.studentName),
+          const SizedBox(height: AppTokens.space12),
+          const _InfoRow(label: 'Fee balance', value: '₹18,500'),
+        ];
+      case UserRole.superAdmin:
+      case UserRole.institutionAdmin:
+      case UserRole.principal:
+      case UserRole.hod:
+        return [
+          const SizedBox(height: AppTokens.space12),
+          _InfoRow(label: 'Total students', value: '${DemoData.totalStudents}'),
+          const SizedBox(height: AppTokens.space12),
+          _InfoRow(label: 'Total faculty', value: '${DemoData.totalFaculty}'),
+          const SizedBox(height: AppTokens.space12),
+          _InfoRow(
+            label: 'Institution attendance',
+            value: '${DemoData.institutionAttendance}%',
+          ),
+        ];
+      case null:
+        return [];
+    }
+  }
+}
+
+class _ActionRow extends StatelessWidget {
+  const _ActionRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppTokens.radiusS),
+        child: SizedBox(
+          height: 56,
+          child: Row(
+            children: [
+              Icon(icon, color: theme.colorScheme.onSurfaceVariant),
+              const SizedBox(width: AppTokens.space16),
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: AppTypography.cardTitle),
+                    Text(
+                      subtitle,
+                      style: AppTypography.bodySmall.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 120,
+          child: Text(
+            label,
+            style: AppTypography.bodySmall.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(
+            value,
+            style: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
+          ),
+        ),
+      ],
     );
   }
 }

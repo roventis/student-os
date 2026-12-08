@@ -2,13 +2,19 @@ import 'package:flutter/material.dart';
 
 import '../../core/demo_data.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/theme/typography.dart';
 import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
+import '../../shared/widgets/states.dart';
 
 /// Fast attendance marking for faculty (Phase 4 scope, local-only in
 /// Phase 1). Tapping a class opens its student list; each student toggles
 /// Present/Absent; Save confirms locally. Nothing is sent to a server yet —
 /// official attendance is never overwritten by stale offline data.
+///
+/// One-handed marking: big Present/Absent segmented toggles, a live
+/// present count, and Mark-all shortcuts above the list.
 class AttendanceMarkingScreen extends StatefulWidget {
   const AttendanceMarkingScreen({super.key});
 
@@ -23,116 +29,235 @@ class _AttendanceMarkingScreenState extends State<AttendanceMarkingScreen> {
     for (final s in DemoData.classStudents) s.admissionNo: true,
   };
 
+  int get _presentCount => _present.values.where((v) => v).length;
+
+  void _markAll(bool present) {
+    setState(() {
+      for (final key in _present.keys) {
+        _present[key] = present;
+      }
+    });
+  }
+
+  String _initials(String name) {
+    final parts = name.trim().split(RegExp(r'\s+'));
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return (parts.first[0] + parts.last[0]).toUpperCase();
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Mark attendance')),
-      body: ResponsiveBody(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const DemoBanner(),
-            const SizedBox(height: AppTokens.space16),
-            Text(
-              'Pick a class',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: AppTokens.space8),
-            ...DemoData.todaysClasses.map(
-              (cls) => Padding(
-                padding: const EdgeInsets.only(bottom: AppTokens.space8),
-                child: AppCard(
-                  onTap: () => setState(() {
-                    _selectedClass = cls.subject;
-                  }),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '${cls.subject} · ${cls.start} – ${cls.end}',
-                          style: theme.textTheme.titleSmall,
+      // Save stays pinned and reachable while the (short) student list
+      // scrolls above it.
+      bottomNavigationBar: _selectedClass == null
+          ? null
+          : SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppTokens.space16,
+                  AppTokens.space8,
+                  AppTokens.space16,
+                  AppTokens.space16,
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            'Attendance saved locally (demo): '
+                            '$_presentCount/${DemoData.classStudents.length} '
+                            'present in $_selectedClass. Syncs to the server '
+                            'in Phase 2.',
+                          ),
                         ),
-                      ),
-                      RadioGroup<String>(
-                        groupValue: _selectedClass,
-                        onChanged: (value) => setState(() {
-                          _selectedClass = value;
-                        }),
-                        child: Radio<String>(value: cls.subject),
-                      ),
-                    ],
+                      );
+                    },
+                    icon: const Icon(Icons.check),
+                    label: const Text('Save attendance'),
                   ),
                 ),
               ),
             ),
-            if (_selectedClass != null) ...[
+      body: ResponsiveBody(
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const DemoBanner(),
               const SizedBox(height: AppTokens.space16),
-              Text(
-                '$_selectedClass · ${DemoData.classStudents.length} students',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+              Semantics(
+                header: true,
+                child: Text('Pick a class', style: AppTypography.sectionTitle),
               ),
               const SizedBox(height: AppTokens.space8),
-              Expanded(
-                child: ListView.builder(
-                  itemCount: DemoData.classStudents.length,
-                  itemBuilder: (context, index) {
-                    final student = DemoData.classStudents[index];
-                    final isPresent = _present[student.admissionNo] ?? true;
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: AppTokens.space8),
-                      child: ListTile(
-                        title: Text(student.name),
-                        subtitle: Text(student.admissionNo),
-                        trailing: SegmentedButton<bool>(
-                          segments: const [
-                            ButtonSegment(value: true, label: Text('Present')),
-                            ButtonSegment(value: false, label: Text('Absent')),
-                          ],
-                          selected: {isPresent},
-                          onSelectionChanged: (selection) {
-                            setState(() {
-                              _present[student.admissionNo] = selection.first;
-                            });
-                          },
+              ...DemoData.todaysClasses.map((cls) {
+                final isSelected = _selectedClass == cls.subject;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: AppTokens.space8),
+                  child: AppCard(
+                    onTap: () => setState(() {
+                      _selectedClass = cls.subject;
+                    }),
+                    semanticLabel:
+                        '${cls.subject}, ${cls.start} to ${cls.end}, '
+                        '${cls.room}',
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(cls.subject, style: AppTypography.cardTitle),
+                              const SizedBox(height: AppTokens.space4),
+                              Text(
+                                '${cls.start} – ${cls.end} · ${cls.room} · '
+                                '${cls.faculty}',
+                                style: AppTypography.bodySmall.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: AppTokens.space12),
+                        if (isSelected)
+                          StatusBadge(tone: BadgeTone.info, label: 'Selected')
+                        else
+                          RadioGroup<String>(
+                            groupValue: _selectedClass,
+                            onChanged: (value) => setState(() {
+                              _selectedClass = value;
+                            }),
+                            child: Radio<String>(value: cls.subject),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
+              if (_selectedClass != null) ...[
+                const SizedBox(height: AppTokens.space16),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Semantics(
+                        header: true,
+                        child: Text(
+                          '$_selectedClass · ${DemoData.classStudents.length} students',
+                          style: AppTypography.sectionTitle,
                         ),
                       ),
-                    );
-                  },
+                    ),
+                    StatusBadge(
+                      tone: BadgeTone.success,
+                      label: '$_presentCount present',
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: AppTokens.space8),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  onPressed: () {
-                    final presentCount = _present.values.where((v) => v).length;
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          'Attendance saved locally (demo): '
-                          '$presentCount/${DemoData.classStudents.length} '
-                          'present in $_selectedClass. Syncs to the server '
-                          'in Phase 2.',
-                        ),
+                const SizedBox(height: AppTokens.space8),
+                Row(
+                  children: [
+                    Text(
+                      'Mark all:',
+                      style: AppTypography.bodySmall.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
-                    );
-                  },
-                  icon: const Icon(Icons.check),
-                  label: const Text('Save attendance'),
+                    ),
+                    TextButton(
+                      onPressed: () => _markAll(true),
+                      child: const Text('All present'),
+                    ),
+                    TextButton(
+                      onPressed: () => _markAll(false),
+                      child: const Text('All absent'),
+                    ),
+                  ],
                 ),
-              ),
-            ] else
-              const Expanded(
-                child: Center(
-                  child: Text('Select a class above to mark attendance.'),
+                const SizedBox(height: AppTokens.space8),
+                // Six students: a plain Column is fine (no lazy list needed)
+                // and keeps the whole screen scrollable instead of nesting
+                // a ListView inside an Expanded Column.
+                ...DemoData.classStudents.map((student) {
+                  final isPresent = _present[student.admissionNo] ?? true;
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: AppTokens.space8),
+                    child: AppCard(
+                      padding: const EdgeInsets.all(AppTokens.space12),
+                      semanticLabel:
+                          '${student.name}, ${student.admissionNo}, '
+                          '${isPresent ? 'present' : 'absent'}',
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 20,
+                            backgroundColor: theme.colorScheme.primaryContainer,
+                            child: Text(
+                              _initials(student.name),
+                              style: AppTypography.cardTitle.copyWith(
+                                color: theme.colorScheme.onPrimaryContainer,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: AppTokens.space12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  student.name,
+                                  style: AppTypography.cardTitle,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                Text(
+                                  student.admissionNo,
+                                  style: AppTypography.bodySmall.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: AppTokens.space8),
+                          SegmentedButton<bool>(
+                            segments: const [
+                              ButtonSegment(
+                                value: true,
+                                label: Text('Present'),
+                              ),
+                              ButtonSegment(
+                                value: false,
+                                label: Text('Absent'),
+                              ),
+                            ],
+                            selected: {isPresent},
+                            onSelectionChanged: (selection) {
+                              setState(() {
+                                _present[student.admissionNo] = selection.first;
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }),
+                const SizedBox(height: AppTokens.space16),
+              ] else
+                const SizedBox(
+                  height: 240,
+                  child: EmptyState(
+                    icon: Icons.event_available_outlined,
+                    title: 'No class selected',
+                    message: 'Select a class above to mark attendance.',
+                  ),
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

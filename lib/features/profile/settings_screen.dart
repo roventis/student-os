@@ -4,14 +4,31 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/providers/tasks_provider.dart';
 import '../../core/providers/theme_provider.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/theme/typography.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/demo_banner.dart';
 
 /// Settings: theme (system/light/dark), offline simulation toggle, and
 /// about. The offline toggle is a manual Phase 1 demo — a real
 /// connectivity check lands in Phase 11.
+///
+/// Every change confirms itself with a SnackBar, and the theme choice and
+/// offline toggle persist exactly as implemented in Phase 1 (via
+/// [themeProvider] / [offlineProvider]).
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
+
+  static const _modeIcons = {
+    AppThemeMode.system: Icons.settings_brightness_outlined,
+    AppThemeMode.light: Icons.light_mode_outlined,
+    AppThemeMode.dark: Icons.dark_mode_outlined,
+  };
+
+  void _showFeedback(BuildContext context, String message) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(content: Text(message)));
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,12 +42,9 @@ class SettingsScreen extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Appearance',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              const DemoBanner(),
+              const SizedBox(height: AppTokens.space16),
+              SectionHeader(title: 'Appearance'),
               const SizedBox(height: AppTokens.space8),
               AppCard(
                 child: RadioGroup<AppThemeMode>(
@@ -38,6 +52,7 @@ class SettingsScreen extends ConsumerWidget {
                   onChanged: (value) {
                     if (value != null) {
                       ref.read(themeProvider.notifier).setMode(value);
+                      _showFeedback(context, 'Theme set to ${value.label}');
                     }
                   },
                   child: Column(
@@ -45,6 +60,7 @@ class SettingsScreen extends ConsumerWidget {
                       return RadioListTile<AppThemeMode>(
                         value: option,
                         title: Text(option.label),
+                        secondary: Icon(_modeIcons[option]),
                         contentPadding: EdgeInsets.zero,
                       );
                     }).toList(),
@@ -52,12 +68,7 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: AppTokens.space24),
-              Text(
-                'Connectivity',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              SectionHeader(title: 'Connectivity'),
               const SizedBox(height: AppTokens.space8),
               AppCard(
                 child: SwitchListTile(
@@ -68,18 +79,20 @@ class SettingsScreen extends ConsumerWidget {
                     'to load, so the error state can be tried. No real '
                     'connectivity check in Phase 1.',
                   ),
-                  onChanged: (value) =>
-                      ref.read(offlineProvider.notifier).setOffline(value),
+                  onChanged: (value) {
+                    ref.read(offlineProvider.notifier).setOffline(value);
+                    _showFeedback(
+                      context,
+                      value
+                          ? 'Offline simulation on'
+                          : 'Offline simulation off',
+                    );
+                  },
                   contentPadding: EdgeInsets.zero,
                 ),
               ),
               const SizedBox(height: AppTokens.space24),
-              Text(
-                'About',
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+              SectionHeader(title: 'About'),
               const SizedBox(height: AppTokens.space8),
               AppCard(
                 child: Column(
@@ -92,8 +105,23 @@ class SettingsScreen extends ConsumerWidget {
                     _AboutRow(label: 'Company', value: 'Roventis Technologies'),
                     const SizedBox(height: AppTokens.space8),
                     _AboutRow(label: 'Platform', value: 'Android only'),
+                    const SizedBox(height: AppTokens.space8),
+                    _AboutRow(
+                      label: 'Data',
+                      value: 'Demo data only — no real records',
+                    ),
                   ],
                 ),
+              ),
+              const SizedBox(height: AppTokens.space16),
+              Text(
+                'Sign-in, backend sync and real records arrive in Phase 2. '
+                'A real connectivity check replaces the offline simulation '
+                'in Phase 11.',
+                style: AppTypography.bodySmall.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
               ),
             ],
           ),
@@ -118,7 +146,7 @@ class _AboutRow extends StatelessWidget {
           width: 90,
           child: Text(
             label,
-            style: theme.textTheme.bodyMedium?.copyWith(
+            style: AppTypography.bodySmall.copyWith(
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
@@ -126,9 +154,7 @@ class _AboutRow extends StatelessWidget {
         Expanded(
           child: Text(
             value,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+            style: AppTypography.body.copyWith(fontWeight: FontWeight.w600),
           ),
         ),
       ],

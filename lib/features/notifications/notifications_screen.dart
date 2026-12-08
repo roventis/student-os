@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/demo_data.dart';
+import '../../core/models/demo_models.dart';
 import '../../core/providers/tasks_provider.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/theme/typography.dart';
 import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
 import '../../shared/widgets/states.dart';
 
@@ -12,9 +15,12 @@ import '../../shared/widgets/states.dart';
 ///
 /// Demonstrates all three list states honestly:
 /// - offline (Settings toggle on) → error state with Retry;
-/// - online → announcement list;
-/// - empty → empty state (reachable by clearing, kept as a widget the
-///   empty-state path is exercised in tests via the Tasks screen).
+/// - online → announcement list, grouped by category;
+/// - empty → empty state.
+///
+/// Read/unread is display-only in Phase 1: there is no mark-read
+/// behaviour yet, so every announcement renders with its unread dot and
+/// semibold title. Tapping a row does nothing.
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
@@ -44,6 +50,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       _loading = false;
       _failed = ref.read(offlineProvider);
     });
+  }
+
+  static IconData _iconForTag(String tag) {
+    return switch (tag) {
+      'Exams' => Icons.event_note_outlined,
+      'Campus' => Icons.apartment_outlined,
+      'Fees' => Icons.receipt_long_outlined,
+      _ => Icons.notifications_outlined,
+    };
   }
 
   @override
@@ -80,55 +95,64 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                 'connection and try again.',
                       onRetry: _load,
                     )
-                  : ListView.builder(
-                      itemCount: DemoData.announcements.length,
-                      itemBuilder: (context, index) {
-                        final a = DemoData.announcements[index];
-                        return Padding(
-                          padding: const EdgeInsets.only(
-                            bottom: AppTokens.space12,
-                          ),
-                          child: AppCard(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    Chip(
-                                      label: Text(a.tag),
-                                      visualDensity: VisualDensity.compact,
-                                    ),
-                                    const Spacer(),
-                                    Text(
-                                      a.date,
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(
-                                            color: theme
-                                                .colorScheme
-                                                .onSurfaceVariant,
-                                          ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: AppTokens.space8),
-                                Text(
-                                  a.title,
-                                  style: theme.textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                const SizedBox(height: AppTokens.space4),
-                                Text(a.body),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+                  : _announcementList(theme),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _announcementList(ThemeData theme) {
+    final announcements = DemoData.announcements;
+    if (announcements.isEmpty) {
+      return const EmptyState(
+        icon: Icons.notifications_off_outlined,
+        title: 'No notifications',
+        message: 'There are no announcements right now. Check back later.',
+      );
+    }
+    // Group by tag, keeping first-appearance order, then flatten to one
+    // list: count line, then per group a header followed by its rows.
+    final groups = <String, List<DemoAnnouncement>>{};
+    for (final a in announcements) {
+      groups.putIfAbsent(a.tag, () => []).add(a);
+    }
+    final rows = <Widget>[
+      Padding(
+        padding: const EdgeInsets.only(bottom: AppTokens.space12),
+        child: Text(
+          '${announcements.length} announcements',
+          style: AppTypography.bodySmall.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    ];
+    for (final entry in groups.entries) {
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppTokens.space8),
+          child: SectionHeader(title: entry.key),
+        ),
+      );
+      for (final a in entry.value) {
+        rows.add(
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppTokens.space12),
+            child: NotificationItem(
+              title: a.title,
+              body: a.body,
+              timestamp: a.date,
+              icon: _iconForTag(a.tag),
+            ),
+          ),
+        );
+      }
+    }
+    return ListView.builder(
+      itemCount: rows.length,
+      itemBuilder: (context, index) => rows[index],
     );
   }
 }

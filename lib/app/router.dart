@@ -130,6 +130,7 @@ class _AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final offline = ref.watch(offlineProvider);
+    final theme = Theme.of(context);
     return Scaffold(
       body: Column(
         children: [
@@ -137,15 +138,28 @@ class _AppShell extends ConsumerWidget {
           Expanded(child: navigationShell),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: (index) => navigationShell.goBranch(index),
-        destinations: List.generate(
-          _labels.length,
-          (index) => NavigationDestination(
-            icon: Icon(_icons[index]),
-            selectedIcon: Icon(_selectedIcons[index]),
-            label: _labels[index],
+      // Flat navigation bar with a hairline top border instead of a
+      // shadow: hierarchy comes from the selected indicator, not
+      // elevation (Phase 1.5 flat-cards rule).
+      bottomNavigationBar: Container(
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          border: Border(
+            top: BorderSide(color: theme.colorScheme.outlineVariant),
+          ),
+        ),
+        child: NavigationBar(
+          backgroundColor: theme.colorScheme.surface,
+          elevation: 0,
+          selectedIndex: navigationShell.currentIndex,
+          onDestinationSelected: (index) => navigationShell.goBranch(index),
+          destinations: List.generate(
+            _labels.length,
+            (index) => NavigationDestination(
+              icon: Icon(_icons[index]),
+              selectedIcon: Icon(_selectedIcons[index]),
+              label: _labels[index],
+            ),
           ),
         ),
       ),
