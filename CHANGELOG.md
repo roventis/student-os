@@ -5,6 +5,35 @@ Versions are `0.1.0+1` (Phase 1) until the first backend-backed release.
 
 ## [0.1.0+1] — 2026-12-08 — Phase 1: Mobile Foundation & Design System
 
+### Phase 1.5 — Premium mobile UI/UX (2026-12-08, version unchanged)
+
+UI-only transformation; no backend, no new dependencies.
+
+- Rebuilt all screens on a shared component system (`lib/shared/widgets/`):
+  status badges, assignment/timetable/subject/faculty/announcement/
+  notification cards, metric cards with animated progress rings, page
+  headers, primary/secondary buttons, search + text fields, confirm
+  dialogs, filter bottom sheet, motion wrappers, loading skeletons,
+  error/empty states.
+- All 7 role dashboards now render distinct sections (Principal leadership
+  overview, HOD department overview, Super Admin platform overview).
+- Motion system: micro 140ms / press 160ms / card 240ms / screen 280ms /
+  onboarding 350ms, stagger 40ms, 480ms budget; reduced-motion respected.
+- DESIGN_SYSTEM.md rewritten with full token tables (colour roles light +
+  dark, typography scale, spacing, radii, motion), component inventory with
+  file paths, and usage rules. Contrast ratios recomputed and verified
+  (WCAG 2.2 AA).
+- Tests: 51 new (35 widget tests + 5 goldens + 11 screenshot captures);
+  suite is now 94 tests — 91 passed, 3 skipped for documented reasons,
+  0 failed. Golden renders at 360×800 in
+  `docs/phases/phase-1.5/screenshots/` (test renders, not device
+  screenshots).
+- Known issues (open): Parent dashboard "Fee balance" StatCard overflows
+  by ~18px at 360dp on a real device (needs a lib/ fix); faculty
+  dashboard at 320×568 and institution admin dashboard at 360×800 only
+  overflow in the wide engine test font, not in Roboto — see
+  `docs/phases/phase-1.5-report.md`.
+
 ### Added (release infrastructure — 2026-12-08)
 - GitHub Actions release workflow (`.github/workflows/release-apk.yml`):
   version tags (`v*`) build a release APK and publish it to GitHub

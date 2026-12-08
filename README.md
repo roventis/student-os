@@ -17,9 +17,12 @@ Parent).
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 > **Status: Phase 1 (Mobile Foundation & Design System) — complete.**
-> The app builds and runs with clearly-labelled **demo data**. There is no
-> backend yet: no login, no real records, no sync. See
-> [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) for what each phase adds.
+> **Phase 1.5 (premium mobile UI/UX) — complete** (UI rebuilt, 94 tests:
+> 91 passed, 3 skipped for documented reasons, 0 failed; `flutter
+> analyze` clean). The app builds and runs with clearly-labelled
+> **demo data**. There is no backend yet: no login, no real records, no
+> sync. See [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) for what
+> each phase adds.
 
 ## 📥 Download
 
@@ -49,6 +52,28 @@ on-device run.
 | **Notifications** | Loading skeleton, error state with Retry, announcement list |
 | **Design** | Material 3, explicit light + dark themes, 8pt grid, 48dp touch targets, responsive (single column < 600dp, centred 720dp max width above) |
 | **Quality** | 43 automated tests, all passing; `flutter analyze` clean |
+
+## ✨ What's new in Phase 1.5 (premium mobile UI/UX)
+
+The whole UI was rebuilt on the Phase 1 base — same screens and flows,
+new shared component system, motion, and states everywhere. No backend,
+no new dependencies, version unchanged (`0.1.0+1`).
+
+| Area | Details |
+|---|---|
+| **Design system** | Rewritten [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md): full token tables (colour roles light + dark, typography scale, spacing, radii, motion), component inventory with file paths, usage rules (no hardcoded values in screens, flat cards, semantic colours, reduced motion) |
+| **Components** | Shared widgets under `lib/shared/widgets/`: status badges, assignment/timetable/subject/faculty/announcement/notification cards, metric cards with animated progress rings, page headers, primary/secondary buttons, search + text fields, confirm dialogs, filter bottom sheet, motion wrappers, loading skeletons, error/empty states |
+| **Dashboards** | All 7 roles got distinct dashboards with their own sections (Principal leadership overview, HOD department overview, Super Admin platform overview — each now tested on its own strings) |
+| **Motion & states** | Micro 140ms / press 160ms / card 240ms / screen 280ms / onboarding 350ms, stagger 40ms, 480ms budget; home skeleton → content, offline error + Retry, empty tasks state |
+| **Responsive** | Student + faculty dashboards at 320×568 / 360×640 / 393×852 / 412×915 / 480×800; text scaling 1.3× without overflow |
+| **Quality** | 94 automated tests (43 Phase 1 + 51 new): 91 passed, 3 skipped for documented reasons, 0 failed; `flutter analyze` clean |
+
+Screenshots (golden-test renders of the actual widgets at 360×800, not
+device screenshots): [docs/phases/phase-1.5/screenshots/](docs/phases/phase-1.5/screenshots/).
+Full write-up: [docs/phases/phase-1.5-report.md](docs/phases/phase-1.5-report.md).
+Known limitation: the Parent dashboard fee-balance card overflows by
+~18px at 360dp on a real device — a lib/ fix is still open (see the
+report).
 
 ## 🛠 Tech stack
 
