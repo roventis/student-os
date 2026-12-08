@@ -1,31 +1,66 @@
 # Student OS
 
-**Complete education management & student productivity ecosystem — by Roventis Technologies.**
+**The complete education management & student productivity ecosystem — by Roventis Technologies.**
 
-Student OS is one Android application for a student's entire academic life:
-institution and student management, attendance, timetable, examinations,
-fees, personal productivity and an AI study assistant — with a different
-experience per role (Super Admin, Institution Admin, Principal, HOD,
-Faculty, Student, Parent).
+One Android app for a student's entire academic life: institution and
+student management, attendance, timetable, examinations, fees, personal
+productivity and an AI study assistant — with a different experience per
+role (Super Admin, Institution Admin, Principal, HOD, Faculty, Student,
+Parent).
+
+[![Android debug APK](https://github.com/roventis/student-os/actions/workflows/android-debug-apk.yml/badge.svg)](https://github.com/roventis/student-os/actions/workflows/android-debug-apk.yml)
+[![Release APK](https://github.com/roventis/student-os/actions/workflows/release-apk.yml/badge.svg)](https://github.com/roventis/student-os/actions/workflows/release-apk.yml)
+[![GitHub release](https://img.shields.io/github/v/release/roventis/student-os)](https://github.com/roventis/student-os/releases)
+[![Flutter 3.35.7](https://img.shields.io/badge/Flutter-3.35.7-02569B?logo=flutter)](https://flutter.dev)
+[![Dart 3.9.2](https://img.shields.io/badge/Dart-3.9.2-0175C2?logo=dart)](https://dart.dev)
+[![Platform: Android](https://img.shields.io/badge/Platform-Android-3DDC84?logo=android)](https://developer.android.com)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 > **Status: Phase 1 (Mobile Foundation & Design System) — complete.**
 > The app builds and runs with clearly-labelled **demo data**. There is no
 > backend yet: no login, no real records, no sync. See
 > [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) for what each phase adds.
 
-## Platform
+## 📥 Download
 
-- **Android smartphones only.** No iOS, web, Windows, Linux or macOS targets.
-- Flutter 3.35.7 / Dart 3.9.2, package `com.roventis.student_os`, version 0.1.0+1.
+Get the latest APK from [**GitHub Releases**](https://github.com/roventis/student-os/releases)
+— each release attaches a verified APK with its SHA-256 checksum.
 
-## Quick start
+1. Download the `StudentOS-vX.Y.Z-release.apk` asset.
+2. On your Android phone, allow installs from your browser/files app, then open the APK. Or: `adb install StudentOS-vX.Y.Z-release.apk`
+3. Check the SHA-256 in the release notes against your download.
 
-Prerequisites (see [docs/phases/phase-0-report.md](docs/phases/phase-0-report.md)):
+Every push to `master` also builds a debug APK automatically (Actions →
+Android debug APK → Artifacts). Screenshots will be added after the first
+on-device run.
 
-- Flutter 3.35.7 at `~/flutter/bin/flutter`
-- OpenJDK 17 (`openjdk-17-jdk`)
-- Android SDK 34.0.0 at `~/Android/Sdk` (`ANDROID_HOME`), with
-  `platform-tools`, `platforms;android-34`, `build-tools;34.0.0`
+## ✨ What's inside (Phase 1)
+
+| Area | Details |
+|---|---|
+| **Onboarding** | 3 pages (Learn / Organise / Achieve) + Skip / Get started |
+| **Roles** | 7-role picker: Super Admin, Institution Admin, Principal, HOD, Faculty, Student, Parent |
+| **Dashboards** | Student (attendance ring, classes, assignments, exam countdown, streak), Faculty (classes, attendance-marking shortcut, evaluations), Institution Admin (totals, attendance, fees, alerts), Parent (linked student, attendance, fee balance, marks) |
+| **Schedule** | Daily / weekly timetable views |
+| **Tasks** | Add (validated), toggle, delete — local only |
+| **AI assistant** | Canned local replies only, with an explicit "backend not connected" notice; refuses official-record questions |
+| **Attendance** | Faculty marking UI with Present/Absent toggles (local state only) |
+| **Profile & Settings** | Theme (System / Light / Dark), offline simulation toggle, about |
+| **Notifications** | Loading skeleton, error state with Retry, announcement list |
+| **Design** | Material 3, explicit light + dark themes, 8pt grid, 48dp touch targets, responsive (single column < 600dp, centred 720dp max width above) |
+| **Quality** | 43 automated tests, all passing; `flutter analyze` clean |
+
+## 🛠 Tech stack
+
+- **Flutter 3.35.7 / Dart 3.9.2** — Android smartphones only (`com.roventis.student_os`, version 0.1.0+1). No iOS, web, Windows, Linux or macOS targets.
+- **State:** Riverpod `NotifierProvider` · **Routing:** GoRouter `StatefulShellRoute` (bottom nav: Home, Schedule, Tasks, AI Tutor, Profile)
+- **Persistence (Phase 1):** SharedPreferences (theme / role / onboarding) + in-memory demo data
+- **CI:** GitHub Actions (debug APK on every push, release APK on version tags)
+
+## 🚀 Quick start
+
+Prerequisites: Flutter 3.35.7, OpenJDK 17, Android SDK 34.0.0
+(full detail in [docs/phases/phase-0-report.md](docs/phases/phase-0-report.md)).
 
 ```bash
 export PATH=$HOME/flutter/bin:$PATH
@@ -38,23 +73,11 @@ flutter test           # 43 tests, all passing
 flutter build apk --debug
 ```
 
-The debug APK is copied to `dist/android/StudentOS-0.1.0-debug.apk`.
+Prefer not to build locally? Every push to `master` produces a debug APK
+in GitHub Actions, and version tags (`git tag v0.2.0 && git push origin v0.2.0`)
+publish a release APK to the [Releases page](https://github.com/roventis/student-os/releases).
 
-## What is in Phase 1
-
-- Premium Material 3 design system (light + dark themes, design tokens)
-- Onboarding (3 pages) + 7-role picker
-- Role dashboards: Student, Faculty, Institution Admin (Principal / HOD /
-  Super Admin reuse the admin shell with their own header/stats variant),
-  Parent
-- Schedule (daily/weekly), Tasks (add/toggle/delete, local only),
-  AI assistant placeholder (canned local replies only),
-  Profile, Settings (theme, offline demo toggle), Notifications
-- Attendance-marking UI for faculty (local state only)
-- Loading skeletons, error state with Retry, empty states, offline banner
-- Responsive layout: single column < 600dp, centred 720dp max width above
-
-## Project layout
+## 🗂 Project layout
 
 ```
 lib/
@@ -76,9 +99,12 @@ docs/
   skills/skill-audit.md
   phases/phase-0-report.md
   phases/phase-1-report.md
+.github/workflows/
+  android-debug-apk.yml     # debug APK on every push to master
+  release-apk.yml           # release APK attached to GitHub Releases on v* tags
 ```
 
-## Documentation
+## 📚 Documentation
 
 - [ARCHITECTURE.md](ARCHITECTURE.md) — architecture, decisions, data flow
 - [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) — tokens, themes, components
@@ -86,12 +112,29 @@ docs/
 - [DATABASE_DESIGN.md](DATABASE_DESIGN.md) — planned Phase 3 schema
 - [API_CONTRACTS.md](API_CONTRACTS.md) — planned `/api/v1` endpoints
 - [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) — Phases 0–12
-- [CHANGELOG.md](CHANGELOG.md)
+- [CHANGELOG.md](CHANGELOG.md) — what changed, per version
+- [CONTRIBUTING.md](CONTRIBUTING.md) — how to contribute
 
-## Demo data — read this
+## 🗺 Roadmap
+
+- **Phase 2 (next):** FastAPI + PostgreSQL backend, JWT auth, server-side RBAC, real login replacing the role picker
+- **Later phases:** local database + sync, fees & payments, exams & results, timetable management, AI tutor on a real model, notifications, Play Store readiness
+
+See [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) for the full plan.
+
+## ⚠️ Demo data — read this
 
 Every dashboard shows a visible **"DEMO DATA — not real records"** chip.
 All demo values live in `lib/core/demo_data.dart` and nowhere else. No demo
 value is ever presented as a real attendance record, mark, fee or notice.
 The AI assistant refuses questions about official records and states that
 its answers are local demo responses.
+
+## 🤝 Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Bug reports and feature requests
+are welcome via [Issues](https://github.com/roventis/student-os/issues).
+
+## 📄 License
+
+MIT — see [LICENSE](LICENSE). Copyright (c) 2026 Roventis Technologies.

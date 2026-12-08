@@ -5,6 +5,19 @@ Versions are `0.1.0+1` (Phase 1) until the first backend-backed release.
 
 ## [0.1.0+1] — 2026-12-08 — Phase 1: Mobile Foundation & Design System
 
+### Added (release infrastructure — 2026-12-08)
+- GitHub Actions release workflow (`.github/workflows/release-apk.yml`):
+  version tags (`v*`) build a release APK and publish it to GitHub
+  Releases with SHA-256 verification and install instructions.
+- First release: **v0.1.0** — release APK downloadable from the Releases
+  page (signed with the debug keystore; proper release signing is a
+  later-phase task).
+- Repo polish: README with badges, download section, tech stack and
+  roadmap; MIT LICENSE; CONTRIBUTING.md; bug-report / feature-request
+  issue templates; pull-request template; `setup-java` bumped v4 → v5.
+- Debug APK builds automatically on every push to `master`
+  (`.github/workflows/android-debug-apk.yml`).
+
 ### Added
 - Flutter scaffold, Android only (`com.roventis.student_os`), version 0.1.0+1.
 - Premium Material 3 design system: explicit light/dark `ColorScheme`s,
