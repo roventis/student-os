@@ -1,44 +1,49 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/tokens.dart';
+import '../../core/theme/typography.dart';
 
 /// Visible "DEMO DATA" chip. Every Phase 1 screen that renders demo values
 /// shows this so demo content can never be mistaken for real records.
+///
+/// The label text is exact — do not reword it.
 class DemoBanner extends StatelessWidget {
   const DemoBanner({super.key});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppTokens.space12,
-        vertical: AppTokens.space8,
-      ),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.tertiaryContainer,
-        borderRadius: BorderRadius.circular(AppTokens.radiusXL),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.info_outline,
-            size: 16,
-            color: theme.colorScheme.onTertiaryContainer,
-          ),
-          const SizedBox(width: AppTokens.space8),
-          Flexible(
-            child: Text(
-              'DEMO DATA — not real records',
-              style: theme.textTheme.labelMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: theme.colorScheme.onTertiaryContainer,
+    return Semantics(
+      label: 'Demo data — not real records',
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTokens.space12,
+          vertical: AppTokens.space8,
+        ),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.tertiaryContainer,
+          borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+          border: Border.all(color: theme.colorScheme.outlineVariant),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.info_outline,
+              size: 16,
+              color: theme.colorScheme.onTertiaryContainer,
+            ),
+            const SizedBox(width: AppTokens.space8),
+            Flexible(
+              child: Text(
+                'DEMO DATA — not real records',
+                style: AppTypography.label.copyWith(
+                  color: theme.colorScheme.onTertiaryContainer,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -53,27 +58,31 @@ class OfflineBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppTokens.space16,
-        vertical: AppTokens.space8,
-      ),
-      color: theme.colorScheme.error,
-      child: Row(
-        children: [
-          const Icon(Icons.wifi_off, size: 16, color: Colors.white),
-          const SizedBox(width: AppTokens.space8),
-          Expanded(
-            child: Text(
-              'You are offline (demo simulation). Changes will sync later.',
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
+    return Semantics(
+      liveRegion: true,
+      label: 'You are offline (demo simulation). Changes will sync later.',
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTokens.space16,
+          vertical: AppTokens.space8,
+        ),
+        color: theme.colorScheme.error,
+        child: Row(
+          children: [
+            Icon(Icons.wifi_off, size: 16, color: theme.colorScheme.onError),
+            const SizedBox(width: AppTokens.space8),
+            Expanded(
+              child: Text(
+                'You are offline (demo simulation). Changes will sync later.',
+                style: AppTypography.caption.copyWith(
+                  color: theme.colorScheme.onError,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

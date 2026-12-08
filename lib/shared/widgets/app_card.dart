@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/tokens.dart';
+import '../../core/theme/typography.dart';
 
 /// Standard content card used across all screens: 16dp radius, hairline
 /// border, no heavy shadow (Material 3, restrained elevation).
@@ -10,23 +11,37 @@ class AppCard extends StatelessWidget {
     required this.child,
     this.padding = const EdgeInsets.all(AppTokens.space16),
     this.onTap,
+    this.semanticLabel,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
 
+  /// Screen-reader label for the card. Set it whenever the card is tappable
+  /// or its content is not self-describing.
+  final String? semanticLabel;
+
   @override
   Widget build(BuildContext context) {
     final card = Card(
       child: Padding(padding: padding, child: child),
     );
-    if (onTap == null) return card;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(AppTokens.radiusM),
-      child: card,
-    );
+    Widget result = onTap == null
+        ? card
+        : InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(AppTokens.radiusM),
+            child: card,
+          );
+    if (semanticLabel != null) {
+      result = Semantics(
+        label: semanticLabel,
+        button: onTap != null,
+        child: result,
+      );
+    }
+    return result;
   }
 }
 
@@ -53,6 +68,9 @@ class StatCard extends StatelessWidget {
     final color = accent ?? theme.colorScheme.primary;
     return AppCard(
       padding: const EdgeInsets.all(AppTokens.space16),
+      semanticLabel: subtext == null
+          ? '$label: $value'
+          : '$label: $value, $subtext',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -67,28 +85,30 @@ class StatCard extends StatelessWidget {
                 ),
                 child: Icon(icon, color: color, size: 22),
               ),
-              const Spacer(),
-              Text(
-                value,
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: theme.colorScheme.onSurface,
+              const SizedBox(width: AppTokens.space12),
+              // Long values (e.g. "₹18,500.00") must shrink instead of
+              // overflowing a narrow half-width card at 360dp.
+              Expanded(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    value,
+                    style: AppTypography.metricSmall.copyWith(
+                      color: theme.colorScheme.onSurface,
+                    ),
+                  ),
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppTokens.space12),
-          Text(
-            label,
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+          Text(label, style: AppTypography.cardTitle),
           if (subtext != null) ...[
             const SizedBox(height: AppTokens.space4),
             Text(
               subtext!,
-              style: theme.textTheme.bodySmall?.copyWith(
+              style: AppTypography.bodySmall.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
@@ -114,15 +134,12 @@ class SectionHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     return Row(
       children: [
         Expanded(
-          child: Text(
-            title,
-            style: theme.textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+          child: Semantics(
+            header: true,
+            child: Text(title, style: AppTypography.sectionTitle),
           ),
         ),
         if (actionLabel != null)

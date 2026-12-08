@@ -1,28 +1,36 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/tokens.dart';
+import '../../core/theme/typography.dart';
+import 'buttons.dart';
 
 /// Loading / error / empty states shared by every screen.
 ///
 /// Rules: every async or list surface shows one of these — never a blank
 /// screen, never a spinner without a label.
 class LoadingSkeleton extends StatelessWidget {
-  const LoadingSkeleton({super.key, this.itemCount = 3});
+  const LoadingSkeleton({super.key, this.itemCount = 3, this.label});
 
   final int itemCount;
 
+  /// Screen-reader label for the loading region. Defaults to "Loading".
+  final String? label;
+
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: List.generate(
-        itemCount,
-        (index) => Padding(
-          padding: const EdgeInsets.only(bottom: AppTokens.space12),
-          child: Container(
-            height: 84,
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surfaceContainerHighest,
-              borderRadius: BorderRadius.circular(AppTokens.radiusM),
+    return Semantics(
+      label: label ?? 'Loading',
+      child: Column(
+        children: List.generate(
+          itemCount,
+          (index) => Padding(
+            padding: const EdgeInsets.only(bottom: AppTokens.space12),
+            child: Container(
+              height: 84,
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(AppTokens.radiusM),
+              ),
             ),
           ),
         ),
@@ -54,32 +62,39 @@ class ErrorState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.cloud_off_outlined,
-              size: 48,
-              color: theme.colorScheme.error,
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.errorContainer,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.cloud_off_outlined,
+                size: 32,
+                color: theme.colorScheme.error,
+                semanticLabel: 'Error',
+              ),
             ),
             const SizedBox(height: AppTokens.space16),
             Text(
               'Something went wrong',
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+              style: AppTypography.sectionTitle,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppTokens.space8),
             Text(
               message,
-              style: theme.textTheme.bodyMedium?.copyWith(
+              style: AppTypography.body.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppTokens.space16),
-            FilledButton.icon(
+            PrimaryButton(
+              label: retryLabel,
+              icon: Icons.refresh,
               onPressed: onRetry,
-              icon: const Icon(Icons.refresh),
-              label: Text(retryLabel),
             ),
           ],
         ),
@@ -126,22 +141,20 @@ class EmptyState extends StatelessWidget {
             const SizedBox(height: AppTokens.space16),
             Text(
               title,
-              style: theme.textTheme.titleMedium?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
+              style: AppTypography.sectionTitle,
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: AppTokens.space8),
             Text(
               message,
-              style: theme.textTheme.bodyMedium?.copyWith(
+              style: AppTypography.body.copyWith(
                 color: theme.colorScheme.onSurfaceVariant,
               ),
               textAlign: TextAlign.center,
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: AppTokens.space16),
-              FilledButton(onPressed: onAction, child: Text(actionLabel!)),
+              PrimaryButton(label: actionLabel!, onPressed: onAction!),
             ],
           ],
         ),
