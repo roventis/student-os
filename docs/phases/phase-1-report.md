@@ -2,16 +2,20 @@
 
 ## 1. Outcome
 
-**Phase 1 is functionally complete except for one blocked item: the debug
-APK could not be built.** All code, themes, screens, tests and docs are
-done and verified; `flutter analyze` is clean and all 43 tests pass. The
-APK build fails at the Gradle wrapper download step (see §8) and no APK
-exists. Nothing in this report fabricates a build success, size or hash.
+**Phase 1 code, tests and docs are complete and verified, but the Phase 1
+acceptance gate is NOT met: no debug APK could be built on this VM.**
+`flutter analyze` is clean and all 43 tests pass (re-verified on every
+retry run). The APK build was retried 7 times after user approval
+(2026-12-08 12:27 PST) with the Gradle distribution pre-seeded and
+SHA-256-verified; every attempt failed in the Gradle daemon phase. Root
+cause is an environment defect, not the project: **JVM processes on this
+VM cannot complete loopback TCP connections** (see §9). No APK exists.
+Nothing in this report fabricates a build success, size or hash.
 
 ## 2. Project location
 
 - **Root:** `~/workspace/student-os`
-- **Git:** new repo inside `student-os` only (3 commits so far; see §9).
+- **Git:** new repo inside `student-os` only (4 commits; see §10).
 - **Package:** `com.roventis.student_os`, version `0.1.0+1`, Android only.
 - **No unrelated files touched; no retail source code copied.**
 
@@ -88,10 +92,11 @@ offline banner are all exercised. Responsive: single column <600dp,
 
 ## 8. Tests, analyze, format
 
-- `flutter test`: **43 tests, all passing** (verified on two consecutive
-  full runs). Breakdown: 9 unit tests (`academic_calc`), 10 theme/demo-data
+- `flutter test`: **43 tests, all passing** (verified on the original run
+  and re-verified on each of the three retry runs on 2026-12-08).
+  Breakdown: 9 unit tests (`academic_calc`), 10 theme/demo-data
   tests, 24 widget/navigation/responsive tests.
-- `flutter analyze`: **No issues found.**
+- `flutter analyze`: **No issues found** (re-verified on each retry run).
 - `dart format`: clean (36 files formatted in the final pass).
 - Bugs found and fixed by the tests (see CHANGELOG): infinite-width button
   `minimumSize`, DemoBanner overflow at 360dp, add-task dialog disposing
@@ -99,60 +104,130 @@ offline banner are all exercised. Responsive: single column <600dp,
 
 ## 9. Android APK — ❌ BLOCKED (no APK produced)
 
-- **Command:** `flutter build apk --debug`
-- **Result:** FAILED — `Gradle task assembleDebug failed with exit code 1`
-  after 601.1 s. Tail of output:
-  `Gradle threw an error while downloading artifacts from the network.`
-  with a `java.base/sun.net.www.protocol.https...HttpsURLConnection`
-  stack trace from `org.gradle.wrapper.Download`.
-- **Root cause (diagnosed):** the Gradle wrapper must download
-  `gradle-8.12-all.zip` from `services.gradle.org` (see
-  `android/gradle/wrapper/gradle-wrapper.properties`) and there is no
-  Gradle cache on this VM (`~/.gradle` does not exist). The wrapper runs
-  on the JVM, which ignores the shell proxy env vars — the same failure
-  mode as `sdkmanager` in Phase 0. `curl` reaches
-  `services.gradle.org` fine (HTTP 200), so the network path works; only
-  JVM-based downloads fail.
-- **APK path/size/SHA-256:** none — `dist/android/` and
-  `build/app/outputs/flutter-apk/` do not exist. No values are reported
-  because none exist.
-- **Proposed fix (NOT attempted — retry needs approval, see §11):**
-  pre-seed the Gradle distribution by downloading
-  `gradle-8.12-all.zip` with `curl` into
-  `~/.gradle/wrapper/dists/gradle-8.12-all/<sha256>/` (download to
-  `~/workspace`, not `/tmp` — 512 MB tmpfs), then re-run the build; or set
-  proxy system properties in `~/.gradle/gradle.properties` (user home, never
-  in the repo — the proxy password must not be committed).
-- **Approval status:** a retry of the build was not approved in time and
-  was not performed. The build retry still needs explicit approval.
+- **Command:** `flutter build apk --debug` (plus direct
+  `./gradlew assembleDebug --no-daemon --stacktrace/--debug` runs).
+- **Toolchain used for the retries (all verified):**
+  `android/gradle/wrapper/gradle-wrapper.properties` specifies Gradle
+  8.12; JDK is Temurin 17.0.21.1+2 at
+  `~/workspace/rea-tools/jdk-17.0.21.1+2` (the apt path
+  `/usr/lib/jvm/java-17-openjdk-amd64` from the original instruction
+  does not exist on this VM; a system OpenJDK 17 was later found at
+  that path but was not used for the builds); Android SDK 34.0.0 at
+  `~/Android/Sdk`. Project root is `~/workspace/student-os` (there is
+  no `apps/student_os` subdirectory). No emulator/device is available
+  (`flutter devices` shows Linux desktop only, no AVDs, no `/dev/kvm`),
+  so install/launch checks were never possible here.
+- **Retry 0 (original, 2026-12-08 ~11:19 PST):** FAILED after 601.1 s —
+  Gradle wrapper could not download `gradle-8.12-all.zip` (JVM ignores
+  shell proxy env vars; `curl` reaches `services.gradle.org` fine).
+- **Pre-seed (approved 12:27 PST):** `gradle-8.12-all.zip`
+  (229,762,718 bytes) downloaded with `curl` to
+  `~/workspace/gradle-cache/` (outside `/tmp`, outside the repo);
+  SHA-256 `7ebdac923867a3cec0098302416d1e3c6c0c729fc4e2e05c10637a8af33a76c5`
+  matches the official `.sha256` exactly. Seeded into
+  `~/.gradle/wrapper/dists/` — later found this was the WRONG home:
+  the JVM runs as root with `user.home=/root`, so the wrapper used
+  `/root/.gradle/wrapper/dists/gradle-8.12-all/ejduaidbjup3bmmkhw3rie4zb/`
+  and downloaded the zip itself there (same size, `.ok` marker). The
+  pre-seed was therefore unnecessary but harmless.
+- **Retry 1 (12:33 PST):** `pub get` OK, `analyze` clean, tests 43/43.
+  Gradle daemon started (pid 25513) and listened on 127.0.0.1:35761,
+  but the client could not connect: `A new daemon was started but
+  could not be connected to.` FAILED after 182.2 s. (Side issue in this
+  run: `GRADLE_OPTS` contained `-Dhttp.nonProxyHosts=localhost|127.0.0.1`
+  and the `|` broke `gradlew`'s shell `eval` — `gradlew: line 157:
+  127.0.0.1: command not found`.)
+- **Retry 2 (12:38 PST):** proxy moved to `JAVA_TOOL_OPTIONS` (no
+  `|` in `GRADLE_OPTS`). Same failure, daemon pid 26291, port 34165,
+  12.3 s. **Credential note:** the JVM prints `Picked up
+  JAVA_TOOL_OPTIONS: ...` to stderr, which wrote the egress proxy
+  password into two build logs and daemon logs. Those files were
+  deleted and the directories re-checked — no proxy password remains
+  on disk. `JAVA_TOOL_OPTIONS` was abandoned after this run.
+- **Retry 3 (12:40 PST):** `org.gradle.daemon=false` added — first to
+  the wrong home (`/home/hatch/.gradle/gradle.properties`), then to
+  `/root/.gradle/gradle.properties`. Still failed, new error: `The
+  first result from the daemon was empty.` (single-use daemon still
+  forks and still needs the loopback connection).
+- **Retry 4 (12:41 PST):** `./gradlew assembleDebug --no-daemon
+  --debug`. Client log proves the TCP handshake completed
+  (`Connected to address /127.0.0.1:35385`, `Dispatching request
+  Build`), then 7 s later `EOFException`; the daemon's own log shows
+  it sat idle for 10 s, never processed the request, then stopped
+  when the client removed it from the registry.
+- **Retries 5–6:** same `first result empty` failure with and without
+  proxy properties — proxy is NOT the cause.
+- **Isolation experiments (minimal Java programs, same VM):**
+  - Python server + Python client over 127.0.0.1: WORKS.
+  - Python client → Java server: WORKS (server accepts, echo replies).
+  - Java client → Python server: FAILS (client reports connected,
+    server never accepts; client times out / connection reset).
+  - Java client → Java server: FAILS identically (both Temurin 17 and
+    system OpenJDK 17, `-Xmx512m` and `-Xmx8G`, NIO and plain socket
+    impl).
+  - Blocking `new Socket(host, port)` (no timeout) Java client: reports
+    connected, but `ss -tn` during the hang shows **no such TCP
+    connection exists at all** — the JVM's `connect()` returns success
+    without establishing any kernel connection.
+- **Root cause (established, not a project bug):** on this VM, a JVM
+  process's outgoing TCP `connect()` to loopback returns success while
+  no connection is ever established, so the Gradle daemon client can
+  never talk to its daemon. Native (non-JVM) loopback works fine. The
+  Gradle daemon protocol requires JVM loopback TCP, so **no Gradle
+  build can run on this VM as-is** — including `flutter build apk`.
+  `flutter analyze`/`flutter test` work because they do not use Gradle.
+- **APK path/size/SHA-256:** none — `build/app/outputs/flutter-apk/`
+  does not exist. No values are reported because none exist.
+- **What was NOT changed:** no application source or dependency was
+  modified for the retries. Host-only files touched:
+  `/root/.gradle/gradle.properties` (`org.gradle.daemon=false`),
+  `~/workspace/gradle-cache/` (Gradle zip + logs). Nothing committed
+  from the retry work except this report.
+- **Ways to get the APK (need a user decision):**
+  1. Build on a normal machine: `cd student-os && flutter build apk
+     --debug` (Flutter 3.35.7, JDK 17, Android SDK 34) — expected to
+     work; the repo is complete and verified.
+  2. Cloud CI (e.g. GitHub Actions) building the APK from the repo.
+  3. Retry on a fresh VM/cell — the defect may be specific to this
+     cell's sandbox.
 
 ## 10. Git state
 
 ```
+56d3523 docs: README, CHANGELOG, ARCHITECTURE, DESIGN_SYSTEM, SECURITY,
+  DATABASE_DESIGN, API_CONTRACTS, ROADMAP, skill audit, phase 0/1 reports
 5ee902a test: 43 passing tests — unit, theme/demo-data, widget, navigation, responsive
 d88e138 feat: design system, providers, router, onboarding, role dashboards and feature screens
 6d71416 chore: scaffold Student OS Flutter project (Android only)
 ```
 
-Working tree at report time: documentation files (README, CHANGELOG,
-ARCHITECTURE, DESIGN_SYSTEM, SECURITY, DATABASE_DESIGN, API_CONTRACTS,
-DEVELOPMENT_ROADMAP, docs/) uncommitted — to be committed as the docs
-commit after this report is written. No history rewritten.
+Working tree is clean. No history rewritten. The retry work changed no
+tracked files except this report (to be committed separately below).
 
 ## 11. Known limitations
 
-- No APK (blocked, §8). Phase 1's acceptance gate "successfully built
-  Android debug APK" is **not met** until the retry succeeds.
+- No APK (blocked, §9 — environment defect, not a project defect).
+  Phase 1's acceptance gate "successfully built Android debug APK" is
+  **not met** on this VM. The code itself is verified by analyze +
+  43 passing tests, including widget tests covering onboarding, role
+  picker, navigation and theme switching.
 - No backend, login, real data, or enforced permissions (documented only).
 - Tasks/attendance are in-memory; offline mode is a manual toggle.
 - Chrome/Android Studio absent from `flutter doctor` (accepted, Android-only).
 - Flutter warns about running as root (cosmetic on this VM).
+- No emulator/device was available, so install/launch/startup checks
+  were never performed; they remain to be done wherever the APK is
+  built.
 
 ## 12. Remaining tasks / Phase 2 recommendation
 
-1. **Approve and run the Gradle fix + build retry** (§8) to close Phase 1.
+1. **Decide how the APK gets built** (§9: own machine, cloud CI, or a
+   fresh VM) and verify the APK there (package `com.roventis.student_os`,
+   version `0.1.0+1`, size + SHA-256, install/launch, onboarding, role
+   picker, navigation, theme switching, no startup crash).
 2. Then start Phase 2 (auth + backend) only after the APK exists and the
-   Phase 1 gate is genuinely met.
+   Phase 1 gate is genuinely met. Phase 2 does not depend on this VM's
+   Gradle defect (backend work is Dart/FastAPI, no Gradle daemon).
 3. Phase 2 recommendation: FastAPI + PostgreSQL, JWT + refresh rotation,
    server-side RBAC (student role demonstrably 403 on admin endpoints),
    Dio client + secure token storage on mobile, auth screens replacing the
