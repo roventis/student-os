@@ -13,49 +13,13 @@ class TasksScreen extends ConsumerWidget {
   const TasksScreen({super.key});
 
   Future<void> _showAddDialog(BuildContext context, WidgetRef ref) async {
-    final controller = TextEditingController();
-    final formKey = GlobalKey<FormState>();
-    final added = await showDialog<bool>(
+    final title = await showDialog<String>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Add a task'),
-        content: Form(
-          key: formKey,
-          child: TextFormField(
-            controller: controller,
-            autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'Task',
-              hintText: 'e.g. Revise chapter 5',
-            ),
-            validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return 'Enter a task name';
-              }
-              return null;
-            },
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () {
-              if (formKey.currentState?.validate() ?? false) {
-                Navigator.of(dialogContext).pop(true);
-              }
-            },
-            child: const Text('Add'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) => const _AddTaskDialog(),
     );
-    if (added == true) {
-      ref.read(tasksProvider.notifier).add(controller.text);
+    if (title != null) {
+      ref.read(tasksProvider.notifier).add(title);
     }
-    controller.dispose();
   }
 
   Future<void> _confirmDelete(
@@ -194,6 +158,65 @@ class TasksScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Add-task dialog. Owns its [TextEditingController] and disposes it in its
+/// own [State.dispose] — disposing it from the caller right after
+/// `showDialog` returns breaks the field while the pop animation runs.
+class _AddTaskDialog extends StatefulWidget {
+  const _AddTaskDialog();
+
+  @override
+  State<_AddTaskDialog> createState() => _AddTaskDialogState();
+}
+
+class _AddTaskDialogState extends State<_AddTaskDialog> {
+  final _controller = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Add a task'),
+      content: Form(
+        key: _formKey,
+        child: TextFormField(
+          controller: _controller,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Task',
+            hintText: 'e.g. Revise chapter 5',
+          ),
+          validator: (value) {
+            if (value == null || value.trim().isEmpty) {
+              return 'Enter a task name';
+            }
+            return null;
+          },
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () {
+            if (_formKey.currentState?.validate() ?? false) {
+              Navigator.of(context).pop(_controller.text.trim());
+            }
+          },
+          child: const Text('Add'),
+        ),
+      ],
     );
   }
 }

@@ -29,11 +29,13 @@ class DemoBanner extends StatelessWidget {
             color: theme.colorScheme.onTertiaryContainer,
           ),
           const SizedBox(width: AppTokens.space8),
-          Text(
-            'DEMO DATA — not real records',
-            style: theme.textTheme.labelMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: theme.colorScheme.onTertiaryContainer,
+          Flexible(
+            child: Text(
+              'DEMO DATA — not real records',
+              style: theme.textTheme.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: theme.colorScheme.onTertiaryContainer,
+              ),
             ),
           ),
         ],

@@ -97,7 +97,9 @@ abstract final class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size.fromHeight(AppTokens.minTouchTarget),
+          // NOTE: Size.fromHeight would set min width to infinity and
+          // crash buttons placed in a Row — use an explicit zero min width.
+          minimumSize: const Size(0, AppTokens.minTouchTarget),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppTokens.radiusM),
           ),
@@ -106,7 +108,7 @@ abstract final class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(AppTokens.minTouchTarget),
+          minimumSize: const Size(0, AppTokens.minTouchTarget),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(AppTokens.radiusM),
           ),
