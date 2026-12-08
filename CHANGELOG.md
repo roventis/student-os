@@ -1,0 +1,58 @@
+# Changelog — Student OS
+
+All notable changes to this project. Format follows Keep a Changelog.
+Versions are `0.1.0+1` (Phase 1) until the first backend-backed release.
+
+## [0.1.0+1] — 2026-12-08 — Phase 1: Mobile Foundation & Design System
+
+### Added
+- Flutter scaffold, Android only (`com.roventis.student_os`), version 0.1.0+1.
+- Premium Material 3 design system: explicit light/dark `ColorScheme`s,
+  design tokens (midnight navy, off-white, indigo/violet, slate, semantic
+  colours), radii 12/16/20/28, 8pt spacing, 48dp touch targets.
+- GoRouter navigation with `StatefulShellRoute` bottom nav (Home, Schedule,
+  Tasks, AI Tutor, Profile) + pushed routes (Settings, Notifications,
+  Attendance marking, Role picker).
+- Onboarding (Learn / Organise / Achieve) with Skip and Get started.
+- Role picker for all 7 roles; role + onboarding + theme persisted in
+  SharedPreferences.
+- Role dashboards: Student (attendance ring, classes, assignments, exam
+  countdown, streak, AI card, announcements), Faculty (classes with
+  attendance-marking shortcut, pending evaluations, class performance),
+  Institution Admin (totals, attendance, fee collection, alerts),
+  Principal / HOD / Super Admin (admin shell with own header/stats variant),
+  Parent (linked student, attendance, fee balance, recent marks).
+- Schedule screen with Daily/Weekly toggle over demo timetable.
+- Tasks screen: add (validated), toggle, delete with confirmation, "All
+  done!" and "No tasks yet" empty states (local state only).
+- AI Study Assistant placeholder: canned local replies only, explicit
+  "backend not connected" notice, refuses official-record questions.
+- Attendance-marking screen: class pick + Present/Absent toggles, local save
+  confirmation (no server yet).
+- Profile + Settings (theme System/Light/Dark, offline simulation toggle,
+  about) + Notifications (loading skeleton, error state with Retry when
+  offline, announcement list).
+- Shared widgets: AppCard, StatCard, SectionHeader, LoadingSkeleton,
+  ErrorState, EmptyState, DemoBanner, OfflineBanner, ResponsiveBody.
+- 43 automated tests (unit + widget + responsive), all passing.
+- Documentation: README, ARCHITECTURE, DESIGN_SYSTEM, SECURITY,
+  DATABASE_DESIGN (planned), API_CONTRACTS (planned),
+  DEVELOPMENT_ROADMAP, skill audit, Phase 0/1 reports.
+
+### Fixed during Phase 1
+- `FilledButton`/`OutlinedButton` theme used `Size.fromHeight` as
+  `minimumSize`, whose infinite width crashed any button placed in a `Row`
+  ("BoxConstraints forces an infinite width"). Changed to `Size(0, 48)`.
+- `DemoBanner` text overflowed on 360dp screens; label wrapped in `Flexible`.
+- Add-task dialog disposed its `TextEditingController` while the pop
+  animation was still running; dialog now owns its controller.
+- Radio `groupValue`/`onChanged` deprecated after Flutter 3.32 — migrated to
+  `RadioGroup`.
+
+### Known limitations (Phase 1)
+- No backend, no login, no real data — everything is labelled demo data.
+- Role permissions are documented, not enforced (backend RBAC is Phase 2).
+- Tasks and attendance marking are in-memory only; nothing persists or syncs.
+- Offline mode is a manual simulation toggle; no real connectivity check.
+- No Drift/SQLite yet (lands in Phase 2/11).
+- Debug APK only; no release signing, no Play Store readiness.
