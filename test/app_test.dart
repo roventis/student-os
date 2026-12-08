@@ -93,29 +93,37 @@ void main() {
       expect(find.text('Fee collection'), findsOneWidget);
     });
 
-    testWidgets('principal reuses the admin shell with its own header', (
+    testWidgets('principal dashboard renders its own leadership overview', (
       tester,
     ) async {
       await pumpApp(tester, role: UserRole.principal);
       expect(find.textContaining('Good morning, Principal'), findsOneWidget);
       expect(find.text('Total students'), findsOneWidget);
+      expect(find.text('Pending institutional actions'), findsOneWidget);
+      expect(find.text('Performance trends'), findsOneWidget);
+      expect(find.text('Department comparison'), findsOneWidget);
     });
 
-    testWidgets('HOD reuses the admin shell with its own header', (
-      tester,
-    ) async {
+    testWidgets('HOD dashboard renders department overview', (tester) async {
       await pumpApp(tester, role: UserRole.hod);
       expect(
         find.textContaining('Good morning, Head of Department'),
         findsOneWidget,
       );
+      expect(find.text('Faculty assignments'), findsOneWidget);
+      expect(find.text('Pending approvals'), findsOneWidget);
+      expect(find.text('Examination preparation'), findsOneWidget);
     });
 
-    testWidgets('super admin reuses the admin shell with its own header', (
+    testWidgets('super admin dashboard renders platform overview', (
       tester,
     ) async {
       await pumpApp(tester, role: UserRole.superAdmin);
       expect(find.textContaining('Good morning, Super Admin'), findsOneWidget);
+      expect(find.text('Platform health'), findsOneWidget);
+      expect(find.text('Institution onboarding'), findsOneWidget);
+      expect(find.text('User management'), findsOneWidget);
+      expect(find.text('Not connected'), findsOneWidget);
     });
 
     testWidgets('parent dashboard renders linked student', (tester) async {
@@ -233,6 +241,10 @@ void main() {
       tester,
     ) async {
       await pumpApp(tester, role: UserRole.faculty);
+      // The per-class Mark buttons sit below the fold at the 800x600 test
+      // surface; a real user scrolls to them, so do the same here.
+      await tester.ensureVisible(find.text('Mark').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Mark').first);
       await tester.pumpAndSettle();
       expect(find.text('Mark attendance'), findsOneWidget);
