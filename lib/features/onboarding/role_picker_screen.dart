@@ -6,8 +6,8 @@ import '../../core/models/user_role.dart';
 import '../../core/providers/role_provider.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
-import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/demo_banner.dart';
+import '../../shared/widgets/glass/glass.dart';
 import '../../shared/widgets/motion.dart';
 
 const _roleIcons = {
@@ -26,7 +26,7 @@ const _roleIcons = {
 ///
 /// A single tap selects and continues: the tapped card shows its selected
 /// state (primary border + check) while the choice is saved, then the
-/// dashboard opens.
+/// dashboard opens. Each role is a frosted glass card with its own icon.
 class RolePickerScreen extends ConsumerStatefulWidget {
   const RolePickerScreen({super.key});
 
@@ -47,8 +47,10 @@ class _RolePickerScreenState extends ConsumerState<RolePickerScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Student OS')),
+    // Standalone route (outside the app shell), so the screen owns its
+    // glass scaffold and background.
+    return GlassScaffold(
+      appBar: const GlassAppBar(title: Text('Student OS')),
       body: ResponsiveBody(
         child: SingleChildScrollView(
           child: Column(
@@ -58,15 +60,9 @@ class _RolePickerScreenState extends ConsumerState<RolePickerScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Container(
-                      width: 72,
-                      height: 72,
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(
-                          AppTokens.radiusHero,
-                        ),
-                      ),
+                    GlassSurface(
+                      padding: const EdgeInsets.all(AppTokens.space16),
+                      borderRadius: BorderRadius.circular(AppTokens.radiusHero),
                       child: Icon(
                         Icons.school_outlined,
                         size: 36,
@@ -147,7 +143,7 @@ class _RoleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final card = AppCard(
+    final card = GlassPanel(
       onTap: onTap,
       semanticLabel: '${role.displayName}. ${role.description}',
       child: Row(

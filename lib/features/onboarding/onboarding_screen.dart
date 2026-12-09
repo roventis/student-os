@@ -8,6 +8,8 @@ import '../../core/providers/onboarding_provider.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../shared/widgets/buttons.dart';
+import '../../shared/widgets/glass/glass.dart';
+import '../../shared/widgets/motion.dart';
 
 class _OnboardingPage {
   const _OnboardingPage({
@@ -49,13 +51,14 @@ const _pages = [
   ),
 ];
 
-/// Three-page swipeable onboarding. "Get started" marks onboarding complete
-/// and moves to the role picker.
+/// Three-page swipeable onboarding in the glass language. "Get started"
+/// marks onboarding complete and moves to the role picker.
 ///
 /// Each page paints original vector artwork with [CustomPaint] — simple
 /// geometric academic motifs (graduation cap + open book, checklist +
-/// clock, rising bars + star). No photos, no emoji, no network images.
-/// Page transitions run at the onboarding motion token (350ms).
+/// clock, rising bars + star) — set on a frosted hero card. No photos,
+/// no emoji, no network images. Page transitions run at the onboarding
+/// motion token (350ms).
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -89,7 +92,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final isLast = _page == _pages.length - 1;
-    return Scaffold(
+    // Standalone route (outside the app shell), so the screen owns its
+    // glass scaffold and background.
+    return GlassScaffold(
       body: SafeArea(
         child: Column(
           children: [
@@ -108,40 +113,55 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppTokens.space24,
                     ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        RepaintBoundary(
-                          child: ExcludeSemantics(
-                            child: CustomPaint(
-                              size: const Size(216, 216),
-                              painter: _OnboardingArtPainter(
-                                art: page.art,
-                                container: theme.colorScheme.primaryContainer,
-                                primary: theme.colorScheme.primary,
-                                secondary: theme.colorScheme.secondary,
-                                tertiary: theme.colorScheme.tertiary,
-                                surface: theme.colorScheme.surface,
-                                outline: theme.colorScheme.outline,
-                                accent: theme.colorScheme.tertiary,
+                    child: FadeSlideIn(
+                      key: ValueKey('onboarding-page-$index'),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          // Frosted hero card: the vector art floats on
+                          // glass instead of a flat coloured disc.
+                          GlassSurface(
+                            padding: const EdgeInsets.all(AppTokens.space24),
+                            borderRadius: BorderRadius.circular(
+                              AppTokens.radiusHero,
+                            ),
+                            child: RepaintBoundary(
+                              child: ExcludeSemantics(
+                                child: CustomPaint(
+                                  size: const Size(216, 216),
+                                  painter: _OnboardingArtPainter(
+                                    art: page.art,
+                                    container:
+                                        theme.colorScheme.primaryContainer,
+                                    primary: theme.colorScheme.primary,
+                                    secondary: theme.colorScheme.secondary,
+                                    tertiary: theme.colorScheme.tertiary,
+                                    surface: theme.colorScheme.surface,
+                                    outline: theme.colorScheme.outline,
+                                    accent: theme.colorScheme.tertiary,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                        const SizedBox(height: AppTokens.space32),
-                        Semantics(
-                          header: true,
-                          child: Text(page.title, style: AppTypography.display),
-                        ),
-                        const SizedBox(height: AppTokens.space16),
-                        Text(
-                          page.body,
-                          style: AppTypography.body.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                          const SizedBox(height: AppTokens.space32),
+                          Semantics(
+                            header: true,
+                            child: Text(
+                              page.title,
+                              style: AppTypography.display,
+                            ),
                           ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ],
+                          const SizedBox(height: AppTokens.space16),
+                          Text(
+                            page.body,
+                            style: AppTypography.body.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
                     ),
                   );
                 },
