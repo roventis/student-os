@@ -10,8 +10,7 @@ import '../services/prefs_service.dart';
 /// in Phase 1, so nothing is delivered — this only filters the local
 /// demo list, and Settings says so.
 class NotificationPrefsNotifier extends Notifier<Map<String, bool>> {
-  static String _keyFor(String tag) =>
-      'student_os.notif_${tag.toLowerCase()}';
+  static String _keyFor(String tag) => 'student_os.notif_${tag.toLowerCase()}';
 
   @override
   Map<String, bool> build() {
@@ -51,9 +50,7 @@ class ReadNotificationsNotifier extends Notifier<Set<int>> {
   }
 
   void markAllRead() {
-    state = {
-      for (var i = 0; i < DemoData.announcements.length; i++) i,
-    };
+    state = {for (var i = 0; i < DemoData.announcements.length; i++) i};
   }
 }
 

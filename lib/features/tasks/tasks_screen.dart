@@ -13,13 +13,12 @@ import '../../shared/widgets/states.dart';
 /// Personal task manager (Phase 7 scope, local-only in Phase 1).
 /// Add with validation, toggle done, delete with confirmation.
 ///
-/// Phase 1.6: rows are surface surface panels with priority and due-date
-/// indicators; the filter sheet and the delete/add dialogs are surface
-/// overlays. Priorities and due dates are demo metadata derived from
-/// the seeded tasks (see [_priorityFor] / [_dueFor]); tasks added in
-/// the app are Medium priority with no due date until the task model
-/// gains those fields in a later phase. Filtering never hides the add /
-/// toggle / delete operations.
+/// Wave 3b: tasks carry their priority on the model now (seeded tasks
+/// keep theirs; the add dialog lets the user pick one), the filter
+/// sheet gains a due-date filter, active filters show as removable
+/// chips under the header, and the sheet offers "Clear completed"
+/// (confirmed first). Filtering never hides the add / toggle / delete
+/// operations.
 ///
 /// Phase 1.6 FIX: when every task is done, the "All done!" celebration
 /// is a header above the list — the completed tasks stay visible and
@@ -53,14 +52,14 @@ extension on _PriorityFilter {
   };
 }
 
-/// Demo priority for the seeded tasks, keyed by seed id. Anything else
-/// (user-added tasks) is Medium.
-AssignmentPriority _priorityFor(DemoTaskItem task) {
-  return switch (task.id) {
-    't1' => AssignmentPriority.high,
-    't2' => AssignmentPriority.medium,
-    't3' => AssignmentPriority.low,
-    _ => AssignmentPriority.medium,
+enum _DueFilter { all, today, upcoming, none }
+
+extension on _DueFilter {
+  String get label => switch (this) {
+    _DueFilter.all => 'Any due date',
+    _DueFilter.today => 'Due today',
+    _DueFilter.upcoming => 'Upcoming',
+    _DueFilter.none => 'No due date',
   };
 }
 
@@ -102,16 +101,33 @@ String _priorityLabel(AssignmentPriority priority) {
 class _TasksScreenState extends ConsumerState<TasksScreen> {
   _StatusFilter _status = _StatusFilter.all;
   _PriorityFilter _priority = _PriorityFilter.all;
+  _DueFilter _due = _DueFilter.all;
+
+  bool get _filtersActive =>
+      _status != _StatusFilter.all ||
+      _priority != _PriorityFilter.all ||
+      _due != _DueFilter.all;
+
+  void _clearFilters() {
+    setState(() {
+      _status = _StatusFilter.all;
+      _priority = _PriorityFilter.all;
+      _due = _DueFilter.all;
+    });
+  }
 
   Future<void> _showAddDialog(BuildContext context, WidgetRef ref) async {
-    final title = await SurfaceDialog.show<String>(
-      context,
-      title: const Text('Add a task'),
-      content: const _AddTaskForm(),
-      semanticLabel: 'Add a task',
-    );
-    if (title != null) {
-      ref.read(tasksProvider.notifier).add(title);
+    final result =
+        await SurfaceDialog.show<({String title, AssignmentPriority priority})>(
+          context,
+          title: const Text('Add a task'),
+          content: const _AddTaskForm(),
+          semanticLabel: 'Add a task',
+        );
+    if (result != null) {
+      ref
+          .read(tasksProvider.notifier)
+          .add(result.title, priority: result.priority);
     }
   }
 
@@ -151,30 +167,73 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     }
   }
 
-  Future<void> _openFilters(BuildContext context) async {
-    final pending = ValueNotifier<(_StatusFilter, _PriorityFilter)>((
-      _status,
-      _priority,
-    ));
+  Future<void> _confirmClearCompleted(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final doneCount = ref.read(tasksProvider).where((t) => t.done).length;
+    final confirmed = await SurfaceDialog.show<bool>(
+      context,
+      title: const Text('Clear completed tasks?'),
+      content: Text(
+        '$doneCount completed task${doneCount == 1 ? '' : 's'} will be '
+        'removed from your list. Pending tasks are kept.',
+      ),
+      semanticLabel: 'Clear completed tasks?',
+      actions: [
+        TextButton(
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.error,
+            foregroundColor: Theme.of(context).colorScheme.onError,
+          ),
+          onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
+          child: const Text('Clear'),
+        ),
+      ],
+    );
+    if (confirmed == true) {
+      ref.read(tasksProvider.notifier).clearCompleted();
+    }
+  }
+
+  Future<void> _openFilters(BuildContext context, WidgetRef ref) async {
+    // The sheet's builder context is discarded when the sheet closes,
+    // so the clear-completed confirmation (which opens after the sheet
+    // pops) must use the screen's context, captured here.
+    final screenContext = context;
+    final pending = ValueNotifier<(_StatusFilter, _PriorityFilter, _DueFilter)>(
+      (_status, _priority, _due),
+    );
+    final doneCount = ref.read(tasksProvider).where((t) => t.done).length;
     await showSurfaceBottomSheet<void>(
       context,
       title: 'Filter tasks',
       onApply: () {
-        final (status, priority) = pending.value;
+        final (status, priority, due) = pending.value;
         setState(() {
           _status = status;
           _priority = priority;
+          _due = due;
         });
         Navigator.of(context).pop();
       },
       onReset: () {
-        pending.value = (_StatusFilter.all, _PriorityFilter.all);
+        pending.value = (
+          _StatusFilter.all,
+          _PriorityFilter.all,
+          _DueFilter.all,
+        );
       },
       children: [
-        ValueListenableBuilder<(_StatusFilter, _PriorityFilter)>(
+        ValueListenableBuilder<(_StatusFilter, _PriorityFilter, _DueFilter)>(
           valueListenable: pending,
           builder: (context, value, _) {
-            final (status, priority) = value;
+            final (status, priority, due) = value;
             return Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -182,7 +241,9 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                 RadioGroup<_StatusFilter>(
                   groupValue: status,
                   onChanged: (next) {
-                    if (next != null) pending.value = (next, priority);
+                    if (next != null) {
+                      pending.value = (next, priority, due);
+                    }
                   },
                   child: Column(
                     children: _StatusFilter.values
@@ -201,7 +262,9 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                 RadioGroup<_PriorityFilter>(
                   groupValue: priority,
                   onChanged: (next) {
-                    if (next != null) pending.value = (status, next);
+                    if (next != null) {
+                      pending.value = (status, next, due);
+                    }
                   },
                   child: Column(
                     children: _PriorityFilter.values
@@ -215,6 +278,45 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                         .toList(),
                   ),
                 ),
+                const SizedBox(height: AppTokens.space8),
+                Text('Due date', style: AppTypography.cardTitle),
+                RadioGroup<_DueFilter>(
+                  groupValue: due,
+                  onChanged: (next) {
+                    if (next != null) {
+                      pending.value = (status, priority, next);
+                    }
+                  },
+                  child: Column(
+                    children: _DueFilter.values
+                        .map(
+                          (option) => RadioListTile<_DueFilter>(
+                            value: option,
+                            title: Text(option.label),
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                        )
+                        .toList(),
+                  ),
+                ),
+                if (doneCount > 0) ...[
+                  const SizedBox(height: AppTokens.space16),
+                  const Divider(height: 1),
+                  const SizedBox(height: AppTokens.space8),
+                  TextButton.icon(
+                    onPressed: () async {
+                      // Close the sheet first; the confirmation dialog
+                      // opens on the screen, not inside the sheet.
+                      Navigator.of(context).pop();
+                      await _confirmClearCompleted(screenContext, ref);
+                    },
+                    icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+                    label: Text('Clear completed ($doneCount)'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ],
               ],
             );
           },
@@ -230,8 +332,6 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     final allDone = tasks.isNotEmpty && tasks.every((t) => t.done);
     final pendingCount = tasks.where((t) => !t.done).length;
     final doneCount = tasks.length - pendingCount;
-    final filtersActive =
-        _status != _StatusFilter.all || _priority != _PriorityFilter.all;
     final filtered = tasks.where((task) {
       final matchesStatus = switch (_status) {
         _StatusFilter.all => true,
@@ -240,12 +340,18 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
       };
       final matchesPriority = switch (_priority) {
         _PriorityFilter.all => true,
-        _PriorityFilter.high => _priorityFor(task) == AssignmentPriority.high,
-        _PriorityFilter.medium =>
-          _priorityFor(task) == AssignmentPriority.medium,
-        _PriorityFilter.low => _priorityFor(task) == AssignmentPriority.low,
+        _PriorityFilter.high => task.priority == AssignmentPriority.high,
+        _PriorityFilter.medium => task.priority == AssignmentPriority.medium,
+        _PriorityFilter.low => task.priority == AssignmentPriority.low,
       };
-      return matchesStatus && matchesPriority;
+      final due = _dueFor(task);
+      final matchesDue = switch (_due) {
+        _DueFilter.all => true,
+        _DueFilter.today => due == 'Today',
+        _DueFilter.upcoming => due != null && due != 'Today',
+        _DueFilter.none => due == null,
+      };
+      return matchesStatus && matchesPriority && matchesDue;
     }).toList();
     // Inside the app shell: transparent so the shell's surface background
     // shows through the surface panels.
@@ -277,12 +383,42 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                   ),
                 ),
                 OutlinedButton.icon(
-                  onPressed: () => _openFilters(context),
+                  onPressed: () => _openFilters(context, ref),
                   icon: const Icon(Icons.tune, size: 18),
-                  label: Text(filtersActive ? 'Filter • active' : 'Filter'),
+                  label: Text(_filtersActive ? 'Filter • active' : 'Filter'),
                 ),
               ],
             ),
+            if (_filtersActive) ...[
+              const SizedBox(height: AppTokens.space12),
+              Wrap(
+                spacing: AppTokens.space8,
+                runSpacing: AppTokens.space8,
+                children: [
+                  if (_status != _StatusFilter.all)
+                    _ActiveFilterChip(
+                      label: 'Status: ${_status.label}',
+                      onDeleted: () =>
+                          setState(() => _status = _StatusFilter.all),
+                    ),
+                  if (_priority != _PriorityFilter.all)
+                    _ActiveFilterChip(
+                      label: 'Priority: ${_priority.label}',
+                      onDeleted: () =>
+                          setState(() => _priority = _PriorityFilter.all),
+                    ),
+                  if (_due != _DueFilter.all)
+                    _ActiveFilterChip(
+                      label: 'Due: ${_due.label}',
+                      onDeleted: () => setState(() => _due = _DueFilter.all),
+                    ),
+                  _ActiveFilterChip(
+                    label: 'Clear all',
+                    onDeleted: _clearFilters,
+                  ),
+                ],
+              ),
+            ],
             const SizedBox(height: AppTokens.space16),
             if (tasks.isEmpty)
               Expanded(
@@ -303,10 +439,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                   title: 'No matching tasks',
                   message: 'No tasks match the current filters.',
                   actionLabel: 'Clear filters',
-                  onAction: () => setState(() {
-                    _status = _StatusFilter.all;
-                    _priority = _PriorityFilter.all;
-                  }),
+                  onAction: _clearFilters,
                 ),
               )
             else
@@ -324,7 +457,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                       );
                     }
                     final task = filtered[index - (allDone ? 1 : 0)];
-                    final priority = _priorityFor(task);
+                    final priority = task.priority;
                     final due = _dueFor(task);
                     return Padding(
                       padding: const EdgeInsets.only(bottom: AppTokens.space12),
@@ -344,6 +477,24 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// One active filter, as a removable chip. Tapping the chip's delete
+/// icon clears just that filter; "Clear all" clears every filter.
+class _ActiveFilterChip extends StatelessWidget {
+  const _ActiveFilterChip({required this.label, required this.onDeleted});
+
+  final String label;
+  final VoidCallback onDeleted;
+
+  @override
+  Widget build(BuildContext context) {
+    return InputChip(
+      label: Text(label),
+      onDeleted: onDeleted,
+      deleteButtonTooltipMessage: 'Clear $label',
     );
   }
 }
@@ -510,7 +661,7 @@ class _TaskRow extends StatelessWidget {
 ///
 /// Validation is local: an empty name shows "Enter a task name" under
 /// the field and keeps the dialog open; a valid name pops the trimmed
-/// title back to the caller.
+/// title and the chosen priority back to the caller.
 class _AddTaskForm extends StatefulWidget {
   const _AddTaskForm();
 
@@ -521,6 +672,7 @@ class _AddTaskForm extends StatefulWidget {
 class _AddTaskFormState extends State<_AddTaskForm> {
   final _controller = TextEditingController();
   String? _error;
+  AssignmentPriority _priority = AssignmentPriority.medium;
 
   @override
   void dispose() {
@@ -534,7 +686,7 @@ class _AddTaskFormState extends State<_AddTaskForm> {
       setState(() => _error = 'Enter a task name');
       return;
     }
-    Navigator.of(context).pop(text);
+    Navigator.of(context).pop((title: text, priority: _priority));
   }
 
   @override
@@ -552,6 +704,23 @@ class _AddTaskFormState extends State<_AddTaskForm> {
           autofocus: true,
           onChanged: (_) {
             if (_error != null) setState(() => _error = null);
+          },
+        ),
+        const SizedBox(height: AppTokens.space16),
+        Text('Priority', style: AppTypography.cardTitle),
+        const SizedBox(height: AppTokens.space8),
+        SegmentedButton<AssignmentPriority>(
+          segments: const [
+            ButtonSegment(value: AssignmentPriority.low, label: Text('Low')),
+            ButtonSegment(
+              value: AssignmentPriority.medium,
+              label: Text('Medium'),
+            ),
+            ButtonSegment(value: AssignmentPriority.high, label: Text('High')),
+          ],
+          selected: {_priority},
+          onSelectionChanged: (selection) {
+            setState(() => _priority = selection.first);
           },
         ),
         const SizedBox(height: AppTokens.space16),

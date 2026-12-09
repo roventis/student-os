@@ -499,7 +499,7 @@ a blank screen, never a spinner without a label; error state always
 offers Retry; a failed load keeps the previous content where one
 exists.
 
-### D.18 Confirmation dialog (`SurfaceDialog` / `ConfirmDialog`)
+### D.18 Confirmation dialog (`SurfaceDialog`)
 
 Visual: floating surface, radius 28, padding 24, title
 (`pageTitle`) + content (`body`, `onSurfaceVariant`) + actions
@@ -508,15 +508,17 @@ colour and stays pushed away from the primary action. Behaviour:
 focus moves inside on open, stays inside, returns to the opener on
 close; barrier dismissible unless the action is destructive;
 `SurfaceDialog.show<T>` returns the popped value (or null on
-dismiss); the dialog is never used for primary navigation.
+dismiss); the dialog is never used for primary navigation. (The
+legacy `ConfirmDialog` was deleted in wave 3b — every call site
+already used `SurfaceDialog`.)
 
-### D.19 Bottom sheet (`SurfaceBottomSheet` / `FilterBottomSheet`)
+### D.19 Bottom sheet (`SurfaceBottomSheet`)
 
 Visual: floating surface, 28dp top radius, drag handle (32×4,
 `onSurfaceVariant` at 40%), title (`sectionTitle`, semantics
 header) + optional Reset action, scrollable content, full-width
-Apply button. Behaviour: shown via `showSurfaceBottomSheet` /
-`showFilterBottomSheet` (scroll-controlled, safe-area aware);
+Apply button. Behaviour: shown via `showSurfaceBottomSheet`
+(scroll-controlled, safe-area aware);
 swipe-down dismisses; dismissing with unsaved changes asks for
 confirmation; Apply commits and closes, Reset clears the selection
 without closing.
@@ -621,6 +623,7 @@ duration. Animate transform/opacity only. Reduced motion
 | Settings "Glass effect" section | **Removed, not migrated.** It represented no legitimate user preference beyond the material itself (a blur fallback, not a density/content choice). Any future display preference (e.g. density) belongs to the redesign wave's Settings rebuild. |
 | `student_os.glass_mode` preference key | Orphaned by the provider deletion. Removed once in `PrefsService.init()` on upgrade; no user data depends on it. |
 | `metric_card.dart`, `page_header.dart` | Dead code (0 importers). Superseded by `SurfaceMetricCard` / `SurfaceProgressIndicator.circular` and `SurfaceDashboardHeader`. |
+| `dialogs.dart` (`ConfirmDialog`, `FilterBottomSheet`) | Dead code in wave 3b (0 call sites — every screen already used `SurfaceDialog` / `SurfaceBottomSheet`). Deleted in wave 3b. |
 | `phase16_glass_*` goldens (7) | Superseded by `phase16_surface_*` goldens. All 47 goldens regenerated in Wave 2 (see §G). |
 | `reduced_blur_mode.png` screenshot stop | The mode no longer exists; the 12-stop emulator walk is now 11 stops. |
 
@@ -628,7 +631,7 @@ Legacy widgets kept (not a competing set): `cards.dart`
 (`StatusBadge`, `AssignmentCard`, `TimetableItem`, `SubjectCard`,
 `FacultyCard`, `AnnouncementCard`, `NotificationItem`),
 `app_card.dart` (`AppCard`, `StatCard`, `SectionHeader`),
-`buttons.dart`, `fields.dart`, `dialogs.dart`, `states.dart`,
+`buttons.dart`, `fields.dart`, `states.dart`,
 `motion.dart`, `demo_banner.dart`. These are already opaque,
 token-driven widgets — the content-row half of the system; the
 surface library is the primitive/chrome half. `SurfaceStatusBadge`
@@ -666,15 +669,23 @@ notification tile implementation.
   scaling) — Wave 2 was a platform swap only; sections, order,
   demo data and navigation are unchanged.~~ **Done for the shell
   and all 7 role dashboards in wave 3a** (see
-  `docs/phases/phase-1.8/wave-3a-report.md`). Remaining: every
-  non-dashboard screen (schedule, tasks, AI assistant, profile,
-  settings, notifications, attendance, onboarding, role picker) —
-  next wave.
-- Settings rebuild (including any density preference the removal
-  of "Glass effect" leaves open).
-- Migrating `ConfirmDialog` / `FilterBottomSheet` call sites to
+  `docs/phases/phase-1.8/wave-3a-report.md`). **Done for every
+  non-dashboard screen in wave 3b** (see
+  `docs/phases/phase-1.8/wave-3b-report.md`): schedule, tasks, AI
+  assistant, profile, settings, notifications, attendance,
+  onboarding, role picker.
+- ~~Settings rebuild (including any density preference the removal
+  of "Glass effect" leaves open).~~ **Done in wave 3b** — Appearance,
+  Display (density + text size), Accessibility (reduced motion),
+  Notifications (per-category switches), Account, Connectivity,
+  About. All preferences local-only, persisted in SharedPreferences.
+- ~~Migrating `ConfirmDialog` / `FilterBottomSheet` call sites to
   `SurfaceDialog` / `SurfaceBottomSheet` (both exist; call sites
-  still use the legacy versions).
+  still use the legacy versions).~~ **Done in wave 3b** — there were
+  no call sites left; the legacy `dialogs.dart` was deleted.
+- Global search, dashboard personalization (student + faculty) and
+  advanced filters (tasks, schedule, attendance, notifications) —
+  **done in wave 3b** (see `docs/phases/phase-1.8/wave-3b-report.md`).
 - Table alternative + text summary for dashboard charts (§D.25).
 - Dedicated context-menu component if a screen needs a custom
   menu (§D.20).
@@ -683,3 +694,42 @@ notification tile implementation.
   UI in CI.
 - A new debug APK build from the surface system (the
   `*-glassmorphic-*` APK name must not be reused).
+
+## I. Wave 3b additions (2026-12-09)
+
+- **Global search** (`lib/features/search/search_screen.dart`,
+  route `/search`, entry point: the Search button in the shared
+  `DashboardHeader`). Searches local demo content only — classes
+  (de-duplicated by subject), tasks, announcements, and (faculty
+  only) the Section A roster — grouped by category. Recent searches
+  (last 8) persist locally via `searchHistoryProvider`; a category
+  switched off in Settings is not searchable either.
+- **Dashboard personalization** (`dashboard_layout_provider`,
+  `dashboard_customise_sheet.dart`): student + faculty only.
+  Show/hide + reorder via up/down buttons (never drag-only),
+  density choice, Reset to defaults, Apply to commit. Layout
+  persists per role as JSON; unknown/missing keys fall back to the
+  default order.
+- **Display preferences** (`displayPrefsProvider`): density
+  (comfortable/compact → `ThemeData.visualDensity`), text size
+  (device default / large 1.3× floor / extra large 1.5× floor —
+  a larger device setting is never reduced), reduced motion (ORed
+  with the system `disableAnimations`). Applied at the app root in
+  `StudentOsApp.builder`. All local-only.
+- **Notification preferences** (`notifications_provider`): one
+  switch per announcement tag, filtering the notifications list and
+  search; read state is in-memory only (opening a detail marks it
+  read). Detail screen at `/notification/:index`.
+- **Advanced filters**: tasks (status + priority + due date, with
+  removable active-filter chips and "Clear completed"), schedule
+  (subject chips, both views), attendance (name search + present/
+  absent chips), notifications (category chips).
+- **Settings rebuild**: Appearance, Display, Accessibility (reduced
+  motion + an informational TalkBack row — no fake toggle),
+  Notifications, Account (read-only info + Switch role),
+  Connectivity, About. Nothing claims a backend sync.
+- Root `DESIGN_SYSTEM.md` was verified NOT stale in wave 3b: Wave 2
+  had already rewritten it as the Phase 1.8 surface spec. Wave 3a's
+  staleness note was wrong; the only genuinely stale parts were the
+  `ConfirmDialog` / `FilterBottomSheet` rows (§7b/§8), removed with
+  the `dialogs.dart` deletion in this wave.

@@ -612,6 +612,11 @@ void main() {
   group('phase 1.8 settings', () {
     Future<void> openSettings(WidgetTester tester) async {
       await tapNav(tester, 4);
+      // Wave 3b grew the profile screen (fee card + sections), so the
+      // Settings tile sits below the fold on the 800x600 test surface —
+      // scroll it into view first, or the tap lands on the nav bar.
+      await tester.ensureVisible(find.text('Settings'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
       expect(find.text('Settings'), findsOneWidget);
@@ -668,6 +673,10 @@ void main() {
         findsOneWidget,
       );
 
+      // The offline banner pushes the profile content down, so the
+      // Settings tile may be below the fold again — scroll it in.
+      await tester.ensureVisible(find.text('Settings'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Simulate offline (demo)'));
@@ -708,6 +717,9 @@ void main() {
     testWidgets('settings screen renders at 1.3x text scale', (tester) async {
       await pumpApp16(tester, textScaleFactor: 1.3, deviceFont: true);
       await tapNav(tester, 4);
+      // At 1.3x the profile screen is taller — scroll the tile in.
+      await tester.ensureVisible(find.text('Settings'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
       expect(find.text('Appearance'), findsOneWidget);

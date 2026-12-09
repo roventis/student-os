@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/demo_data.dart';
+import '../../core/models/demo_models.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../shared/widgets/cards.dart';
@@ -17,6 +18,11 @@ import '../../shared/widgets/states.dart';
 /// present count, and Mark-all shortcuts above the list. Class and student
 /// rows are surface surface panels; the Save button stays pinned while the
 /// (short) student list scrolls above it.
+///
+/// Wave 3b: the student list gains a name search field and a
+/// present/absent filter, so a long roster stays manageable. The filter
+/// never hides the mark-all shortcuts or the Save button; a search with
+/// no matches shows an empty state with a clear action.
 class AttendanceMarkingScreen extends StatefulWidget {
   const AttendanceMarkingScreen({super.key});
 
@@ -25,11 +31,30 @@ class AttendanceMarkingScreen extends StatefulWidget {
       _AttendanceMarkingScreenState();
 }
 
+enum _StudentFilter { all, present, absent }
+
+extension on _StudentFilter {
+  String get label => switch (this) {
+    _StudentFilter.all => 'All students',
+    _StudentFilter.present => 'Present only',
+    _StudentFilter.absent => 'Absent only',
+  };
+}
+
 class _AttendanceMarkingScreenState extends State<AttendanceMarkingScreen> {
   String? _selectedClass;
   final Map<String, bool> _present = {
     for (final s in DemoData.classStudents) s.admissionNo: true,
   };
+  final _searchController = TextEditingController();
+  String _search = '';
+  _StudentFilter _filter = _StudentFilter.all;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   int get _presentCount => _present.values.where((v) => v).length;
 
@@ -45,6 +70,24 @@ class _AttendanceMarkingScreenState extends State<AttendanceMarkingScreen> {
     final parts = name.trim().split(RegExp(r'\s+'));
     if (parts.length == 1) return parts.first[0].toUpperCase();
     return (parts.first[0] + parts.last[0]).toUpperCase();
+  }
+
+  List<DemoStudent> get _visibleStudents {
+    final query = _search.toLowerCase();
+    return DemoData.classStudents.where((student) {
+      final isPresent = _present[student.admissionNo] ?? true;
+      final matchesFilter = switch (_filter) {
+        _StudentFilter.all => true,
+        _StudentFilter.present => isPresent,
+        _StudentFilter.absent => !isPresent,
+      };
+      final matchesSearch =
+          query.isEmpty ||
+          '${student.name} ${student.admissionNo}'.toLowerCase().contains(
+            query,
+          );
+      return matchesFilter && matchesSearch;
+    }).toList();
   }
 
   @override
@@ -185,10 +228,35 @@ class _AttendanceMarkingScreenState extends State<AttendanceMarkingScreen> {
                   ],
                 ),
                 const SizedBox(height: AppTokens.space8),
+                SurfaceSearchField(
+                  controller: _searchController,
+                  hintText: 'Search students by name or admission no.',
+                  onChanged: (value) => setState(() => _search = value.trim()),
+                ),
+                const SizedBox(height: AppTokens.space8),
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final option in _StudentFilter.values)
+                        Padding(
+                          padding: const EdgeInsets.only(
+                            right: AppTokens.space8,
+                          ),
+                          child: FilterChip(
+                            label: Text(option.label),
+                            selected: _filter == option,
+                            onSelected: (_) => setState(() => _filter = option),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppTokens.space8),
                 // Six students: a plain Column is fine (no lazy list needed)
                 // and keeps the whole screen scrollable instead of nesting
                 // a ListView inside an Expanded Column.
-                ...DemoData.classStudents.map((student) {
+                ..._visibleStudents.map((student) {
                   final isPresent = _present[student.admissionNo] ?? true;
                   return Padding(
                     padding: const EdgeInsets.only(bottom: AppTokens.space8),
@@ -251,6 +319,22 @@ class _AttendanceMarkingScreenState extends State<AttendanceMarkingScreen> {
                     ),
                   );
                 }),
+                if (_visibleStudents.isEmpty)
+                  EmptyState(
+                    icon: Icons.search_off_outlined,
+                    title: 'No matching students',
+                    message:
+                        'No student on this roster matches the '
+                        'current search or filter.',
+                    actionLabel: 'Clear search and filter',
+                    onAction: () {
+                      _searchController.clear();
+                      setState(() {
+                        _search = '';
+                        _filter = _StudentFilter.all;
+                      });
+                    },
+                  ),
                 const SizedBox(height: AppTokens.space16),
               ] else
                 const SizedBox(

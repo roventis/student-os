@@ -384,8 +384,6 @@ half. One rule governs both: no raw hex, no blur, 48dp targets.
 | `PrimaryButton` / `SecondaryButton` | `buttons.dart` | 48dp tall, 14dp radius, icon + loading state, optional full width |
 | `SearchField` | `fields.dart` | Search prefix icon, clear button with semantic label |
 | `AppTextField` | `fields.dart` | Labelled text field; border/fill/error from the theme's `InputDecorationTheme` |
-| `ConfirmDialog` | `dialogs.dart` | Title, message, cancel + confirm; destructive variant uses the error colour; destructive actions stay pushed away from the primary action |
-| `FilterBottomSheet` | `dialogs.dart` | Drag handle, title + Reset, scrollable content, full-width Apply; shown via `showFilterBottomSheet` (28dp top radius, safe area) |
 | `FadeSlideIn` | `motion.dart` | Fade + 12dp slide-up over `AppMotion.screen`; reduced-motion aware |
 | `StaggeredEntrance` | `motion.dart` | Staggers a short list of children by `AppMotion.staggerStep`, capped at the 480ms budget; dashboard hero groups only |
 | `motionEnabled` | `motion.dart` | `false` when the platform requests reduced motion |
@@ -401,6 +399,12 @@ Deleted in Phase 1.8 (dead code, 0 importers): `metric_card.dart`
 `SurfaceMetricCard` / `SurfaceProgressIndicator.circular`) and
 `page_header.dart` (`PageHeader` — superseded by
 `SurfaceDashboardHeader`).
+
+Deleted in Phase 1.8 wave 3b (0 call sites left — every screen had
+already moved to the surface versions): `dialogs.dart`
+(`ConfirmDialog`, `FilterBottomSheet`, `showFilterBottomSheet`) —
+superseded by `SurfaceDialog` / `SurfaceBottomSheet` /
+`showSurfaceBottomSheet` in `lib/shared/widgets/surface/`.
 
 ### 7c. Component states
 
@@ -422,9 +426,8 @@ not visually distinguishable in both themes is a defect.
 
 - Every list/async surface shows loading, error or empty — never
   blank, never a spinner without a label.
-- Destructive actions (delete task, sign out) use `ConfirmDialog`
-  (surface equivalent: `SurfaceDialog` — a later worker migrates the
-  call sites).
+- Destructive actions (delete task, sign out) use `SurfaceDialog`
+  (the legacy `ConfirmDialog` was deleted in wave 3b — see §7b).
 - Success/failure feedback via `SnackBar`.
 - All demo content carries the `DemoBanner` chip.
 - Read/unread is display-only in Phase 1: no mark-read behaviour;

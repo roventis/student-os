@@ -88,6 +88,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
+  void _previous() {
+    _controller.previousPage(
+      duration: AppMotion.onboarding,
+      curve: AppMotion.emphasizedDecelerate,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -113,55 +120,75 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppTokens.space24,
                     ),
-                    child: FadeSlideIn(
-                      key: ValueKey('onboarding-page-$index'),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          // Surface hero card: the vector art floats on
-                          // surface instead of a flat coloured disc.
-                          SurfaceSurface(
-                            padding: const EdgeInsets.all(AppTokens.space24),
-                            borderRadius: BorderRadius.circular(
-                              AppTokens.radiusHero,
+                    // Wave 3b: the page scrolls vertically, so the art +
+                    // title + body never overflow at 320dp or at 1.5x
+                    // text scale — the content centres when it fits and
+                    // scrolls when it does not.
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        return SingleChildScrollView(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              minHeight: constraints.maxHeight,
                             ),
-                            child: RepaintBoundary(
-                              child: ExcludeSemantics(
-                                child: CustomPaint(
-                                  size: const Size(216, 216),
-                                  painter: _OnboardingArtPainter(
-                                    art: page.art,
-                                    container:
-                                        theme.colorScheme.primaryContainer,
-                                    primary: theme.colorScheme.primary,
-                                    secondary: theme.colorScheme.secondary,
-                                    tertiary: theme.colorScheme.tertiary,
-                                    surface: theme.colorScheme.surface,
-                                    outline: theme.colorScheme.outline,
-                                    accent: theme.colorScheme.tertiary,
+                            child: FadeSlideIn(
+                              key: ValueKey('onboarding-page-$index'),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  // Surface hero card: the vector art floats on
+                                  // surface instead of a flat coloured disc.
+                                  SurfaceSurface(
+                                    padding: const EdgeInsets.all(
+                                      AppTokens.space24,
+                                    ),
+                                    borderRadius: BorderRadius.circular(
+                                      AppTokens.radiusHero,
+                                    ),
+                                    child: RepaintBoundary(
+                                      child: ExcludeSemantics(
+                                        child: CustomPaint(
+                                          size: const Size(216, 216),
+                                          painter: _OnboardingArtPainter(
+                                            art: page.art,
+                                            container: theme
+                                                .colorScheme
+                                                .primaryContainer,
+                                            primary: theme.colorScheme.primary,
+                                            secondary:
+                                                theme.colorScheme.secondary,
+                                            tertiary:
+                                                theme.colorScheme.tertiary,
+                                            surface: theme.colorScheme.surface,
+                                            outline: theme.colorScheme.outline,
+                                            accent: theme.colorScheme.tertiary,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                  const SizedBox(height: AppTokens.space32),
+                                  Semantics(
+                                    header: true,
+                                    child: Text(
+                                      page.title,
+                                      style: AppTypography.display,
+                                    ),
+                                  ),
+                                  const SizedBox(height: AppTokens.space16),
+                                  Text(
+                                    page.body,
+                                    style: AppTypography.body.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ],
                               ),
                             ),
                           ),
-                          const SizedBox(height: AppTokens.space32),
-                          Semantics(
-                            header: true,
-                            child: Text(
-                              page.title,
-                              style: AppTypography.display,
-                            ),
-                          ),
-                          const SizedBox(height: AppTokens.space16),
-                          Text(
-                            page.body,
-                            style: AppTypography.body.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
+                        );
+                      },
                     ),
                   );
                 },
@@ -197,10 +224,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             ),
             Padding(
               padding: const EdgeInsets.all(AppTokens.space24),
-              child: PrimaryButton(
-                label: isLast ? 'Get started' : 'Next',
-                fullWidth: true,
-                onPressed: isLast ? _finish : _next,
+              child: Row(
+                children: [
+                  if (_page > 0) ...[
+                    TextButton(onPressed: _previous, child: const Text('Back')),
+                    const SizedBox(width: AppTokens.space8),
+                  ],
+                  Expanded(
+                    child: PrimaryButton(
+                      label: isLast ? 'Get started' : 'Next',
+                      fullWidth: true,
+                      onPressed: isLast ? _finish : _next,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

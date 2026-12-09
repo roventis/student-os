@@ -10,7 +10,10 @@ class TasksNotifier extends Notifier<List<DemoTaskItem>> {
   @override
   List<DemoTaskItem> build() => DemoData.seedTasks();
 
-  void add(String title) {
+  void add(
+    String title, {
+    AssignmentPriority priority = AssignmentPriority.medium,
+  }) {
     final trimmed = title.trim();
     if (trimmed.isEmpty) return;
     state = [
@@ -19,6 +22,7 @@ class TasksNotifier extends Notifier<List<DemoTaskItem>> {
         id: 't${DateTime.now().millisecondsSinceEpoch}',
         title: trimmed,
         done: false,
+        priority: priority,
       ),
     ];
   }

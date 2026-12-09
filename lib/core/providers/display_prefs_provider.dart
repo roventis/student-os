@@ -40,10 +40,12 @@ extension AppDensityX on AppDensity {
 enum AppTextSize { system, large, extraLarge }
 
 extension AppTextSizeX on AppTextSize {
+  /// Labelled 'Device default' (not 'System') so it never collides
+  /// with the theme mode's 'System' option on the same screen.
   String get label {
     switch (this) {
       case AppTextSize.system:
-        return 'System';
+        return 'Device default';
       case AppTextSize.large:
         return 'Large';
       case AppTextSize.extraLarge:

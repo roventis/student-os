@@ -9,6 +9,7 @@ import '../../core/providers/role_provider.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../core/utils/academic_calc.dart';
+import '../../features/dashboards/dashboard_widgets.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
@@ -56,6 +57,17 @@ class ProfileScreen extends ConsumerWidget {
     }
   }
 
+  /// Two initials from a display name ("Aarav Sharma" → "AS").
+  /// "Parent of Aarav Sharma" shows the linked student's initials.
+  String _initialsFor(String name) {
+    final display = name.startsWith('Parent of ')
+        ? name.substring('Parent of '.length)
+        : name;
+    final parts = display.trim().split(RegExp(r'\s+'));
+    if (parts.length == 1) return parts.first[0].toUpperCase();
+    return (parts.first[0] + parts.last[0]).toUpperCase();
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -79,7 +91,7 @@ class ProfileScreen extends ConsumerWidget {
               const SizedBox(height: AppTokens.space16),
               SurfaceProfileCard(
                 name: name,
-                initials: name.characters.first,
+                initials: _initialsFor(name),
                 subtitle: DemoData.institutionName,
                 trailing: role == null
                     ? null
@@ -88,6 +100,48 @@ class ProfileScreen extends ConsumerWidget {
                         label: role.displayName,
                       ),
               ),
+              if (role == UserRole.student || role == UserRole.parent) ...[
+                const SizedBox(height: AppTokens.space16),
+                SectionHeader(title: 'Fees'),
+                const SizedBox(height: AppTokens.space8),
+                SurfaceCard(
+                  semanticLabel:
+                      'Fee balance 18500 rupees, due 15 December 2026',
+                  child: Row(
+                    children: [
+                      const SurfaceIconChip(icon: Icons.receipt_long_outlined),
+                      const SizedBox(width: AppTokens.space12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Fee balance', style: AppTypography.cardTitle),
+                            const SizedBox(height: AppTokens.space4),
+                            Text(
+                              '₹18,500 due 15 Dec 2026',
+                              style: AppTypography.bodySmall.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: AppTokens.space4),
+                            Text(
+                              'Demo balance, not a bill. Fee payment '
+                              'arrives in Phase 6.',
+                              style: AppTypography.bodySmall.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SurfaceStatusBadge(
+                        tone: BadgeTone.warning,
+                        label: 'Due soon',
+                      ),
+                    ],
+                  ),
+                ),
+              ],
               const SizedBox(height: AppTokens.space16),
               SectionHeader(title: 'Account'),
               const SizedBox(height: AppTokens.space8),

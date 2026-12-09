@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../shared/widgets/demo_banner.dart';
+import '../../shared/widgets/motion.dart';
 import '../../shared/widgets/surface/surface.dart';
 
 /// AI Study Assistant — Phase 1 placeholder chat.
@@ -122,6 +123,42 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     });
   }
 
+  Future<void> _confirmClearChat() async {
+    final confirmed = await SurfaceDialog.show<bool>(
+      context,
+      title: const Text('Clear chat?'),
+      content: const Text(
+        'All messages in this demo chat will be removed. The greeting '
+        'will be shown again.',
+      ),
+      semanticLabel: 'Clear chat?',
+      actions: [
+        TextButton(
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
+          child: const Text('Clear'),
+        ),
+      ],
+    );
+    if (confirmed == true && mounted) {
+      setState(() {
+        _messages
+          ..clear()
+          ..add((
+            fromUser: false,
+            text:
+                'Hi, I\'m your study assistant (demo). Ask me to explain a '
+                'concept, build a revision plan, or make practice questions.',
+          ));
+        _typing = false;
+      });
+    }
+  }
+
   @override
   void dispose() {
     _controller.dispose();
@@ -136,7 +173,16 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
     // shows through the surface bubbles and input bar.
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: const SurfaceAppBar(title: Text('AI Study Assistant')),
+      appBar: SurfaceAppBar(
+        title: const Text('AI Study Assistant'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.delete_sweep_outlined),
+            tooltip: 'Clear chat',
+            onPressed: _confirmClearChat,
+          ),
+        ],
+      ),
       body: ResponsiveBody(
         padding: const EdgeInsets.fromLTRB(
           AppTokens.space16,
@@ -342,6 +388,9 @@ class _MessageBubble extends StatelessWidget {
 
 /// Three animated dots shown while the canned reply is being composed.
 /// Mounted only while typing, so the animation stops with the reply.
+/// When reduced motion is on ([motionEnabled] false — system setting or
+/// the app's reduced-motion preference), the dots render statically and
+/// the controller never repeats.
 class _TypingIndicator extends StatefulWidget {
   const _TypingIndicator();
 
@@ -352,6 +401,7 @@ class _TypingIndicator extends StatefulWidget {
 class _TypingIndicatorState extends State<_TypingIndicator>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
+  bool _animate = true;
 
   @override
   void initState() {
@@ -359,7 +409,21 @@ class _TypingIndicatorState extends State<_TypingIndicator>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
-    )..repeat();
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final animate = motionEnabled(context);
+    if (animate != _animate) {
+      _animate = animate;
+      if (_animate) {
+        _controller.repeat();
+      } else {
+        _controller.stop();
+      }
+    }
   }
 
   @override
@@ -378,37 +442,54 @@ class _TypingIndicatorState extends State<_TypingIndicator>
           horizontal: AppTokens.space16,
           vertical: AppTokens.space12,
         ),
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (context, _) {
-            return Row(
-              mainAxisSize: MainAxisSize.min,
-              children: List.generate(3, (index) {
-                final phase = (_controller.value * 3 - index * 0.33).clamp(
-                  0.0,
-                  1.0,
-                );
-                final opacity =
-                    0.35 + 0.65 * (1 - (phase - 0.5).abs() * 2).clamp(0.0, 1.0);
-                return Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppTokens.space4,
-                  ),
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.onSurfaceVariant.withValues(
-                        alpha: opacity,
-                      ),
-                      shape: BoxShape.circle,
+        child: _animate
+            ? AnimatedBuilder(
+                animation: _controller,
+                builder: (context, _) {
+                  return Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: List.generate(3, (index) {
+                      final phase = (_controller.value * 3 - index * 0.33)
+                          .clamp(0.0, 1.0);
+                      final opacity =
+                          0.35 +
+                          0.65 * (1 - (phase - 0.5).abs() * 2).clamp(0.0, 1.0);
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: AppTokens.space4,
+                        ),
+                        child: Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.onSurfaceVariant
+                                .withValues(alpha: opacity),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      );
+                    }),
+                  );
+                },
+              )
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: List.generate(3, (index) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: AppTokens.space4,
                     ),
-                  ),
-                );
-              }),
-            );
-          },
-        ),
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  );
+                }),
+              ),
       ),
     );
   }

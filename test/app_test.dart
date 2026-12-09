@@ -165,7 +165,19 @@ void main() {
       await tester.tap(find.text('Weekly'));
       await tester.pumpAndSettle();
       expect(find.text('Tue'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Fri'), 200);
+      // The schedule screen now has two scrollables (the horizontal
+      // subject-chip row and the weekly list), so scope the scroll to
+      // the weekly list. The finder is keyed on the ListView itself —
+      // not on a visible row — because rows scroll out of the tree
+      // and are disposed while dragging.
+      await tester.scrollUntilVisible(
+        find.text('Fri'),
+        200,
+        scrollable: find.descendant(
+          of: find.byKey(const ValueKey('schedule-weekly-list')),
+          matching: find.byType(Scrollable),
+        ),
+      );
       expect(find.text('Fri'), findsOneWidget);
     });
   });
@@ -263,6 +275,8 @@ void main() {
     testWidgets('offline shows the error state with Retry', (tester) async {
       await pumpApp(tester, offline: true);
       await tapNav(tester, 4);
+      await tester.ensureVisible(find.text('Notifications'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Notifications'));
       await tester.pumpAndSettle();
       expect(find.text('Something went wrong'), findsOneWidget);
@@ -272,6 +286,8 @@ void main() {
     testWidgets('online loads the announcement list', (tester) async {
       await pumpApp(tester);
       await tapNav(tester, 4);
+      await tester.ensureVisible(find.text('Notifications'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Notifications'));
       await tester.pumpAndSettle();
       expect(find.text('Mid-term timetable published'), findsOneWidget);
@@ -282,6 +298,9 @@ void main() {
     testWidgets('theme switcher and offline toggle render', (tester) async {
       await pumpApp(tester);
       await tapNav(tester, 4);
+      // Wave 3b grew the profile screen — scroll the tile into view.
+      await tester.ensureVisible(find.text('Settings'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
       expect(find.text('System'), findsOneWidget);

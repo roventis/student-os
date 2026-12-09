@@ -26,6 +26,10 @@ import '../../shared/widgets/states.dart';
 /// production, a fixed time in tests, so the "Now" state is
 /// deterministic instead of depending on the wall-clock time.
 ///
+/// Wave 3b: a subject filter row (chips) filters both views. Filtering
+/// never hides the Daily/Weekly switch or the class rows' "Now" state;
+/// a filter with no matches shows an empty state with a clear action.
+///
 /// Both views render surface surface timeline panels; the current class
 /// gets a primary leading edge and a "Now" badge.
 class ScheduleScreen extends ConsumerStatefulWidget {
@@ -37,6 +41,10 @@ class ScheduleScreen extends ConsumerStatefulWidget {
 
 class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
   bool _weekly = false;
+
+  /// Null = all subjects. The chip set is the whole weekly timetable's
+  /// subjects, so switching views never changes the available filters.
+  String? _subjectFilter;
 
   /// The single subject→colour map for this screen. Labs share their
   /// subject's colour.
@@ -73,6 +81,17 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
     return current >= toMinutes(cls.start) && current < toMinutes(cls.end);
   }
 
+  List<String> get _subjects {
+    final subjects = <String>{};
+    for (final cls in DemoData.weeklyTimetable) {
+      subjects.add(cls.subject);
+    }
+    return subjects.toList();
+  }
+
+  bool _matchesFilter(DemoClass cls) =>
+      _subjectFilter == null || cls.subject == _subjectFilter;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -108,6 +127,26 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
                 setState(() => _weekly = selection.first);
               },
             ),
+            const SizedBox(height: AppTokens.space12),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _SubjectChip(
+                    label: 'All subjects',
+                    selected: _subjectFilter == null,
+                    onSelected: () => setState(() => _subjectFilter = null),
+                  ),
+                  for (final subject in _subjects)
+                    _SubjectChip(
+                      label: subject,
+                      selected: _subjectFilter == subject,
+                      onSelected: () =>
+                          setState(() => _subjectFilter = subject),
+                    ),
+                ],
+              ),
+            ),
             const SizedBox(height: AppTokens.space16),
             Expanded(
               child: _weekly
@@ -121,12 +160,20 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
   }
 
   Widget _dailyView(ThemeData theme, DateTime now) {
-    final classes = DemoData.todaysClasses;
+    final classes = DemoData.todaysClasses.where(_matchesFilter).toList();
     if (classes.isEmpty) {
-      return const EmptyState(
+      return EmptyState(
         icon: Icons.event_available_outlined,
-        title: 'No classes today',
-        message: 'Nothing is scheduled for today. Enjoy the break.',
+        title: _subjectFilter == null
+            ? 'No classes today'
+            : 'No $_subjectFilter today',
+        message: _subjectFilter == null
+            ? 'Nothing is scheduled for today. Enjoy the break.'
+            : '$_subjectFilter has no class scheduled for today.',
+        actionLabel: _subjectFilter == null ? null : 'Show all subjects',
+        onAction: _subjectFilter == null
+            ? null
+            : () => setState(() => _subjectFilter = null),
       );
     }
     final nowClass = classes.where((cls) => _isNow(cls, now)).length;
@@ -176,11 +223,14 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
   /// full surface timeline row. Both use [subjectColor].
   Widget _weeklyView(ThemeData theme, String? today, DateTime now) {
     return ListView.builder(
+      // Keyed so tests can scope scrolling to this list (the screen
+      // also has a horizontal chip scroll view).
+      key: const ValueKey('schedule-weekly-list'),
       itemCount: DemoData.weekDays.length,
       itemBuilder: (context, dayIndex) {
         final day = DemoData.weekDays[dayIndex];
         final classes = DemoData.weeklyTimetable
-            .where((c) => c.day == day)
+            .where((c) => c.day == day && _matchesFilter(c))
             .toList();
         final isToday = day == today;
         return Padding(
@@ -213,7 +263,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
               const SizedBox(height: AppTokens.space8),
               if (classes.isEmpty)
                 Text(
-                  'No classes',
+                  _subjectFilter == null ? 'No classes' : 'No $_subjectFilter',
                   style: AppTypography.bodySmall.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -269,6 +319,33 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+/// One subject filter chip. Selected = primary-container fill + check
+/// icon (design system §D.8); the chip wraps in a horizontal scroll
+/// row, never shrinking its label.
+class _SubjectChip extends StatelessWidget {
+  const _SubjectChip({
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: AppTokens.space8),
+      child: FilterChip(
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) => onSelected(),
+      ),
     );
   }
 }

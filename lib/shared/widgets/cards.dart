@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/models/demo_models.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import 'app_card.dart';
@@ -111,8 +112,8 @@ class StatusBadge extends StatelessWidget {
 }
 
 /// Assignment priority. Icon + tone, never colour alone.
-enum AssignmentPriority { low, medium, high }
-
+/// (The enum itself lives in `core/models/demo_models.dart`; this
+/// extension is its presentation mapping.)
 extension _PriorityStyle on AssignmentPriority {
   String get label => switch (this) {
     AssignmentPriority.low => 'Low',

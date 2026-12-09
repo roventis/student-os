@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/demo_data.dart';
 import '../../core/models/demo_models.dart';
+import '../../core/providers/notifications_provider.dart';
 import '../../core/providers/tasks_provider.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
@@ -18,10 +20,12 @@ import '../../shared/widgets/states.dart';
 /// - online → announcement list, grouped by category;
 /// - empty → empty state.
 ///
-/// Read/unread is display-only in Phase 1: there is no mark-read
-/// behaviour yet, so every announcement renders with its unread dot and
-/// semibold title. Tapping a row does nothing — the tiles carry no
-/// decorative action.
+/// Wave 3b: tapping a row opens its detail screen (which marks it
+/// read — the unread dot and semibold title clear). Category chips
+/// filter within the categories enabled in Settings → Notifications;
+/// a category switched off there is hidden here and in search. "Mark
+/// all read" clears every unread dot. Read state is in-memory only in
+/// Phase 1 and does not survive a restart.
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
@@ -33,6 +37,10 @@ class NotificationsScreen extends ConsumerStatefulWidget {
 class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   bool _loading = true;
   bool _failed = false;
+
+  /// Null = all categories. The chip set is the categories enabled in
+  /// Settings; a chip for a disabled category is never offered.
+  String? _tagFilter;
 
   @override
   void initState() {
@@ -66,12 +74,22 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final offline = ref.watch(offlineProvider);
+    final prefs = ref.watch(notificationPrefsProvider);
+    final enabledTags = DemoData.notificationTags
+        .where((tag) => prefs[tag] != false)
+        .toList();
     // Standalone route (outside the app shell), so the screen owns its
     // surface scaffold and background.
     return SurfaceScaffold(
       appBar: SurfaceAppBar(
         title: const Text('Notifications'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.mark_email_read_outlined),
+            tooltip: 'Mark all read',
+            onPressed: () =>
+                ref.read(readNotificationsProvider.notifier).markAllRead(),
+          ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Reload',
@@ -85,6 +103,27 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           children: [
             const DemoBanner(),
             const SizedBox(height: AppTokens.space16),
+            if (!_loading && !_failed && !offline) ...[
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _TagChip(
+                      label: 'All',
+                      selected: _tagFilter == null,
+                      onSelected: () => setState(() => _tagFilter = null),
+                    ),
+                    for (final tag in enabledTags)
+                      _TagChip(
+                        label: tag,
+                        selected: _tagFilter == tag,
+                        onSelected: () => setState(() => _tagFilter = tag),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AppTokens.space12),
+            ],
             Expanded(
               child: _loading
                   ? const LoadingSkeleton(itemCount: 3)
@@ -98,7 +137,18 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                 'connection and try again.',
                       onRetry: _load,
                     )
-                  : _announcementList(theme),
+                  : enabledTags.isEmpty
+                  ? EmptyState(
+                      icon: Icons.notifications_off_outlined,
+                      title: 'Notifications are off',
+                      message:
+                          'Every notification category is switched off in '
+                          'Settings. Turn a category back on to see its '
+                          'announcements.',
+                      actionLabel: 'Open settings',
+                      onAction: () => context.push('/settings'),
+                    )
+                  : _announcementList(theme, enabledTags),
             ),
           ],
         ),
@@ -106,26 +156,38 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     );
   }
 
-  Widget _announcementList(ThemeData theme) {
-    final announcements = DemoData.announcements;
-    if (announcements.isEmpty) {
-      return const EmptyState(
+  Widget _announcementList(ThemeData theme, List<String> enabledTags) {
+    final read = ref.watch(readNotificationsProvider);
+    final all = DemoData.announcements;
+    final visible = <(int, DemoAnnouncement)>[
+      for (var i = 0; i < all.length; i++)
+        if (enabledTags.contains(all[i].tag) &&
+            (_tagFilter == null || all[i].tag == _tagFilter))
+          (i, all[i]),
+    ];
+    if (visible.isEmpty) {
+      final tag = _tagFilter;
+      return EmptyState(
         icon: Icons.notifications_off_outlined,
-        title: 'No notifications',
-        message: 'There are no announcements right now. Check back later.',
+        title: tag == null ? 'No announcements' : 'No $tag announcements',
+        message: tag == null
+            ? 'There are no announcements right now.'
+            : 'There are no $tag announcements right now.',
+        actionLabel: 'Show all',
+        onAction: () => setState(() => _tagFilter = null),
       );
     }
     // Group by tag, keeping first-appearance order, then flatten to one
     // list: count line, then per group a header followed by its rows.
-    final groups = <String, List<DemoAnnouncement>>{};
-    for (final a in announcements) {
-      groups.putIfAbsent(a.tag, () => []).add(a);
+    final groups = <String, List<(int, DemoAnnouncement)>>{};
+    for (final entry in visible) {
+      groups.putIfAbsent(entry.$2.tag, () => []).add(entry);
     }
     final rows = <Widget>[
       Padding(
         padding: const EdgeInsets.only(bottom: AppTokens.space12),
         child: Text(
-          '${announcements.length} announcements',
+          '${visible.length} announcement${visible.length == 1 ? '' : 's'}',
           style: AppTypography.bodySmall.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -139,7 +201,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           child: SectionHeader(title: entry.key),
         ),
       );
-      for (final a in entry.value) {
+      for (final (index, a) in entry.value) {
         rows.add(
           Padding(
             padding: const EdgeInsets.only(bottom: AppTokens.space12),
@@ -148,6 +210,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
               body: a.body,
               timestamp: a.date,
               icon: _iconForTag(a.tag),
+              isRead: read.contains(index),
+              onTap: () => context.push('/notification/$index'),
             ),
           ),
         );
@@ -156,6 +220,33 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     return ListView.builder(
       itemCount: rows.length,
       itemBuilder: (context, index) => rows[index],
+    );
+  }
+}
+
+/// One category filter chip (design system §D.8: selected =
+/// primary-container fill + check icon; the row scrolls horizontally,
+/// never shrinking labels).
+class _TagChip extends StatelessWidget {
+  const _TagChip({
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: AppTokens.space8),
+      child: FilterChip(
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) => onSelected(),
+      ),
     );
   }
 }

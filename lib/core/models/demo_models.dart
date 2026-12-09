@@ -2,6 +2,11 @@
 ///
 /// Every value shown from these models is labelled DEMO DATA in the UI.
 /// No model here represents a real student, mark, fee or attendance record.
+library;
+
+/// Task/assignment priority: low, medium or high.
+enum AssignmentPriority { low, medium, high }
+
 class DemoClass {
   const DemoClass({
     required this.subject,
@@ -79,17 +84,28 @@ class DemoTaskItem {
     required this.id,
     required this.title,
     required this.done,
+    this.priority = AssignmentPriority.medium,
   });
 
   final String id;
   final String title;
   final bool done;
 
-  DemoTaskItem copyWith({String? id, String? title, bool? done}) {
+  /// Demo priority. Seeded tasks carry theirs; tasks added in the app
+  /// take the priority chosen in the add dialog (Medium by default).
+  final AssignmentPriority priority;
+
+  DemoTaskItem copyWith({
+    String? id,
+    String? title,
+    bool? done,
+    AssignmentPriority? priority,
+  }) {
     return DemoTaskItem(
       id: id ?? this.id,
       title: title ?? this.title,
       done: done ?? this.done,
+      priority: priority ?? this.priority,
     );
   }
 }

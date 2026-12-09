@@ -107,8 +107,9 @@ class SurfaceDialog extends StatelessWidget {
 }
 
 /// Surface bottom sheet: drag handle, title with an optional Reset action,
-/// scrollable content and a full-width Apply button. Mirrors the
-/// [FilterBottomSheet] API so redesigned screens can swap it one-for-one.
+/// scrollable content and a full-width Apply button. It is the one
+/// filter-sheet implementation in the app (the legacy `FilterBottomSheet`
+/// was deleted in wave 3b — every call site already used this one).
 /// Shown via [showSurfaceBottomSheet], which uses a transparent sheet
 /// background so the floating surface surface is the sheet.
 class SurfaceBottomSheet extends StatelessWidget {

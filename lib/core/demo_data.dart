@@ -280,8 +280,23 @@ class DemoData {
 
   // --- Tasks (seed) ---------------------------------------------------------
   static List<DemoTaskItem> seedTasks() => const [
-    DemoTaskItem(id: 't1', title: 'Revise binary trees', done: false),
-    DemoTaskItem(id: 't2', title: 'Finish DBMS ER diagram', done: false),
-    DemoTaskItem(id: 't3', title: 'Read OS chapter 4', done: true),
+    DemoTaskItem(
+      id: 't1',
+      title: 'Revise binary trees',
+      done: false,
+      priority: AssignmentPriority.high,
+    ),
+    DemoTaskItem(
+      id: 't2',
+      title: 'Finish DBMS ER diagram',
+      done: false,
+      priority: AssignmentPriority.medium,
+    ),
+    DemoTaskItem(
+      id: 't3',
+      title: 'Read OS chapter 4',
+      done: true,
+      priority: AssignmentPriority.low,
+    ),
   ];
 }
