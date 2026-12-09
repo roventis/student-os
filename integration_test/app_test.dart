@@ -407,6 +407,8 @@ void main() {
         await resetState();
         await pumpApp(tester);
         await tapNav(tester, 4);
+        await tester.ensureVisible(find.text('Notifications'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Notifications'));
         // The screen simulates a 500ms load; pumpAndSettle alone never
         // fires it (same convention as pumpApp/tapNav/pickRole above),
@@ -415,6 +417,68 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.text('Notifications'), findsOneWidget);
         expect(find.text('Mid-term timetable published'), findsOneWidget);
+      },
+      timeout: const Timeout(Duration(minutes: 5)),
+    );
+
+    testWidgets(
+      'notification detail opens from the list and returns',
+      (tester) async {
+        await resetState();
+        await pumpApp(tester);
+        await tapNav(tester, 4);
+        await tester.ensureVisible(find.text('Notifications'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Notifications'));
+        await tester.pump(const Duration(milliseconds: 700));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Mid-term timetable published'));
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('mid-term examinations begin'),
+          findsOneWidget,
+        );
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+        expect(find.text('Mid-term timetable published'), findsOneWidget);
+      },
+      timeout: const Timeout(Duration(minutes: 5)),
+    );
+  });
+
+  group('search', () {
+    testWidgets(
+      'search groups results and opens a class result',
+      (tester) async {
+        await resetState();
+        await pumpApp(tester);
+        await tester.tap(find.byTooltip('Search'));
+        await tester.pumpAndSettle();
+        expect(find.text('Try searching for'), findsOneWidget);
+        await tester.enterText(find.byType(TextField), 'Data Structures');
+        await tester.pumpAndSettle();
+        expect(find.text('Classes'), findsOneWidget);
+        // .last: the result row wins over the search field's text.
+        await tester.tap(find.text('Data Structures').last);
+        await tester.pumpAndSettle();
+        expect(find.text('Daily'), findsOneWidget);
+      },
+      timeout: const Timeout(Duration(minutes: 5)),
+    );
+
+    testWidgets(
+      'search empty state offers Clear search',
+      (tester) async {
+        await resetState();
+        await pumpApp(tester);
+        await tester.tap(find.byTooltip('Search'));
+        await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextField), 'zzzzqqq');
+        await tester.pumpAndSettle();
+        expect(find.text('No results for "zzzzqqq"'), findsOneWidget);
+        await tester.tap(find.text('Clear search'));
+        await tester.pumpAndSettle();
+        expect(find.text('Try searching for'), findsOneWidget);
       },
       timeout: const Timeout(Duration(minutes: 5)),
     );
@@ -449,6 +513,14 @@ void main() {
         // Phase 1.8 removed the 'Glass effect' section: the surface
         // system has no glass mode to choose.
         expect(find.text('Glass effect'), findsNothing);
+        // Wave 3b rebuild: Display, Accessibility, Notifications and
+        // Account sections alongside the original ones.
+        expect(find.text('Display'), findsOneWidget);
+        expect(find.text('Accessibility'), findsOneWidget);
+        expect(find.text('Notifications'), findsOneWidget);
+        expect(find.text('Account'), findsOneWidget);
+        expect(find.text('Device default'), findsOneWidget);
+        expect(find.text('Reduced motion'), findsOneWidget);
         expect(find.text('Connectivity'), findsOneWidget);
         expect(find.text('Simulate offline (demo)'), findsOneWidget);
         expect(find.text('About'), findsOneWidget);

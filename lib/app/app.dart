@@ -39,11 +39,23 @@ class StudentOsApp extends ConsumerWidget {
         final mediaQuery = MediaQuery.of(context);
         final minScale = displayPrefs.textSize.minScale;
         // A floor only: the scaler is raised to at least minScale and a
-        // larger device setting is never reduced (max defaults to
-        // infinity in TextScaler.clamp).
-        final textScaler = minScale == null
-            ? mediaQuery.textScaler
-            : mediaQuery.textScaler.clamp(minScaleFactor: minScale);
+        // larger device setting is never reduced.
+        //
+        // Do NOT use `TextScaler.clamp(minScaleFactor:)` here. The
+        // ambient scaler is a platform SystemTextScaler, whose clamp
+        // builds a _ClampedTextScaler; framework widgets below us
+        // (e.g. NavigationBar, via MediaQuery.withClampedTextScaling
+        // with a max below the floor) clamp it again, and
+        // _ClampedTextScaler asserts max > min — a 1.3x floor plus a
+        // 1.0x max trips it. Instead, compare the ambient scaler's
+        // effective scale and swap in a plain linear scaler only when
+        // the ambient is below the floor; above the floor the ambient
+        // scaler (and its platform curve) is kept untouched.
+        final ambient = mediaQuery.textScaler;
+        final textScaler =
+            minScale == null || ambient.scale(100) >= minScale * 100
+            ? ambient
+            : TextScaler.linear(minScale);
         return MediaQuery(
           data: mediaQuery.copyWith(
             textScaler: textScaler,

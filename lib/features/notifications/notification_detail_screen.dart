@@ -33,8 +33,14 @@ class _NotificationDetailScreenState
   @override
   void initState() {
     super.initState();
+    // Marking read mutates a provider, which Riverpod forbids during
+    // build/initState — defer it to after the first frame.
     if (widget.index >= 0 && widget.index < DemoData.announcements.length) {
-      ref.read(readNotificationsProvider.notifier).markRead(widget.index);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          ref.read(readNotificationsProvider.notifier).markRead(widget.index);
+        }
+      });
     }
   }
 

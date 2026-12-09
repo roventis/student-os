@@ -135,6 +135,10 @@ Future<void> tapNav(WidgetTester tester, int index) async {
 /// Opens Settings from the Profile tab (Profile -> Settings row).
 Future<void> openSettings(WidgetTester tester) async {
   await tapNav(tester, 4);
+  // Wave 3b grew the profile screen — scroll the tile into view first
+  // (a no-op when it is already visible, e.g. on a tall emulator).
+  await tester.ensureVisible(find.text('Settings'));
+  await tester.pumpAndSettle();
   await tester.tap(find.text('Settings'));
   await tester.pumpAndSettle();
   expect(find.text('Appearance'), findsOneWidget);

@@ -44,6 +44,7 @@
 // These tests CANNOT run on the dev VM (no device/emulator). Run in CI
 // on an Android emulator.
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:student_os/core/models/user_role.dart';
@@ -125,6 +126,17 @@ void main() {
       await pumpApp(tester);
       await tapNav(tester, 2);
       await shoot(tester, 'tasks');
+    }, timeout: const Timeout(Duration(minutes: 5)));
+
+    testWidgets('search', (tester) async {
+      await resetState();
+      await pumpApp(tester);
+      await tester.tap(find.byTooltip('Search'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'Data Structures');
+      await tester.pumpAndSettle();
+      expect(find.text('Classes'), findsOneWidget);
+      await shoot(tester, 'search');
     }, timeout: const Timeout(Duration(minutes: 5)));
 
     testWidgets('ai assistant', (tester) async {

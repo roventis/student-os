@@ -126,16 +126,40 @@ void main() {
       expect(find.text('Tue'), findsOneWidget);
       // The badge only exists on a weekday; on a weekend run there is no
       // "today" to mark, so assert it only when the run day is Mon–Fri.
+      // The schedule screen has two scrollables (the horizontal
+      // subject-chip row and the weekly list), so scope every scroll
+      // to the keyed weekly list.
+      const weeklyList = ValueKey('schedule-weekly-list');
+      Finder weeklyScrollable() => find.descendant(
+        of: find.byKey(weeklyList),
+        matching: find.byType(Scrollable),
+      );
       if (DateTime.now().weekday <= DateTime.friday) {
-        await tester.scrollUntilVisible(find.text('Today'), 200);
+        await tester.scrollUntilVisible(
+          find.text('Today'),
+          200,
+          scrollable: weeklyScrollable(),
+        );
         expect(find.text('Today'), findsOneWidget);
       }
       // Later days are below the fold in the lazily-built weekly list.
-      await tester.scrollUntilVisible(find.text('Wed'), 200);
+      await tester.scrollUntilVisible(
+        find.text('Wed'),
+        200,
+        scrollable: weeklyScrollable(),
+      );
       expect(find.text('Wed'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Thu'), 200);
+      await tester.scrollUntilVisible(
+        find.text('Thu'),
+        200,
+        scrollable: weeklyScrollable(),
+      );
       expect(find.text('Thu'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Fri'), 200);
+      await tester.scrollUntilVisible(
+        find.text('Fri'),
+        200,
+        scrollable: weeklyScrollable(),
+      );
       expect(find.text('Fri'), findsOneWidget);
     });
   });
@@ -328,6 +352,9 @@ void main() {
     testWidgets('offline notifications error state with Retry', (tester) async {
       await pumpApp15(tester, offline: true);
       await tapNav(tester, 4);
+      // The profile grew taller in wave 3b — scroll the tile in first.
+      await tester.ensureVisible(find.text('Notifications'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Notifications'));
       await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();

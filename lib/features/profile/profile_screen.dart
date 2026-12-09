@@ -320,8 +320,11 @@ class _ActionRow extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(AppTokens.radiusS),
-        child: SizedBox(
-          height: 56,
+        // Wave 3b: no fixed height — at 1.3x/1.5x text scale the
+        // title or subtitle wraps to two lines, and a 56dp box
+        // overflowed by up to 42px. Padding lets the row grow.
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: AppTokens.space12),
           child: Row(
             children: [
               Icon(icon, color: theme.colorScheme.onSurfaceVariant),

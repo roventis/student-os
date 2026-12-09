@@ -77,7 +77,18 @@ class _SearchScreenState extends ConsumerState<SearchScreen> {
 
   Future<void> _openResult(_SearchResult result) async {
     await _submit();
-    if (mounted) context.push(result.route);
+    if (!mounted) return;
+    // Shell destinations (/schedule, /tasks, …) must be reached with
+    // `go`, not `push`: the shell is already in the stack below this
+    // top-level route, and pushing a second shell page for the same
+    // branch trips the Navigator's duplicate-page-key assertion.
+    // Standalone routes (/notification/:index, /attendance-mark) keep
+    // `push`, so Back returns to the search results.
+    if (result.route == '/schedule' || result.route == '/tasks') {
+      context.go(result.route);
+    } else {
+      context.push(result.route);
+    }
   }
 
   /// Classes de-duplicated by subject: the same subject taught on

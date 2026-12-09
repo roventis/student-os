@@ -756,6 +756,9 @@ void main() {
         deviceFont: true,
       );
       await tapNav(tester, 4);
+      // At 360dp the profile screen is taller — scroll the tile in.
+      await tester.ensureVisible(find.text('Settings'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
       expect(find.text('Appearance'), findsOneWidget);

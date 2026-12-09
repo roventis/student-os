@@ -177,9 +177,10 @@ class StudentDashboard extends ConsumerWidget {
                 statusTone: assignment.due == 'Tomorrow'
                     ? BadgeTone.warning
                     : BadgeTone.neutral,
-                priorityLabel: assignment.due == 'Tomorrow'
-                    ? 'High priority'
-                    : 'Medium priority',
+                // Short labels ('High' / 'Medium', matching the tasks
+                // screen) — the long 'High priority' form overflowed
+                // the row at 320dp with large text (wave 3b).
+                priorityLabel: assignment.due == 'Tomorrow' ? 'High' : 'Medium',
                 priorityTone: assignment.due == 'Tomorrow'
                     ? BadgeTone.warning
                     : BadgeTone.neutral,

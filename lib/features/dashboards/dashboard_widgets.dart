@@ -479,42 +479,79 @@ class SurfaceAssignmentRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final textColumn = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(subject, style: AppTypography.cardTitle),
+        const SizedBox(height: AppTokens.space4),
+        Text(title, style: AppTypography.bodySmall),
+        const SizedBox(height: AppTokens.space4),
+        Text(
+          due,
+          style: AppTypography.caption.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+    final badges = Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        SurfaceStatusBadge(tone: statusTone, label: status),
+        if (priorityLabel != null) ...[
+          const SizedBox(height: AppTokens.space4),
+          SurfaceStatusBadge(tone: priorityTone, label: priorityLabel!),
+        ],
+      ],
+    );
     return SurfacePanel(
       semanticLabel: '$title, $subject, $due, status $status',
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SurfaceIconChip(icon: Icons.assignment_outlined),
-          const SizedBox(width: AppTokens.space12),
-          Expanded(
-            child: Column(
+      // Wave 3b: below 300dp of panel width the side-by-side badges
+      // squeeze the text below its longest word (320dp at 1.5x text
+      // scale overflowed by up to 106px) — the badges move under the
+      // text instead. At and above 300dp the row keeps its designed
+      // badges-on-the-right layout.
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth >= 300) {
+            return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(subject, style: AppTypography.cardTitle),
-                const SizedBox(height: AppTokens.space4),
-                Text(title, style: AppTypography.bodySmall),
-                const SizedBox(height: AppTokens.space4),
-                Text(
-                  due,
-                  style: AppTypography.caption.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
+                const SurfaceIconChip(icon: Icons.assignment_outlined),
+                const SizedBox(width: AppTokens.space12),
+                Expanded(child: textColumn),
+                const SizedBox(width: AppTokens.space8),
+                badges,
               ],
-            ),
-          ),
-          const SizedBox(width: AppTokens.space8),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SurfaceStatusBadge(tone: statusTone, label: status),
-              if (priorityLabel != null) ...[
-                const SizedBox(height: AppTokens.space4),
-                SurfaceStatusBadge(tone: priorityTone, label: priorityLabel!),
-              ],
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SurfaceIconChip(icon: Icons.assignment_outlined),
+                  const SizedBox(width: AppTokens.space12),
+                  Expanded(child: textColumn),
+                ],
+              ),
+              const SizedBox(height: AppTokens.space8),
+              Wrap(
+                spacing: AppTokens.space8,
+                runSpacing: AppTokens.space4,
+                children: [
+                  SurfaceStatusBadge(tone: statusTone, label: status),
+                  if (priorityLabel != null)
+                    SurfaceStatusBadge(
+                      tone: priorityTone,
+                      label: priorityLabel!,
+                    ),
+                ],
+              ),
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }
