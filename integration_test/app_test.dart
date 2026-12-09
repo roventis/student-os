@@ -7,8 +7,9 @@
 // Finders use only text/keys that exist in lib/ — nothing is invented.
 //
 // These tests CANNOT run on the dev VM (no device/emulator). Run in CI on
-// an Android emulator: `flutter test integration_test` (or `flutter drive`
-// with a driver — see screenshots_test.dart for the screenshot story).
+// an Android emulator: `flutter test integration_test/app_test.dart`
+// (see .github/workflows/android-emulator-qa.yml; the screenshot walk in
+// screenshots_test.dart runs via `flutter drive` — see that file).
 //
 // NOTE on labels: the onboarding flow's buttons are "Next" and
 // "Get started" (there is no "Continue" button); tests use the real labels.
@@ -20,6 +21,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:student_os/core/models/user_role.dart';
 import 'package:student_os/core/providers/glass_provider.dart';
 import 'package:student_os/core/services/prefs_service.dart';
+import 'package:student_os/features/dashboards/dashboard_widgets.dart';
 
 import 'helpers.dart';
 
@@ -544,12 +546,23 @@ void main() {
         await resetState();
         await pumpApp(tester, role: UserRole.institutionAdmin);
         expect(find.text('Quick navigation'), findsOneWidget);
-        await tester.scrollUntilVisible(find.text('Notifications'), 200);
-        expect(find.text('Notifications'), findsOneWidget);
-        await tester.scrollUntilVisible(find.text('Schedule'), 200);
-        // 'Schedule' also labels the bottom-nav destination, so more
-        // than one match is expected.
-        expect(find.text('Schedule'), findsWidgets);
+        // 'Notifications' and 'Schedule' also label bottom-nav
+        // destinations, so bare find.text() matches more than one widget
+        // and scrollUntilVisible throws "Too many elements" (first-run
+        // failure, run 48320169908). Scope the finders to the quick-action
+        // tiles, which are the widgets under test here.
+        final notificationsTile = find.widgetWithText(
+          GlassQuickActionTile,
+          'Notifications',
+        );
+        await tester.scrollUntilVisible(notificationsTile, 200);
+        expect(notificationsTile, findsOneWidget);
+        final scheduleTile = find.widgetWithText(
+          GlassQuickActionTile,
+          'Schedule',
+        );
+        await tester.scrollUntilVisible(scheduleTile, 200);
+        expect(scheduleTile, findsOneWidget);
       },
       timeout: const Timeout(Duration(minutes: 5)),
     );
