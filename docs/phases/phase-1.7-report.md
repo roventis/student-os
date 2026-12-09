@@ -304,6 +304,15 @@ comparing its SHA-256 against the local copy, plus `aapt2 dump badging`
 Only annotation on the run: the non-blocking Node.js 20 deprecation
 warning.
 
+The docs commit (`38dac10`) triggered a second green run,
+[#48280224995](https://github.com/roventis/student-os/actions/runs/48280224995),
+whose artifact is 150,346,765 bytes, SHA-256
+`31e9e1dfc9d948c5c5e54ef8ac8eceef846870964aa7130308ea8b2400aa984d`
+(expires 2027-01-08T10:27:07Z). The two hashes differ only by zip
+metadata (embedded build timestamps): both APKs were unpacked and
+compared — identical file lists and identical SHA-256 for every inner
+file. The local `dist/android/` copy is the final build.
+
 ## 8. Screenshots
 
 No new app screenshots in this phase (no UI changed). The gallery is the

@@ -48,6 +48,21 @@ Note: this APK is 44 bytes smaller than the Phase 1.6 build
 since 1.6 are two whitespace-only formatting fixes, so the binary is
 near-identical by construction.
 
+## Final docs build (same code, rebuilt after the docs commit)
+
+| Field | Value |
+|---|---|
+| CI run | [#48280224995](https://github.com/roventis/student-os/actions/runs/48280224995) — **success** |
+| Source commit | `38dac10` — docs only (no code change vs `f5831f9`) |
+| Size | 150,346,765 bytes (same as above) |
+| SHA-256 | `31e9e1dfc9d948c5c5e54ef8ac8eceef846870964aa7130308ea8b2400aa984d` |
+| Artifact | `StudentOS-0.1.0-debug`, 74,383,761 bytes zipped, expires 2027-01-08T10:27:07Z |
+
+The two SHA-256 values differ only because of zip metadata (embedded
+build timestamps): the APKs were unpacked and compared — identical file
+lists and identical SHA-256 for every inner file. Same app, same code;
+the local `dist/android/` copy is this final build.
+
 ## Previous builds
 
 | Phase | Run | Commit | Size | SHA-256 |

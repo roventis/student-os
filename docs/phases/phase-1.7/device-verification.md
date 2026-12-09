@@ -14,13 +14,16 @@ for the **owner to run on a physical Android phone** with the CI-built APK.
   whitespace-only formatting fixes and a CI workflow step only). Install
   the APK fresh; do not sideload over an older install for checks 1–4.
   - **Exact build to install:** CI run
-    [#48278877715](https://github.com/roventis/student-os/actions/runs/48278877715),
-    commit `f5831f9`, artifact `StudentOS-0.1.0-debug` (expires
+    [#48280224995](https://github.com/roventis/student-os/actions/runs/48280224995),
+    commit `38dac10`, artifact `StudentOS-0.1.0-debug` (expires
     2027-01-08). File `StudentOS-0.1.0-glassmorphic-debug.apk`,
     150,346,765 bytes, SHA-256
-    `1fcec1aa3ceafc9c5c8cef2a82c0f59767aa298d35a83d9e497b9c9c615f081e`
+    `31e9e1dfc9d948c5c5e54ef8ac8eceef846870964aa7130308ea8b2400aa984d`
     — verify the hash after downloading; if it does not match, stop and
-    report it.
+    report it. (An earlier green run, #48278877715 on commit `f5831f9`,
+    produced the same app with SHA-256
+    `1fcec1aa…f081e` — the two builds differ only by zip metadata; inner
+    files verified identical.)
 - **Phone needed:** any Android phone. If you can, repeat the core checks on
   a second phone with a different screen width (see "Screen-width matrix").
 - **No performance numbers exist yet.** No frame times, FPS, or blur timings
