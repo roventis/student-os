@@ -5,6 +5,7 @@ import 'package:student_os/app/app.dart';
 import 'package:student_os/core/models/user_role.dart';
 import 'package:student_os/core/providers/onboarding_provider.dart';
 import 'package:student_os/core/providers/role_provider.dart';
+import 'package:student_os/core/providers/schedule_provider.dart';
 import 'package:student_os/core/providers/tasks_provider.dart';
 
 class _SeenOnboarding extends OnboardingNotifier {
@@ -52,6 +53,11 @@ Future<void> pumpApp(
         ),
         roleProvider.overrideWith(() => _FixedRole(role)),
         if (offline) offlineProvider.overrideWith(() => _OfflineOn()),
+        // Fixed Wednesday 08:33, before the first demo class (09:00):
+        // the schedule "Now" state is deterministic instead of depending
+        // on the wall-clock time the suite runs at (see
+        // schedule_provider.dart).
+        scheduleNowProvider.overrideWith((ref) => DateTime(2026, 12, 9, 8, 33)),
       ],
       child: const StudentOsApp(),
     ),

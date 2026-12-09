@@ -1,7 +1,6 @@
 # Phase 1.6 Report — Complete Glassmorphic UI/UX Redesign
 
-**Date:** 2026-12-09 · **Version:** 0.1.0+1 (unchanged) · **Status: complete, with one known
-pre-existing time-dependent test flake (see §9)**
+**Date:** 2026-12-09 · **Version:** 0.1.0+1 (unchanged) · **Status: complete — full suite green (212 passed, 2 skipped, 0 failed); the pre-existing schedule time flake from §9 was fixed by making the schedule clock injectable (see §9)**
 
 Phase 1.6 rebuilt the whole app surface on frosted glass: every screen and
 dashboard now renders on `GlassSurface` panels with scoped backdrop blur,
@@ -153,11 +152,10 @@ widget-level only.
 
 ## 6. Tests — exact counts
 
-Full suite, run 2026-12-09 09:05–09:07 UTC (inside the demo class-hours
-window — see §9): **211 passed, 2 skipped, 1 failed, 214 total.** Outside
-demo class hours the same suite is 212 passed, 2 skipped, 0 failed. Baseline
-at the start of this work was 125 passed, 2 skipped, 0 failed (127 total);
-this phase adds **87 tests**.
+Full suite, run 2026-12-09 ~09:20 UTC (inside the former demo class-hours
+failure window — see §9): **212 passed, 2 skipped, 0 failed, 214 total.**
+Baseline at the start of this work was 125 passed, 2 skipped, 0 failed
+(127 total); this phase adds **87 tests**.
 
 | File | Passed | Skipped | Failed | Total |
 |---|---|---|---|---|
@@ -166,16 +164,15 @@ this phase adds **87 tests**.
 | `test/glass_contrast_test.dart` | 7 | 0 | 0 | 7 |
 | `test/glass_test.dart` | 25 | 0 | 0 | 25 |
 | `test/phase15_goldens_test.dart` | 5 | 0 | 0 | 5 |
-| `test/phase15_screenshots_test.dart` | 9 | 1 | 1* | 11 |
+| `test/phase15_screenshots_test.dart` | 10 | 1 | 0 | 11 |
 | `test/phase15_test.dart` | 35 | 1 | 0 | 36 |
 | `test/phase16_goldens_test.dart` | 7 | 0 | 0 | 7 |
 | `test/phase16_screenshots_test.dart` | 22 | 0 | 0 | 22 |
 | `test/phase16_test.dart` | 58 | 0 | 0 | 58 |
 | `test/theme_demo_data_test.dart` | 10 | 0 | 0 | 10 |
-| **Total** | **211** | **2** | **1*** | **214** |
+| **Total** | **212** | **2** | **0** | **214** |
 
-\* The single failure is the pre-existing schedule time flake (§9), not a
-regression. The 2 skips are the pre-existing test-font artifacts (faculty
+The 2 skips are the pre-existing test-font artifacts (faculty
 320×568, institution-admin screenshot in Phase 1.5 — the latter is now
 resolved, see §7).
 
@@ -331,47 +328,41 @@ capture with a 1.6 capture taken while Data Structures was in session, so it
 shows the redesign differences *plus* the time-of-day "Now" difference;
 that part is not a redesign change (see §9 and the screenshots README).
 
-## 9. Known issue: the schedule golden is time-dependent (pre-existing)
+## 9. Known issue, FIXED: the schedule golden was time-dependent (pre-existing)
 
 **The failure.** `test/phase15_screenshots_test.dart` — `screenshot:
-schedule` — fails while a demo class is "in session" and passes otherwise.
-The schedule screen marks the current class from the wall clock
-(`lib/features/schedule/schedule_screen.dart`, `_isNow` reads
+schedule` — failed while a demo class was "in session" and passed
+otherwise. The schedule screen marked the current class from the wall
+clock (`lib/features/schedule/schedule_screen.dart`, `_isNow` read
 `DateTime.now()` against the fixed demo timetable 09:00–10:00, 10:15–11:15,
-11:30–12:30). When a class is in session the render gains the "Class in
+11:30–12:30). When a class was in session the render gained the "Class in
 session" header badge, the "Now" badge, and the current-class accent bar
-(which shifts the time column) — a 9.65% pixel diff (250,216 px) against the
-golden. The golden (`test/goldens/schedule_light.png`) was regenerated
-2026-12-09 08:33 UTC, before 09:00, in the no-class state; the baseline
-full-suite run at ~08:40 UTC passed it, and the 09:05 UTC run failed it.
-Verified standalone too (9 passed, 1 skipped, 1 failed). The UI is correct;
-the golden is a snapshot of a time-dependent screen.
+(which shifts the time column) — a 9.65% pixel diff (250,216 px) against
+the golden. The golden (`test/goldens/schedule_light.png`) was captured
+2026-12-09 08:33 UTC, before 09:00, in the no-class state. The UI was
+correct; the golden was a snapshot of a time-dependent screen.
 
-**Why it was not "fixed" by regenerating.** Regenerating the golden now
-would capture the "Now" state and pass only until 10:00, then fail again —
-it moves the failure window, it does not remove it, and the task rules
-forbid regenerating a golden to hide a failure. No `lib/` change was made:
-the "Now" behaviour is correct app behaviour, and making the clock
-injectable is a design change for a phase decision, not a defect fix.
+**The fix (coordinator, 2026-12-09 ~09:20 UTC).** The "now" state is now
+injectable instead of regenerating the golden (which would only have moved
+the failure window): a new `scheduleNowProvider`
+(`lib/core/providers/schedule_provider.dart`, defaults to the device clock
+in production), `ScheduleScreen` reads it via `ConsumerState`, and both
+test harnesses (`test/phase15_helpers.dart` `pumpApp15` and
+`test/test_helpers.dart` `pumpApp`) override it with a fixed Wednesday
+2026-12-09 08:33 — before the first demo class, matching the golden's
+no-class state. No behaviour change in production; no test weakened,
+deleted, or skipped. Full suite re-run inside the former failure window
+(09:20 UTC, Data Structures in session by the wall clock): **212 passed,
+2 skipped, 0 failed** — the schedule golden passes deterministically.
 
-**What was done instead.** The new Phase 1.6 schedule capture was **not**
-kept as a permanent golden (the task allows new goldens only for stable
-screens, and this screen is not stable). `docs/phases/phase-1.6/screenshots/schedule_light.png`
-is a one-time capture (2026-12-09 ~09:00 UTC, Data Structures in session),
-kept as a documentation artifact with the caveat in the screenshots README
-and in a comment in `phase16_screenshots_test.dart`; the orphaned
-`test/goldens/phase16_schedule_light.png` was deleted. The Phase 1.5
-schedule golden and its test are untouched.
-
-**Recommended follow-up (for the coordinator / a later phase):** make the
-"now" state injectable (e.g. an optional clock provider for the schedule
-screen) or drop the schedule screen from pixel goldens and cover it with
-structural widget tests only. Until then, expect this one test to fail on
-any run during 09:00–10:00, 10:15–11:15, or 11:30–12:30 (any day — the demo
-timetable is a fixed const list), and to pass outside those windows. The
-student dashboard's "Now" badge is **not** affected: it marks the first
-class current unconditionally (`isCurrent: i == 0`), so its goldens are
-time-stable.
+**Remaining caveat.** The 1.6 schedule screenshot in
+`docs/phases/phase-1.6/screenshots/schedule_light.png` is still the
+one-time capture from ~09:00 UTC (Data Structures in session) — it shows
+the redesign differences *plus* the time-of-day "Now" difference, and the
+comparison image built from it carries the same caveat. A schedule pixel
+golden may now safely be re-added for Phase 1.6 (the precondition the old
+comment named — an injectable clock — is met); it was left out because
+the 1.5 golden already pins the screen deterministically.
 
 ## 10. Honest limitations
 
@@ -385,8 +376,9 @@ time-stable.
 - **Test-rasterizer quirks.** Icons render as hollow squares and some
   button labels as solid blocks in golden renders (same as Phase 1.5);
   layout and text are what the goldens actually verify.
-- **Schedule golden flake** (§9) — the suite is green outside demo class
-  hours and has exactly one known failure inside them.
+- **Schedule golden flake** (§9) — **fixed**: the schedule clock is now
+  injectable (`scheduleNowProvider`, fixed Wednesday 08:33 in tests); the
+  suite is green at any hour.
 - **Attendance capture at 480×800** (§7) — a test-font workaround, not a
   device-size claim.
 
@@ -398,7 +390,7 @@ time-stable.
 | No `lib/` redesign by the test/docs worker | ✅ — zero `lib/` changes in this step |
 | `flutter analyze` clean | ✅ — 0 issues (2 info-level unnecessary imports found and removed during verification) |
 | `dart format` clean | ✅ |
-| Full suite | ⚠️ — 211 passed / 2 skipped / 1 failed (214) at 09:05 UTC; the 1 failure is the pre-existing schedule time flake (§9); 212/2/0 outside class hours |
+| Full suite | ✅ — 212 passed / 2 skipped / 0 failed (214) at ~09:20 UTC, inside the former class-hours failure window; the schedule flake is fixed (§9) |
 | No existing test weakened / deleted / skipped | ✅ — the only removal is a new schedule golden that was never committed |
 | All-done tasks regression test | ✅ — `phase16_test.dart` |
 | All 7 dashboards render with distinct sections | ✅ — light + dark, full + reduced |

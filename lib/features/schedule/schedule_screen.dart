@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/demo_data.dart';
 import '../../core/models/demo_models.dart';
+import '../../core/providers/schedule_provider.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../shared/widgets/cards.dart';
@@ -20,16 +22,20 @@ import '../../shared/widgets/states.dart';
 /// the device clock against the demo times; the current weekday is
 /// highlighted in the weekly view.
 ///
+/// The "now" comes from [scheduleNowProvider]: the device clock in
+/// production, a fixed time in tests, so the "Now" state is
+/// deterministic instead of depending on the wall-clock time.
+///
 /// Both views render frosted glass timeline panels; the current class
 /// gets a primary leading edge and a "Now" badge.
-class ScheduleScreen extends StatefulWidget {
+class ScheduleScreen extends ConsumerStatefulWidget {
   const ScheduleScreen({super.key});
 
   @override
-  State<ScheduleScreen> createState() => _ScheduleScreenState();
+  ConsumerState<ScheduleScreen> createState() => _ScheduleScreenState();
 }
 
-class _ScheduleScreenState extends State<ScheduleScreen> {
+class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
   bool _weekly = false;
 
   /// The single subject→colour map for this screen. Labs share their
@@ -50,20 +56,19 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     };
   }
 
-  /// Weekday label for today ('Mon'..'Fri'), or null at the weekend.
-  static String? get _todayDay {
-    final weekday = DateTime.now().weekday;
+  /// Weekday label for [now] ('Mon'..'Fri'), or null at the weekend.
+  static String? _todayDay(DateTime now) {
+    final weekday = now.weekday;
     if (weekday < 1 || weekday > 5) return null;
     return DemoData.weekDays[weekday - 1];
   }
 
-  static bool _isNow(DemoClass cls) {
+  static bool _isNow(DemoClass cls, DateTime now) {
     int toMinutes(String hhmm) {
       final parts = hhmm.split(':');
       return int.parse(parts[0]) * 60 + int.parse(parts[1]);
     }
 
-    final now = DateTime.now();
     final current = now.hour * 60 + now.minute;
     return current >= toMinutes(cls.start) && current < toMinutes(cls.end);
   }
@@ -71,7 +76,8 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final today = _todayDay;
+    final now = ref.watch(scheduleNowProvider);
+    final today = _todayDay(now);
     // Inside the app shell: transparent so the shell's glass background
     // shows through the frosted panels.
     return Scaffold(
@@ -104,7 +110,9 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             ),
             const SizedBox(height: AppTokens.space16),
             Expanded(
-              child: _weekly ? _weeklyView(theme, today) : _dailyView(theme),
+              child: _weekly
+                  ? _weeklyView(theme, today, now)
+                  : _dailyView(theme, now),
             ),
           ],
         ),
@@ -112,7 +120,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
     );
   }
 
-  Widget _dailyView(ThemeData theme) {
+  Widget _dailyView(ThemeData theme, DateTime now) {
     final classes = DemoData.todaysClasses;
     if (classes.isEmpty) {
       return const EmptyState(
@@ -121,7 +129,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         message: 'Nothing is scheduled for today. Enjoy the break.',
       );
     }
-    final nowClass = classes.where(_isNow).length;
+    final nowClass = classes.where((cls) => _isNow(cls, now)).length;
     return ListView.builder(
       itemCount: classes.length + 1,
       itemBuilder: (context, index) {
@@ -155,7 +163,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
             subject: cls.subject,
             faculty: cls.faculty,
             room: cls.room,
-            isCurrent: _isNow(cls),
+            isCurrent: _isNow(cls, now),
             accent: subjectColor(context, cls.subject),
           ),
         );
@@ -166,7 +174,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   /// Weekly view uses compact single-line rows (time, subject, room) so
   /// several days fit on screen at once; the daily view above is the
   /// full glass timeline row. Both use [subjectColor].
-  Widget _weeklyView(ThemeData theme, String? today) {
+  Widget _weeklyView(ThemeData theme, String? today, DateTime now) {
     return ListView.builder(
       itemCount: DemoData.weekDays.length,
       itemBuilder: (context, dayIndex) {
@@ -213,7 +221,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
               else
                 ...classes.map((cls) {
                   final accent = subjectColor(context, cls.subject);
-                  final isCurrent = isToday && _isNow(cls);
+                  final isCurrent = isToday && _isNow(cls, now);
                   return Padding(
                     padding: const EdgeInsets.only(bottom: AppTokens.space8),
                     child: GlassPanel(

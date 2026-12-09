@@ -147,19 +147,17 @@ void main() {
     await capture(tester, 'phase16_parent_dashboard_dark');
   });
 
-  // No schedule capture in this file: the schedule screen is the one
-  // screen that is NOT time-stable — its daily view marks the class
-  // "in session" from the wall clock (DateTime.now), so a pixel golden
-  // passes outside class hours and fails during them (09:00–10:00,
-  // 10:15–11:15, 11:30–12:30). The Phase 1.5 schedule golden
-  // (test/goldens/schedule_light.png) has the same flake — it was
-  // regenerated 2026-12-09 08:33 UTC in the no-class state and fails
-  // while a class is in session; see docs/phases/phase-1.6-report.md §9.
-  // The 1.6 schedule screenshot in docs/phases/phase-1.6/screenshots/
-  // was captured once (2026-12-09 ~09:00 UTC, Data Structures in
-  // session) as a documentation artifact and is not pinned by a test.
-  // Do not re-add a schedule pixel golden without first making the
-  // "now" state injectable (lib change, needs a phase decision).
+  // No schedule capture in this file: the schedule screen's daily view
+  // used to mark the class "in session" from the wall clock
+  // (DateTime.now), so a pixel golden passed outside class hours and
+  // failed during them (09:00–10:00, 10:15–11:15, 11:30–12:30). That
+  // flake is FIXED — the clock is now injectable via scheduleNowProvider
+  // (fixed Wednesday 08:33 in the test harnesses) and the Phase 1.5
+  // schedule golden passes deterministically. The 1.6 schedule screenshot
+  // in docs/phases/phase-1.6/screenshots/ is still the one-time capture
+  // from 2026-12-09 ~09:00 UTC (Data Structures in session), kept as a
+  // documentation artifact and not pinned by a test; a 1.6 schedule
+  // golden may now safely be added if wanted.
 
   testWidgets('screenshot: tasks', (tester) async {
     await pumpPhone(tester);
