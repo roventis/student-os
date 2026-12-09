@@ -1,0 +1,265 @@
+name: Android emulator QA
+
+# Runs the Student OS debug APK on a real Android emulator in the cloud and
+# proves it launches without a startup crash. The emulator cannot run on the
+# dev VM (no KVM there, and JVM loopback TCP is broken — see
+# docs/phases/phase-1-report.md §9), so GitHub Actions is the QA host.
+# No signing, no secrets, no release steps: debug APK + QA evidence only.
+#
+# System-image choice (see also the emulator step below):
+# - API 36 (Android 16, "Baklava"), x86_64, target `default`.
+#   The brief preferred API 35, but compatibility justifies 36: the app sets
+#   `targetSdk = flutter.targetSdkVersion` and
+#   `compileSdk = flutter.compileSdkVersion` (android/app/build.gradle.kts),
+#   and Flutter 3.35.7 defaults BOTH to 36 (verified in the Flutter SDK at
+#   tag 3.35.7, packages/flutter_tools/gradle/src/main/kotlin/
+#   FlutterExtension.kt: `compileSdkVersion = 36`, `targetSdkVersion = 36`).
+#   API 36 is therefore the exact API the app declares, and the
+#   android-emulator-runner README lists `Baklava` as a supported api-level
+#   value. x86_64 is required for KVM hardware acceleration on ubuntu-latest.
+#   `default` (not google_apis) keeps the image small and avoids the Play
+#   services / 16 KB page-size variants; the app needs no Play services.
+#   If API 36 proves flaky on the first run, fall back to 35 (one-line
+#   change to `api-level` below) — 35 tests one level below the declared
+#   target, so it is a fallback, not an equivalent.
+# - Profile `pixel_6`: a current, widely used phone profile (1080x2400)
+#   shipped in the SDK device definitions, representative of the real
+#   devices students use. (Nexus 6 was considered and rejected: a 2014
+#   profile, 1440x2560 / 560 dpi, no longer representative.)
+# - Graphics `-gpu swiftshader_indirect`: the action's own recommended /
+#   default software-GL mode (README: default emulator-options are
+#   `-no-window -gpu swiftshader_indirect -no-snapshot -noaudio
+#   -no-boot-anim`). There is no GPU on a GitHub runner, so host GPU mode
+#   is not an option; swiftshader renders the glassmorphic UI in software.
+# - Boot timeout 600s: the action's documented default
+#   (`emulator-boot-timeout` default 600 in the README table), set
+#   explicitly so a slow first boot on the cold runner does not fail the
+#   job. (An earlier brief note said the default was 300s; the current
+#   README table says 600s — 600 is what the action actually uses.)
+# - KVM: the README says "GitHub's larger Linux runners support running
+#   hardware accelerated emulators" and "It is now recommended to use the
+#   Ubuntu (`ubuntu-latest`) runners", and every README example on
+#   ubuntu-latest runs the "Enable KVM" udev step below before the action.
+#   The README does NOT promise /dev/kvm on the standard free runner, so
+#   the KVM step is included exactly as documented and the run itself is
+#   the test: if /dev/kvm is absent the emulator falls back to software
+#   emulation (much slower, may hit the boot timeout) and the log will show
+#   it. The `ls /dev/kvm` line records which case happened.
+#
+# All third-party actions are pinned to immutable commit SHAs (comments at
+# each `uses:` line). Each SHA was resolved with
+# `gh api repos/<owner>/<repo>/commits/<major-tag> --jq .sha` and verified
+# by re-querying `gh api repos/<owner>/<repo>/commits/<sha>` and confirming
+# the same SHA came back (2026-12-09).
+#
+# integration_test/ and test_driver/ are part of this commit (see the
+# emulator step below). The workflow fails if either is missing.
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - "lib/**"
+      - "test/**"
+      - "integration_test/**"
+      - "android/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".github/workflows/android-emulator-qa.yml"
+  pull_request:
+    branches: [master]
+    paths:
+      - "lib/**"
+      - "test/**"
+      - "integration_test/**"
+      - "android/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".github/workflows/android-emulator-qa.yml"
+  workflow_dispatch:
+
+# Minimal permissions: checkout + artifact upload only need read access to
+# the repo contents. Nothing here writes to the repo, creates releases, or
+# uses secrets.
+permissions:
+  contents: read
+
+jobs:
+  emulator-qa:
+    runs-on: ubuntu-latest
+    # SDK download + AVD boot + unit tests + integration tests + launch
+    # checks take a while on a cold runner; 45 min bounds a hung emulator.
+    timeout-minutes: 45
+    steps:
+      - name: Check out
+        # actions/checkout@v4 -> v4.4.0 (2026-07-16). Verified by re-query.
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+
+      - name: Set up Java 17
+        # actions/setup-java@v5 -> v5.7.0 (2026-07-31). Verified by re-query.
+        uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter 3.35.7
+        # subosito/flutter-action@v2 -> v2.23.0 (2026-03-25). Verified.
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: "3.35.7"
+          channel: stable
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Check formatting
+        run: dart format --set-exit-if-changed lib test integration_test test_driver
+
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      - name: Build debug APK
+        run: flutter build apk --debug
+
+      - name: Copy APK to QA name
+        run: cp build/app/outputs/flutter-apk/app-debug.apk StudentOS-0.1.0-glassmorphic-debug.apk
+
+      - name: Upload APK
+        # actions/upload-artifact@v4 -> v4.6.2 (2025-03-19). Verified.
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: StudentOS-0.1.0-glassmorphic-debug
+          path: StudentOS-0.1.0-glassmorphic-debug.apk
+          retention-days: 30
+
+      - name: Enable KVM
+        # Verbatim from the android-emulator-runner README ("Running hardware
+        # accelerated emulators on Linux runners"). The ls line only records
+        # whether /dev/kvm exists; it never fails this step.
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm || echo "WARNING: /dev/kvm not present — emulator will fall back to software emulation"
+
+      - name: Run emulator QA
+        # reactivecircus/android-emulator-runner@v2 -> v2.38.0 (2026-07-05,
+        # the latest release at time of writing). Verified by re-query.
+        # Maintenance: latest release v2.38.0 (2026-07-05), latest commit
+        # 2026-08-26, not archived — maintained, but on a slow cadence
+        # (~2 releases/year recently), so the SHA pin matters.
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 36
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          force-avd-creation: true
+          # Default is 600s per the README table; set explicitly.
+          emulator-boot-timeout: 600
+          # README default options plus -no-snapshot-save (from the README's
+          # AVD-caching example) and -camera-back none. This replaces the
+          # action's defaults wholesale, so -no-window / -noaudio /
+          # -no-boot-anim must all be listed here.
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            set -e
+            mkdir -p screenshots
+
+            # (a) Integration tests on the emulator (functional flows:
+            # onboarding, 7 roles, glass/theme, schedule, tasks, AI,
+            # notifications, profile/settings, attendance).
+            flutter test integration_test/app_test.dart
+
+            # (a2) Screenshot walk. Plain `flutter test integration_test`
+            # does NOT write screenshot files — `takeScreenshot(name)` only
+            # embeds base64 PNGs in the test result. Only `flutter drive`
+            # with the extended driver (test_driver/integration_driver.dart)
+            # writes one PNG per name into screenshots/ (verified against
+            # Flutter 3.35.7's integration_test package).
+            flutter drive --driver=test_driver/integration_driver.dart --target=integration_test/screenshots_test.dart
+
+            # (b) Install the debug APK built earlier in this job.
+            adb install -r StudentOS-0.1.0-glassmorphic-debug.apk
+
+            # (c) Launch the app and prove its process is alive.
+            adb shell am start -n com.roventis.student_os/.MainActivity
+            sleep 10
+            APP_PID="$(adb shell pidof com.roventis.student_os)"
+            if [ -z "$APP_PID" ]; then
+              echo "::error::Student OS process is not running after launch"
+              adb logcat -d > logcat.txt || true
+              exit 1
+            fi
+            echo "Student OS is running (pid $APP_PID)"
+
+            # (d) Real launch capture — the first on-device screenshot.
+            adb exec-out screencap -p > screenshots/launch.png
+
+            # (e) Startup-crash check. Must fail the step if a crash is
+            # found. logcat is captured HERE, inside the script, because
+            # the emulator is killed as soon as this step ends — a later
+            # step cannot run `adb logcat` anymore.
+            if adb logcat -d | grep -q "FATAL EXCEPTION"; then
+              echo "::error::Startup crash found in logcat (FATAL EXCEPTION)"
+              adb logcat -d > logcat.txt || true
+              exit 1
+            fi
+
+            # Always keep a full logcat for the artifacts, even on success.
+            adb logcat -d > logcat.txt || true
+
+            # (f) Device facts for the QA record.
+            {
+              echo "== wm size =="
+              adb shell wm size
+              echo "== wm density =="
+              adb shell wm density
+              echo "== android version =="
+              adb shell getprop ro.build.version.release
+              adb shell getprop ro.build.version.sdk
+              echo "== displays (first 40 lines) =="
+              adb shell dumpsys window displays | head -40
+            } > qa-info.txt
+            cat qa-info.txt
+
+      - name: Upload emulator QA artifacts
+        # Always runs so screenshots / launch.png / qa-info.txt / logcat.txt
+        # survive a failed emulator step too. if-no-files-found: warn (not
+        # error) because on an early failure some of these may not exist.
+        if: always()
+        # actions/upload-artifact@v4 -> v4.6.2 (2025-03-19). Verified.
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: emulator-qa-evidence
+          # Screenshots: `screenshots/` holds launch.png (written by the
+          # script above) plus the 12 per-name PNGs the flutter-drive
+          # extended driver writes (see test_driver/integration_driver.dart
+          # and the contract in integration_test/screenshots_test.dart).
+          # The other two globs are belt-and-braces for any stray outputs.
+          path: |
+            screenshots/**
+            integration_test_screenshots/**
+            *.png
+            qa-info.txt
+            logcat.txt
+          retention-days: 30
+          if-no-files-found: warn
+
+      - name: Upload logcat (failure)
+        # The emulator is already stopped by now, so this step cannot run
+        # `adb logcat` itself — it only uploads the logcat.txt captured
+        # INSIDE the emulator script above. `if-no-files-found: warn` plus
+        # no `set -e` shell here means this step can never fail the job.
+        if: failure()
+        # actions/upload-artifact@v4 -> v4.6.2 (2025-03-19). Verified.
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: emulator-qa-logcat
+          path: logcat.txt
+          retention-days: 30
+          if-no-files-found: warn
