@@ -161,6 +161,44 @@ is broken there — see [docs/phases/phase-1-report.md](docs/phases/phase-1-repo
 §9). GitHub Actions is the build host; the workflow also enforces
 `dart format`, `flutter analyze`, and the full test suite on every push.
 
+## 🧪 Emulator QA (cloud)
+
+The app now also runs on a real Android emulator in GitHub Actions —
+`.github/workflows/android-emulator-qa.yml` (Java 17, Flutter 3.35.7,
+API 36 x86_64, Pixel 6 profile, SwiftShader). It is QA infrastructure
+supporting Phase 1.7 acceptance, not a new phase. First run pending at
+time of writing — the workflow is not yet on the default branch, so no
+runs exist yet and no green run is claimed here.
+
+What one run does:
+
+- `dart format` check, `flutter analyze`, and the widget-test suite.
+- Builds the debug APK, then runs the integration tests
+  (`integration_test/app_test.dart`, 28 tests) on the emulator.
+- Installs that exact APK with `adb install`, launches it, proves the
+  process is alive, checks `logcat` for a startup crash
+  (`FATAL EXCEPTION` fails the run), takes a launch screenshot, and
+  records `wm size` / `wm density` / Android version.
+- Runs the screenshot walk (`integration_test/screenshots_test.dart`,
+  12 stops) via `flutter drive`, which writes one PNG per stop.
+
+How to trigger it: Actions → **Android emulator QA** → **Run workflow**
+(`workflow_dispatch`); it also runs automatically on pushes and pull
+requests to `master` that touch `lib/`, `test/`, `integration_test/`,
+`android/`, `pubspec.yaml`/`pubspec.lock`, or the workflow itself.
+
+What it uploads (Artifacts): the debug APK, the `emulator-qa-evidence`
+bundle (screenshots + `qa-info.txt`), and `logcat` (always on success;
+also uploaded on failure). Results are written up in
+`docs/phases/emulator-qa-report.md` after the first real run.
+
+**This supplements — it does not replace — real-phone testing.** The
+emulator cannot measure real-device frame times or blur performance, and
+it cannot do a TalkBack pass. The owner's physical-phone checklist in
+[docs/phases/phase-1.7/device-verification.md](docs/phases/phase-1.7/device-verification.md)
+is still open. See [TESTING.md](TESTING.md) for how to run the
+integration tests locally and for the screenshot mechanism caveat.
+
 ## 🗂 Project layout
 
 ```
@@ -183,6 +221,9 @@ lib/
 test/                       # academic_calc, theme/demo-data, app widget tests,
                             # phase15/phase16 widget + golden + screenshot tests,
                             # glass component + contrast tests (see TESTING.md)
+integration_test/           # app_test.dart (28 tests) + screenshots_test.dart
+                            # (12 stops) + helpers.dart — run on a device or
+                            # the cloud emulator (see TESTING.md)
 docs/
   skills/skill-audit.md
   skills/phase-1.5-skill-audit.md
@@ -198,6 +239,8 @@ docs/
   release/android-debug-build.md
 .github/workflows/
   android-debug-apk.yml     # debug APK on every push to master
+  android-emulator-qa.yml   # cloud emulator QA: integration tests, exact-APK
+                            # install/launch, logcat crash check, screenshots
   release-apk.yml           # release APK attached to GitHub Releases on v* tags
 ```
 

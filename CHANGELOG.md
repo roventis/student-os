@@ -13,6 +13,45 @@ Versions are `0.1.0+1` (Phase 1) until the first backend-backed release.
 > lines are corrected in place; the phase reports themselves are left
 > untouched as history.
 
+## [Unreleased]
+
+### Added — Android emulator QA (2026-12-09, version unchanged)
+
+QA infrastructure supporting Phase 1.7 acceptance; no `lib/` change,
+no backend, no new runtime dependency. First run pending at time of
+writing — no green run is claimed.
+
+- New workflow `.github/workflows/android-emulator-qa.yml` (Java 17,
+  Flutter 3.35.7; ReactiveCircus/android-emulator-runner v2.38.0 pinned
+  by SHA; API 36 x86_64, Pixel 6 profile, SwiftShader): format check,
+  `flutter analyze`, widget tests, debug APK build, then on the cloud
+  emulator — integration tests, `adb install` + launch of that exact
+  APK, process-alive check, `logcat` startup-crash check
+  (`FATAL EXCEPTION` fails the run), launch screenshot, and
+  `wm size` / `wm density` / Android version recorded. Triggered by
+  `workflow_dispatch` (Actions → Android emulator QA → Run workflow)
+  and by pushes/PRs to `master` touching `lib/`, `test/`,
+  `integration_test/`, `android/`, `pubspec.yaml`/`pubspec.lock`, or
+  the workflow itself. Uploads the debug APK, the
+  `emulator-qa-evidence` bundle (screenshots + `qa-info.txt`), and
+  `logcat`.
+- New integration tests (`integration_test/`, `integration_test: sdk:
+  flutter` added to `dev_dependencies`): `app_test.dart` — 28 tests
+  covering onboarding, role picker, glass/theme, schedule, tasks, AI
+  assistant, notifications, profile/settings, attendance, and the role
+  dashboards; `screenshots_test.dart` — 12 stops (onboarding, role
+  picker, student dashboard dark/light, faculty, institution admin,
+  attendance, schedule, tasks, AI assistant, settings, reduced-blur
+  mode). Screenshot files come from `flutter drive` with
+  `integrationDriver(onScreenshot: ...)` from `integration_test_driver_extended.dart` — plain `flutter test
+  integration_test` does not write PNG files (see `TESTING.md`).
+- Cloud emulator QA supplements, and does **not** replace, real-phone
+  testing: no measured frame times, no TalkBack pass. The owner's
+  physical-phone checklist
+  (`docs/phases/phase-1.7/device-verification.md`) is still open.
+  Results of the first run will be written up in
+  `docs/phases/emulator-qa-report.md`.
+
 ## [0.1.0+1] — 2026-12-08 — Phase 1: Mobile Foundation & Design System
 
 ### Phase 1.7 — Android Release Integration + GitHub Publication (2026-12-09, version unchanged)

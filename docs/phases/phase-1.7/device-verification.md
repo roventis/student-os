@@ -1,5 +1,38 @@
 # Student OS — Device Verification Checklist (Phase 1.7, Stages 5–6)
 
+## ⚠️ ADDENDUM (2026-12-09): cloud emulator QA now exists — this checklist is STILL OPEN
+
+Since this checklist was written, a cloud emulator QA workflow has been
+added (`.github/workflows/android-emulator-qa.yml`): on GitHub Actions
+it runs the 28 integration tests in `integration_test/app_test.dart` and
+the 12-stop screenshot walk in `integration_test/screenshots_test.dart`
+on an API 36 x86_64 emulator (Pixel 6 profile), installs and launches
+the exact debug APK built in the same run, checks `logcat` for a startup
+crash, and uploads the APK, screenshots, and `logcat` as artifacts. See
+[TESTING.md](../../../TESTING.md) ("Integration tests") and the README
+("Emulator QA") for detail. First run pending at time of writing — no
+green run is claimed.
+
+**What the emulator QA does NOT do — and why this checklist is not
+replaced by it:**
+
+- It cannot measure real-device frame times, blur performance, or scroll
+  smoothness on a physical phone (checks 5, 8, 9, 10 and the
+  scroll-smoothness table still need a human on a real phone).
+- It cannot do a TalkBack pass (check 20b and the reduced-motion check
+  still need a human with TalkBack on).
+- It runs at one emulator profile (Pixel 6, 1080×2400); it does not cover
+  the screen-width matrix (320 / 360 / 393 / 412 / 480dp) or the
+  text-scaling matrix in this file.
+- The emulator's software rendering (SwiftShader) is not a real phone's
+  GPU — glass/blur appearance on a real device still needs eyes on it.
+
+**So: every check below is still open and still the owner's to run on a
+physical Android phone.** Emulator QA results (once the first run lands)
+are a supplement to this checklist, never a substitute for it. If an
+emulator run passes and a check below later fails on a real phone, the
+phone wins — record the FAIL here.
+
 ## ⚠️ STATUS: NOT TESTED on any device yet
 
 **No device test in this checklist has been run.** There is no emulator and no

@@ -36,6 +36,101 @@ be built on the dev VM (JVM loopback TCP is broken there — see
 | `test/phase16_goldens_test.dart` | 7 | Glass component goldens |
 | `test/phase16_screenshots_test.dart` | 22 | Glass screenshot captures incl. dark variants |
 
+## Integration tests (cloud emulator QA, added 2026-12-09)
+
+A second suite lives in `integration_test/` and runs **on a device or
+emulator**, not in the host test runner. It is separate from the 214
+widget tests above — those counts do not include it. The tests cannot
+run on the dev VM: there is no KVM there, so no local emulator exists
+(`adb devices -l` is empty). They run in GitHub Actions via
+`.github/workflows/android-emulator-qa.yml` (see below) or locally on
+any machine with a connected device/emulator.
+
+### How to run
+
+```bash
+# Functional suite (28 tests) — any connected device or emulator:
+flutter test integration_test/app_test.dart
+
+# Screenshot walk (12 stops) — must use flutter drive, NOT flutter test
+# (see "Screenshot mechanism caveat" below):
+flutter drive --driver=test_driver/integration_driver.dart \
+  --target=integration_test/screenshots_test.dart
+```
+
+The driver (`test_driver/integration_driver.dart`) uses
+`integrationDriver(onScreenshot: ...)` from `integration_test_driver_extended.dart` to write each
+`<name>.png` into the `screenshots/` directory.
+
+### What is covered
+
+`integration_test/app_test.dart` (28 tests, grouped by area):
+
+- **Onboarding** — paging through all pages, Get started.
+- **Role picker** — all seven roles listed; picking a role lands on its
+  dashboard.
+- **Glass and theme** — light/dark switching, full/reduced glass mode.
+- **Schedule** — daily/weekly switching.
+- **Tasks** — create, complete, delete a completed task, filter by status.
+- **AI assistant** — greeting, sending a question, canned reply.
+- **Notifications** — list renders, opening one.
+- **Profile and settings** — profile renders, settings changes.
+- **Attendance** — marking Present/Absent, Mark all, Save.
+- **Role dashboards** — each role's dashboard renders its sections.
+
+`integration_test/screenshots_test.dart` (12 stops): onboarding, role
+picker, student dashboard dark, student dashboard light, faculty
+dashboard, institution admin dashboard, attendance, schedule, tasks,
+AI assistant, settings, reduced-blur mode. Shared setup lives in
+`integration_test/helpers.dart`.
+
+### Screenshot mechanism caveat — do not "fix" this back to `flutter test`
+
+Verified against `flutter_tools` for Flutter 3.35.7: plain
+`flutter test integration_test` does **not** write screenshot files.
+`binding.takeScreenshot(name)` only embeds the base64 PNG in the test's
+`reportData` — no `<name>.png` ever appears on disk. Per-name PNG files
+require `flutter drive` with a driver using
+`integrationDriver(onScreenshot: ...)` from `integration_test_driver_extended.dart` that writes
+`<name>.png` itself. That is why the screenshots test is driven with
+`flutter drive` in the workflow; if a future run shows no screenshot
+files, check the driver path first — do not revert to `flutter test`
+and expect files.
+
+### Three separate evidence streams
+
+Cloud emulator QA (`.github/workflows/android-emulator-qa.yml`) gives
+three independent kinds of evidence — a pass in one does not imply the
+others:
+
+1. **Integration harness** — `flutter test integration_test` runs the
+   28 functional tests against the app on the emulator (API 36 x86_64,
+   Pixel 6 profile, SwiftShader).
+2. **Exact-APK install/launch** — the workflow installs the debug APK
+   it built earlier in the same job (`adb install -r`), launches
+   `com.roventis.student_os/.MainActivity`, proves the process is alive
+   (`pidof`), greps `logcat` for `FATAL EXCEPTION` (fails the run if
+   found), captures a launch screenshot (`adb screencap`), and records
+   `wm size` / `wm density` / Android version in `qa-info.txt`.
+3. **Widget/golden tests** — the existing `test/` suite (214 tests) plus
+   `dart format` and `flutter analyze`, run in the same job before the
+   emulator step.
+
+Artifacts uploaded per run: the debug APK, the `emulator-qa-evidence`
+bundle (screenshots + `qa-info.txt`), and `logcat` (always, even on
+success). First run pending at time of writing — no green run is
+claimed; results will be written up in
+`docs/phases/emulator-qa-report.md`.
+
+### What the emulator does NOT prove
+
+Cloud emulator QA supplements — it does **not** replace — real-phone
+testing. The emulator cannot measure real-device frame times or blur
+performance, and it cannot do a TalkBack pass. The owner's
+physical-phone checklist
+(`docs/phases/phase-1.7/device-verification.md`) is still open. See
+also "What tests do NOT cover" below.
+
 ## Golden policy
 
 - Goldens live in `test/goldens/` (360×800 logical, DPR 3.0).
@@ -99,9 +194,13 @@ generated fresh.
 
 - **On-device behaviour.** No emulator or physical device exists on the
   dev VM, so install/launch, real blur performance (frame times), scroll
-  smoothness, and TalkBack have never been run here. The owner checklist
-  is `docs/phases/phase-1.7/device-verification.md` — run it on a physical
-  phone with the CI-built APK.
+  smoothness, and TalkBack have never been run here. Cloud emulator QA
+  (see "Integration tests" above) now covers install/launch, a startup
+  crash check, and the functional suite on an API 36 emulator — but it
+  still does **not** measure real-device frame times or blur
+  performance, and it does **not** do a TalkBack pass. The owner
+  checklist is `docs/phases/phase-1.7/device-verification.md` — run it
+  on a physical phone with the CI-built APK.
 - **Backend.** There is none yet (Phase 2). All data is labelled demo
   data; the AI assistant is a canned demo placeholder.
 

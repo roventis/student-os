@@ -53,6 +53,26 @@ meets its acceptance criteria (build + tests + docs + review).
 - Report: `docs/phases/phase-1.7-report.md`. Skill audit:
   `docs/skills/phase-1.7-skill-audit.md`.
 
+### Emulator QA — verification capability supporting Phase 1.7 acceptance (added 2026-12-09)
+
+Cloud emulator QA is QA infrastructure for the Phase 1.7 acceptance
+gate, **not** a new phase and **not** Phase 2 work. It adds a third
+evidence stream alongside the widget/golden suite and the owner's
+physical-phone checklist: `.github/workflows/android-emulator-qa.yml`
+runs the 28 integration tests in `integration_test/app_test.dart` and
+the 12-stop screenshot walk in `integration_test/screenshots_test.dart`
+on a cloud emulator (API 36 x86_64, Pixel 6), installs and launches the
+exact debug APK built in the same run, checks `logcat` for a startup
+crash, and uploads the APK, screenshots, and `logcat` as artifacts.
+First run pending at time of writing — no green run is claimed, and
+results will be written up in `docs/phases/emulator-qa-report.md`.
+Local emulator runs remain impossible (no KVM on the dev VM), and cloud
+emulator QA does **not** replace real-phone testing, TalkBack, or
+real-device performance measurement — the owner's checklist in
+`docs/phases/phase-1.7/device-verification.md` stays open. See
+`TESTING.md` for the integration-test section and the screenshot
+mechanism caveat.
+
 ## Permanent rule — GitHub update at the end of every phase (Stage 10)
 
 At the end of each phase: update source, docs, README/CHANGELOG where
@@ -64,7 +84,7 @@ published if its changes exist only locally.** If a push or CI run fails:
 diagnose, do not claim publication, preserve local work, report the exact
 blocker. Never force-push. This rule is permanent for Student OS.
 
-## Phase 2 — Authentication & User Management (NEXT)
+## Phase 2 — Authentication & User Management (NEXT — NOT STARTED)
 
 - FastAPI + PostgreSQL backend, Alembic migrations, JWT + refresh rotation.
 - Login, invitation/registration, forgot password, secure sessions.
