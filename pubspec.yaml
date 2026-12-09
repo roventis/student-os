@@ -19,7 +19,14 @@ dependencies:
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  integration_test:
+    sdk: flutter
   flutter_lints: ^5.0.0
+  # Direct dependency for test_driver/integration_driver.dart (the
+  # flutter-drive host driver); otherwise only a transitive dependency of
+  # integration_test and the depend_on_referenced_packages lint fails.
+  flutter_driver:
+    sdk: flutter
 
 flutter:
   uses-material-design: true
