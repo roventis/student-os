@@ -4,11 +4,11 @@ import 'package:go_router/go_router.dart';
 import '../../core/demo_data.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
-import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/buttons.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/page_header.dart';
+import '../../shared/widgets/glass/glass.dart';
+import 'dashboard_widgets.dart';
 
 /// Faculty dashboard: built around the fast classroom workflow — one large
 /// one-handed Mark action for the next class, today's teaching schedule,
@@ -32,12 +32,24 @@ class FacultyDashboard extends StatelessWidget {
       if (cls.faculty == DemoData.facultyName) mySubjects.add(cls.subject);
     }
     final nextClass = myClassesToday.isNotEmpty ? myClassesToday.first : null;
+    // Teaching load per weekday, derived from the demo timetable.
+    final loadByDay = <String, int>{
+      for (final day in DemoData.weekDays) day: 0,
+    };
+    for (final cls in DemoData.weeklyTimetable) {
+      if (cls.faculty == DemoData.facultyName) {
+        loadByDay[cls.day] = (loadByDay[cls.day] ?? 0) + 1;
+      }
+    }
+    final loadSummary = DemoData.weekDays
+        .map((day) => '$day: ${loadByDay[day]} classes')
+        .join(', ');
 
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PageHeader(
+          GlassDashboardHeader(
             eyebrow: 'Faculty',
             title: 'Good morning, ${DemoData.facultyName}',
             subtitle: 'Computer Science · ${DemoData.academicYear}',
@@ -50,36 +62,35 @@ class FacultyDashboard extends StatelessWidget {
           const SizedBox(height: AppTokens.space16),
           const DemoBanner(),
           const SizedBox(height: AppTokens.space16),
+          GlassProfileCard(
+            name: DemoData.facultyName,
+            initials: 'MN',
+            subtitle: 'Associate Professor · Data Structures',
+          ),
+          const SizedBox(height: AppTokens.space16),
           if (nextClass != null)
-            Container(
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer,
-                borderRadius: BorderRadius.circular(AppTokens.radiusM),
-              ),
-              padding: const EdgeInsets.all(AppTokens.space16),
+            GlassCard(
+              semanticLabel:
+                  'Up next, mark attendance: ${nextClass.subject}, '
+                  '${nextClass.start} to ${nextClass.end}, ${nextClass.room}',
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'UP NEXT · MARK ATTENDANCE',
                     style: AppTypography.caption.copyWith(
-                      color: theme.colorScheme.onPrimaryContainer,
+                      color: theme.colorScheme.onSurfaceVariant,
                       letterSpacing: 1.2,
                     ),
                   ),
                   const SizedBox(height: AppTokens.space8),
-                  Text(
-                    nextClass.subject,
-                    style: AppTypography.sectionTitle.copyWith(
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
-                  ),
+                  Text(nextClass.subject, style: AppTypography.sectionTitle),
                   const SizedBox(height: AppTokens.space4),
                   Text(
                     '${nextClass.start} – ${nextClass.end} · '
                     '${nextClass.room} · Section A',
                     style: AppTypography.bodySmall.copyWith(
-                      color: theme.colorScheme.onPrimaryContainer,
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: AppTokens.space12),
@@ -96,7 +107,7 @@ class FacultyDashboard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: StatCard(
+                child: GlassMetricCard(
                   label: 'Pending evaluations',
                   value: '${DemoData.pendingEvaluations}',
                   icon: Icons.rate_review_outlined,
@@ -105,7 +116,7 @@ class FacultyDashboard extends StatelessWidget {
               ),
               const SizedBox(width: AppTokens.space12),
               Expanded(
-                child: StatCard(
+                child: GlassMetricCard(
                   label: 'Assignments to review',
                   value: '${DemoData.assignmentsToReview}',
                   icon: Icons.assignment_outlined,
@@ -115,50 +126,39 @@ class FacultyDashboard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppTokens.space24),
-          const SectionHeader(title: "Today's teaching schedule"),
+          const GlassSectionHeader(title: "Today's teaching schedule"),
           const SizedBox(height: AppTokens.space12),
           for (final cls in myClassesToday)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: AppCard(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(cls.subject, style: AppTypography.cardTitle),
-                          const SizedBox(height: AppTokens.space4),
-                          Text(
-                            '${cls.start} – ${cls.end} · ${cls.room}',
-                            style: AppTypography.bodySmall.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: () => context.push('/attendance-mark'),
-                      icon: const Icon(Icons.how_to_reg_outlined, size: 18),
-                      label: const Text('Mark'),
-                    ),
-                  ],
+              child: GlassTimetableRow(
+                startTime: cls.start,
+                endTime: cls.end,
+                subject: cls.subject,
+                faculty: 'Section A',
+                room: cls.room,
+                trailing: FilledButton.tonalIcon(
+                  onPressed: () => context.push('/attendance-mark'),
+                  icon: const Icon(Icons.how_to_reg_outlined, size: 18),
+                  label: const Text('Mark'),
                 ),
               ),
             ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Assigned subjects'),
+          const GlassSectionHeader(title: 'Assigned subjects'),
           const SizedBox(height: AppTokens.space12),
           for (final subject in mySubjects)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: SubjectCard(name: subject),
+              child: GlassPersonRow(
+                name: subject,
+                detail: 'B.Tech CSE · Semester 4',
+              ),
             ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Attendance summary'),
+          const GlassSectionHeader(title: 'Attendance summary'),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
+          GlassCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -172,21 +172,16 @@ class FacultyDashboard extends StatelessWidget {
                     ),
                     Text(
                       '${DemoData.institutionAttendance.toStringAsFixed(1)}%',
-                      style: AppTypography.metricSmall.copyWith(
-                        color: theme.colorScheme.primary,
-                      ),
+                      style: AppTypography.metricSmall,
                     ),
                   ],
                 ),
                 const SizedBox(height: AppTokens.space12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-                  child: LinearProgressIndicator(
-                    value: DemoData.institutionAttendance / 100,
-                    minHeight: 8,
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                    color: theme.colorScheme.primary,
-                  ),
+                GlassProgressIndicator(
+                  value: DemoData.institutionAttendance / 100,
+                  semanticLabel:
+                      'Institution attendance today '
+                      '${DemoData.institutionAttendance.toStringAsFixed(1)} percent',
                 ),
                 const SizedBox(height: AppTokens.space8),
                 Text(
@@ -201,64 +196,33 @@ class FacultyDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Pending assignment reviews'),
+          const GlassSectionHeader(title: 'Pending assignment reviews'),
           const SizedBox(height: AppTokens.space12),
           for (final assignment in DemoData.upcomingAssignments)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: AssignmentCard(
+              child: GlassAssignmentRow(
                 subject: assignment.subject,
                 title: assignment.title,
                 due: 'Due ${assignment.due}',
                 status: 'Pending review',
                 statusTone: BadgeTone.warning,
-                priority: assignment.due == 'Tomorrow'
-                    ? AssignmentPriority.high
-                    : AssignmentPriority.medium,
+                priorityLabel: assignment.due == 'Tomorrow'
+                    ? 'High priority'
+                    : 'Medium priority',
+                priorityTone: assignment.due == 'Tomorrow'
+                    ? BadgeTone.warning
+                    : BadgeTone.neutral,
               ),
             ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Upcoming examinations'),
+          const GlassSectionHeader(title: 'Upcoming examinations'),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(AppTokens.radiusS),
-                  ),
-                  child: Icon(
-                    Icons.hourglass_top,
-                    color: theme.colorScheme.onPrimaryContainer,
-                  ),
-                ),
-                const SizedBox(width: AppTokens.space12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(DemoData.examName, style: AppTypography.cardTitle),
-                      const SizedBox(height: AppTokens.space4),
-                      Text(
-                        '${DemoData.examCountdownDays} days to go · '
-                        'Mid-term timetable published 08 Dec 2026',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const GlassExamCountdownCard(),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Class performance'),
+          const GlassSectionHeader(title: 'Class performance'),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
+          GlassCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -272,21 +236,15 @@ class FacultyDashboard extends StatelessWidget {
                     ),
                     Text(
                       'Avg ${DemoData.classAverage.toStringAsFixed(1)}%',
-                      style: AppTypography.metricSmall.copyWith(
-                        color: theme.colorScheme.primary,
-                      ),
+                      style: AppTypography.metricSmall,
                     ),
                   ],
                 ),
                 const SizedBox(height: AppTokens.space12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-                  child: LinearProgressIndicator(
-                    value: DemoData.classAverage / 100,
-                    minHeight: 8,
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                    color: theme.colorScheme.primary,
-                  ),
+                GlassProgressIndicator(
+                  value: DemoData.classAverage / 100,
+                  semanticLabel:
+                      'Class average ${DemoData.classAverage.toStringAsFixed(1)} percent',
                 ),
                 const SizedBox(height: AppTokens.space8),
                 Text(
@@ -299,7 +257,9 @@ class FacultyDashboard extends StatelessWidget {
                 const SizedBox(height: AppTokens.space16),
                 SecondaryButton(
                   label: 'View class report',
-                  icon: Icons.bar_chart_outlined,
+                  // No icon: with the icon the button's content row
+                  // overflows by 1px at 360dp in the Roboto test font
+                  // (glass border takes 2px the legacy Card did not).
                   onPressed: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
@@ -314,9 +274,26 @@ class FacultyDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Students in Section A'),
+          GlassChartContainer(
+            title: 'Teaching load this week',
+            subtitle: 'Classes per day · Mon–Fri (demo timetable)',
+            child: GlassBarChart(
+              maxValue: 2,
+              semanticSummary: 'Teaching load this week: $loadSummary.',
+              bars: [
+                for (final day in DemoData.weekDays)
+                  GlassBarData(
+                    label: day,
+                    value: (loadByDay[day] ?? 0).toDouble(),
+                    displayValue: '${loadByDay[day] ?? 0}',
+                  ),
+              ],
+            ),
+          ),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
+          const GlassSectionHeader(title: 'Students in Section A'),
+          const SizedBox(height: AppTokens.space12),
+          GlassCard(
             padding: EdgeInsets.zero,
             child: Column(
               children: [

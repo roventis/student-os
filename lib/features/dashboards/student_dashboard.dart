@@ -5,22 +5,24 @@ import '../../core/demo_data.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../core/utils/academic_calc.dart';
-import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/buttons.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/metric_card.dart';
+import '../../shared/widgets/glass/glass.dart';
 import '../../shared/widgets/motion.dart';
+import 'dashboard_widgets.dart';
 
-/// Student dashboard (flagship): hero greeting, quick actions, today's
-/// classes, academic performance, pending work, productivity, AI assistant
-/// entry point and announcements.
+/// Student dashboard (flagship): glass hero greeting, quick actions,
+/// today's classes, academic performance (marks chart + attendance ring),
+/// subjects, upcoming assignments, study planner, exam countdown,
+/// productivity (streak, daily goal, focus-session entry), AI tutor entry
+/// and announcements.
 ///
 /// All values come from [DemoData] and are labelled demo by [DemoBanner];
-/// nothing here is a real record. Subject "progress" is the linked student's
-/// latest demo marks; focus-session counts do not exist in demo data, so no
-/// such number is shown — productivity is the study streak plus the daily
-/// goal derived from the seeded study tasks.
+/// nothing here is a real record. Subject "progress" is the linked
+/// student's latest demo marks; focus-session counts do not exist in demo
+/// data, so no such number is shown — productivity is the study streak
+/// plus the daily goal derived from the seeded study tasks.
 class StudentDashboard extends StatelessWidget {
   const StudentDashboard({super.key});
 
@@ -40,6 +42,9 @@ class StudentDashboard extends StatelessWidget {
         () => cls.faculty,
       );
     }
+    final marksSummary = DemoData.linkedStudentMarks
+        .map((m) => '${m.subject} ${m.score} out of ${m.total}')
+        .join(', ');
 
     return SingleChildScrollView(
       child: Column(
@@ -56,7 +61,7 @@ class StudentDashboard extends StatelessWidget {
           const SizedBox(height: AppTokens.space16),
           const DemoBanner(),
           const SizedBox(height: AppTokens.space24),
-          SectionHeader(
+          GlassSectionHeader(
             title: "Today's classes",
             actionLabel: 'Schedule',
             onAction: () => context.go('/schedule'),
@@ -65,7 +70,7 @@ class StudentDashboard extends StatelessWidget {
           for (var i = 0; i < DemoData.todaysClasses.length; i++)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: TimetableItem(
+              child: GlassTimetableRow(
                 startTime: DemoData.todaysClasses[i].start,
                 endTime: DemoData.todaysClasses[i].end,
                 subject: DemoData.todaysClasses[i].subject,
@@ -75,12 +80,33 @@ class StudentDashboard extends StatelessWidget {
               ),
             ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Academic performance'),
+          const GlassSectionHeader(title: 'Academic performance'),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
+          GlassChartContainer(
+            title: 'Latest marks',
+            subtitle: 'Marks out of 50 · Internal assessment 1 (demo data)',
+            child: GlassBarChart(
+              maxValue: 50,
+              semanticSummary: 'Latest marks, marks out of 50: $marksSummary.',
+              bars: [
+                for (final mark in DemoData.linkedStudentMarks)
+                  GlassBarData(
+                    label: mark.subject,
+                    value: mark.score.toDouble(),
+                    displayValue: '${mark.score}/50',
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppTokens.space12),
+          GlassCard(
+            semanticLabel:
+                'Attendance ${pct.toStringAsFixed(0)} percent, '
+                '${DemoData.attendanceAttended} of '
+                '${DemoData.attendanceTotal} classes attended',
             child: Row(
               children: [
-                AnimatedProgressRing(
+                GlassProgressIndicator.circular(
                   value: pct / 100,
                   semanticLabel: 'Attendance',
                 ),
@@ -102,7 +128,7 @@ class StudentDashboard extends StatelessWidget {
                       Text(
                         'Goal: reach 90% attendance',
                         style: AppTypography.bodySmall.copyWith(
-                          color: theme.colorScheme.primary,
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -112,93 +138,15 @@ class StudentDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Latest marks', style: AppTypography.cardTitle),
-                const SizedBox(height: AppTokens.space12),
-                for (final mark in DemoData.linkedStudentMarks)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppTokens.space12),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                mark.subject,
-                                style: AppTypography.bodySmall,
-                              ),
-                              const SizedBox(height: AppTokens.space4),
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(
-                                  AppTokens.radiusFull,
-                                ),
-                                child: LinearProgressIndicator(
-                                  value: mark.score / mark.total,
-                                  minHeight: 6,
-                                  backgroundColor:
-                                      theme.colorScheme.surfaceContainerHighest,
-                                  color: theme.colorScheme.primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: AppTokens.space12),
-                        Text(
-                          '${mark.score}/${mark.total}',
-                          style: AppTypography.label,
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
+          const GlassSectionHeader(title: 'My subjects'),
+          const SizedBox(height: AppTokens.space12),
+          for (final entry in subjects.entries)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppTokens.space12),
+              child: GlassPersonRow(name: entry.key, detail: entry.value),
             ),
-          ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'My subjects'),
-          const SizedBox(height: AppTokens.space12),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final isWide = constraints.maxWidth > AppTokens.compactMaxWidth;
-              final cards = subjects.entries
-                  .map(
-                    (entry) =>
-                        SubjectCard(name: entry.key, faculty: entry.value),
-                  )
-                  .toList();
-              if (!isWide) {
-                return Column(
-                  children: [
-                    for (final card in cards)
-                      Padding(
-                        padding: const EdgeInsets.only(
-                          bottom: AppTokens.space12,
-                        ),
-                        child: card,
-                      ),
-                  ],
-                );
-              }
-              return GridView.builder(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: cards.length,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  mainAxisSpacing: AppTokens.space12,
-                  crossAxisSpacing: AppTokens.space12,
-                  childAspectRatio: 2.4,
-                ),
-                itemBuilder: (context, index) => cards[index],
-              );
-            },
-          ),
-          const SizedBox(height: AppTokens.space12),
-          SectionHeader(
+          GlassSectionHeader(
             title: 'Upcoming assignments',
             actionLabel: 'Tasks',
             onAction: () => context.go('/tasks'),
@@ -207,7 +155,7 @@ class StudentDashboard extends StatelessWidget {
           for (final assignment in DemoData.upcomingAssignments)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: AssignmentCard(
+              child: GlassAssignmentRow(
                 subject: assignment.subject,
                 title: assignment.title,
                 due: 'Due ${assignment.due}',
@@ -215,48 +163,45 @@ class StudentDashboard extends StatelessWidget {
                 statusTone: assignment.due == 'Tomorrow'
                     ? BadgeTone.warning
                     : BadgeTone.neutral,
-                priority: assignment.due == 'Tomorrow'
-                    ? AssignmentPriority.high
-                    : AssignmentPriority.medium,
+                priorityLabel: assignment.due == 'Tomorrow'
+                    ? 'High priority'
+                    : 'Medium priority',
+                priorityTone: assignment.due == 'Tomorrow'
+                    ? BadgeTone.warning
+                    : BadgeTone.neutral,
               ),
             ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Study planner'),
+          const GlassSectionHeader(title: 'Study planner'),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
+          GlassCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.checklist_outlined,
-                      color: theme.colorScheme.primary,
-                    ),
-                    const SizedBox(width: AppTokens.space8),
+                    const GlassIconChip(icon: Icons.checklist_outlined),
+                    const SizedBox(width: AppTokens.space12),
                     Expanded(
                       child: Text(
                         'Study tasks',
                         style: AppTypography.cardTitle,
                       ),
                     ),
-                    StatusBadge(
+                    GlassStatusBadge(
                       tone: BadgeTone.info,
                       label: '$remainingTasks left',
                     ),
                   ],
                 ),
                 const SizedBox(height: AppTokens.space12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-                  child: LinearProgressIndicator(
-                    value: tasks.isEmpty
-                        ? 0
-                        : (tasks.length - remainingTasks) / tasks.length,
-                    minHeight: 6,
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                    color: theme.colorScheme.primary,
-                  ),
+                GlassProgressIndicator(
+                  value: tasks.isEmpty
+                      ? 0
+                      : (tasks.length - remainingTasks) / tasks.length,
+                  semanticLabel:
+                      'Study tasks: ${tasks.length - remainingTasks} of '
+                      '${tasks.length} done',
                 ),
                 const SizedBox(height: AppTokens.space12),
                 SecondaryButton(
@@ -269,53 +214,19 @@ class StudentDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Upcoming assessments'),
+          const GlassSectionHeader(title: 'Upcoming assessments'),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(AppTokens.radiusS),
-                  ),
-                  child: Icon(
-                    Icons.hourglass_top,
-                    color: theme.colorScheme.onPrimaryContainer,
-                  ),
-                ),
-                const SizedBox(width: AppTokens.space12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(DemoData.examName, style: AppTypography.cardTitle),
-                      const SizedBox(height: AppTokens.space4),
-                      Text(
-                        '${DemoData.examCountdownDays} days to go · '
-                        'Mid-term timetable published 08 Dec 2026',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
+          const GlassExamCountdownCard(),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Productivity'),
+          const GlassSectionHeader(title: 'Productivity'),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
+          GlassCard(
             child: Column(
               children: [
                 Row(
                   children: [
-                    Icon(
-                      Icons.local_fire_department,
+                    GlassIconChip(
+                      icon: Icons.local_fire_department,
                       color: theme.colorScheme.tertiary,
                     ),
                     const SizedBox(width: AppTokens.space12),
@@ -342,10 +253,7 @@ class StudentDashboard extends StatelessWidget {
                 const Divider(height: AppTokens.space24),
                 Row(
                   children: [
-                    Icon(
-                      Icons.track_changes_outlined,
-                      color: theme.colorScheme.primary,
-                    ),
+                    const GlassIconChip(icon: Icons.track_changes_outlined),
                     const SizedBox(width: AppTokens.space12),
                     Expanded(
                       child: Column(
@@ -368,11 +276,48 @@ class StudentDashboard extends StatelessWidget {
                     ),
                   ],
                 ),
+                const Divider(height: AppTokens.space24),
+                Row(
+                  children: [
+                    const GlassIconChip(icon: Icons.timer_outlined),
+                    const SizedBox(width: AppTokens.space12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Focus session', style: AppTypography.cardTitle),
+                          const SizedBox(height: AppTokens.space4),
+                          Text(
+                            '25 minutes, one subject, no distractions',
+                            style: AppTypography.bodySmall.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppTokens.space8),
+                    FilledButton.tonalIcon(
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                              'Focus timer arrives in a later phase — '
+                              'your study tasks are ready now.',
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.play_arrow, size: 18),
+                      label: const Text('Start'),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
+          GlassCard(
             onTap: () => context.go('/ai'),
             semanticLabel:
                 'AI Study Assistant. Backend not connected yet, replies '
@@ -420,12 +365,12 @@ class StudentDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space24),
-          const SectionHeader(title: 'Announcements'),
+          const GlassSectionHeader(title: 'Announcements'),
           const SizedBox(height: AppTokens.space12),
           for (final announcement in DemoData.announcements)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: AnnouncementCard(
+              child: GlassAnnouncementRow(
                 title: announcement.title,
                 body: announcement.body,
                 date: announcement.date,
@@ -440,7 +385,7 @@ class StudentDashboard extends StatelessWidget {
 
 /// Hero greeting card: the one hero moment on this screen (M3 expressive,
 /// radius 32). Personalised greeting, identity, notifications and profile
-/// access.
+/// access, on a primary glass surface.
 class _HeroCard extends StatelessWidget {
   const _HeroCard();
 
@@ -448,11 +393,9 @@ class _HeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return Container(
-      decoration: BoxDecoration(
-        color: scheme.primaryContainer,
-        borderRadius: BorderRadius.circular(AppTokens.radiusHero),
-      ),
+    return GlassSurface(
+      variant: GlassVariant.primary,
+      borderRadius: BorderRadius.circular(AppTokens.radiusHero),
       padding: const EdgeInsets.all(AppTokens.space20),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -464,7 +407,7 @@ class _HeroCard extends StatelessWidget {
                 Text(
                   'STUDENT · SEMESTER 4',
                   style: AppTypography.caption.copyWith(
-                    color: scheme.onPrimaryContainer,
+                    color: scheme.onSurfaceVariant,
                     letterSpacing: 1.2,
                   ),
                 ),
@@ -473,22 +416,15 @@ class _HeroCard extends StatelessWidget {
                   header: true,
                   child: Text(
                     'Good morning, ${DemoData.studentName.split(' ').first}',
-                    style: AppTypography.display.copyWith(
-                      color: scheme.onPrimaryContainer,
-                    ),
+                    style: AppTypography.display,
                   ),
                 ),
                 const SizedBox(height: AppTokens.space8),
-                Text(
-                  'B.Tech CSE · Section A',
-                  style: AppTypography.body.copyWith(
-                    color: scheme.onPrimaryContainer,
-                  ),
-                ),
+                Text('B.Tech CSE · Section A', style: AppTypography.body),
                 Text(
                   '${DemoData.institutionName} · ${DemoData.academicYear}',
                   style: AppTypography.bodySmall.copyWith(
-                    color: scheme.onPrimaryContainer,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -500,7 +436,6 @@ class _HeroCard extends StatelessWidget {
               IconButton(
                 icon: const Icon(Icons.notifications_outlined),
                 tooltip: 'Notifications',
-                color: scheme.onPrimaryContainer,
                 onPressed: () => context.push('/notifications'),
               ),
               const SizedBox(height: AppTokens.space8),
@@ -534,67 +469,30 @@ class _QuickActions extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        _QuickAction(
+        GlassQuickActionTile(
           icon: Icons.calendar_today_outlined,
           label: 'Schedule',
           onTap: () => context.go('/schedule'),
         ),
         const SizedBox(width: AppTokens.space12),
-        _QuickAction(
+        GlassQuickActionTile(
           icon: Icons.checklist_outlined,
           label: 'Tasks',
           onTap: () => context.go('/tasks'),
         ),
         const SizedBox(width: AppTokens.space12),
-        _QuickAction(
+        GlassQuickActionTile(
           icon: Icons.auto_awesome_outlined,
           label: 'AI Tutor',
           onTap: () => context.go('/ai'),
         ),
         const SizedBox(width: AppTokens.space12),
-        _QuickAction(
+        GlassQuickActionTile(
           icon: Icons.notifications_outlined,
           label: 'Alerts',
           onTap: () => context.push('/notifications'),
         ),
       ],
-    );
-  }
-}
-
-class _QuickAction extends StatelessWidget {
-  const _QuickAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Expanded(
-      child: AppCard(
-        onTap: onTap,
-        padding: const EdgeInsets.all(AppTokens.space12),
-        semanticLabel: label,
-        child: Column(
-          children: [
-            Icon(icon, color: theme.colorScheme.primary),
-            const SizedBox(height: AppTokens.space4),
-            Text(
-              label,
-              style: AppTypography.caption,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
     );
   }
 }
