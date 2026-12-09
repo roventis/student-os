@@ -206,13 +206,21 @@ After this wave (full `flutter test`, 2026-12-09, 2m31s wall time):
 - **Golden pipeline artifacts** (§6) mean goldens cannot verify icon
   rendering; the emulator screenshot walk is the icon check.
 
-## 8. CI
+## 8. CI — both green (checked 2026-12-09)
 
-Push triggers `android-debug-apk.yml` (every push to master) and
-`android-emulator-qa.yml` (lib/test/integration_test changes — 28
-integration tests + 12-stop screenshot walk). Record the run IDs and
-results here once checked; do not claim emulator-QA results without
-checking them.
+Push `9337954..7a43728` triggered both workflows; both completed
+successfully:
+
+- **Android debug APK** — run `48372304284`, success, 6m6s
+  (job `build`, 6m4s).
+- **Android emulator QA** — run `48372304592`, success, 10m14s
+  (job `emulator-qa`, 10m11s) — the integration suite + screenshot
+  walk re-ran on the cloud emulator and passed on the redesigned
+  shell/dashboards.
+
+Only annotation on both runs: a Node.js 20 deprecation warning for
+`actions/checkout@v4` / `actions/upload-artifact@v4` (forced to run
+on Node.js 24) — a workflow-maintenance note, not a failure.
 
 ## 9. Deliberately deferred
 
