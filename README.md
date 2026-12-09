@@ -166,9 +166,10 @@ is broken there — see [docs/phases/phase-1-report.md](docs/phases/phase-1-repo
 The app now also runs on a real Android emulator in GitHub Actions —
 `.github/workflows/android-emulator-qa.yml` (Java 17, Flutter 3.35.7,
 API 36 x86_64, Pixel 6 profile, SwiftShader). It is QA infrastructure
-supporting Phase 1.7 acceptance, not a new phase. First run pending at
-time of writing — the workflow is not yet on the default branch, so no
-runs exist yet and no green run is claimed here.
+supporting Phase 1.7 acceptance, not a new phase. First green run:
+#48326381633 (2026-12-09) — 28/28 integration tests, 12/12 screenshot
+stops, exact APK installed and launched with a clean logcat. Full
+results in [docs/phases/emulator-qa-report.md](docs/phases/emulator-qa-report.md).
 
 What one run does:
 

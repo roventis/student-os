@@ -18,8 +18,10 @@ Versions are `0.1.0+1` (Phase 1) until the first backend-backed release.
 ### Added — Android emulator QA (2026-12-09, version unchanged)
 
 QA infrastructure supporting Phase 1.7 acceptance; no `lib/` change,
-no backend, no new runtime dependency. First run pending at time of
-writing — no green run is claimed.
+no backend, no new runtime dependency. First green run #48326381633
+(2026-12-09): 28/28 integration tests, 12/12 screenshot stops, exact
+APK installed and launched, logcat clean — see
+`docs/phases/emulator-qa-report.md`.
 
 - New workflow `.github/workflows/android-emulator-qa.yml` (Java 17,
   Flutter 3.35.7; ReactiveCircus/android-emulator-runner v2.38.0 pinned

@@ -64,8 +64,8 @@ the 12-stop screenshot walk in `integration_test/screenshots_test.dart`
 on a cloud emulator (API 36 x86_64, Pixel 6), installs and launches the
 exact debug APK built in the same run, checks `logcat` for a startup
 crash, and uploads the APK, screenshots, and `logcat` as artifacts.
-First run pending at time of writing — no green run is claimed, and
-results will be written up in `docs/phases/emulator-qa-report.md`.
+First green run #48326381633 (2026-12-09) — results in
+`docs/phases/emulator-qa-report.md`.
 Local emulator runs remain impossible (no KVM on the dev VM), and cloud
 emulator QA does **not** replace real-phone testing, TalkBack, or
 real-device performance measurement — the owner's checklist in

@@ -10,8 +10,8 @@ on an API 36 x86_64 emulator (Pixel 6 profile), installs and launches
 the exact debug APK built in the same run, checks `logcat` for a startup
 crash, and uploads the APK, screenshots, and `logcat` as artifacts. See
 [TESTING.md](../../../TESTING.md) ("Integration tests") and the README
-("Emulator QA") for detail. First run pending at time of writing — no
-green run is claimed.
+("Emulator QA") for detail. First green run #48326381633 (2026-12-09);
+full results in [emulator-qa-report.md](../emulator-qa-report.md).
 
 **What the emulator QA does NOT do — and why this checklist is not
 replaced by it:**
