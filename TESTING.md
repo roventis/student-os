@@ -18,28 +18,28 @@ plus the debug APK build on every push to `master`. The debug APK cannot
 be built on the dev VM (JVM loopback TCP is broken there — see
 `docs/phases/phase-1-report.md` §9); GitHub Actions is the build host.
 
-## Suite layout (Phase 1.7, 2026-12-09)
+## Suite layout (Phase 1.8 wave 2, 2026-12-09)
 
-**214 tests — 213 passed, 1 skipped, 0 failed.** `flutter analyze` clean.
+**209 tests — 208 passed, 1 skipped, 0 failed.** `flutter analyze` clean.
 
 | File | Tests | What it covers |
 |---|---|---|
 | `test/academic_calc_test.dart` | 9 | Pure academic calculations (unit) |
 | `test/theme_demo_data_test.dart` | 10 | Theme tokens, demo-data invariants |
 | `test/app_test.dart` | 24 | Phase 1 widget tests: navigation, dashboards, schedule, tasks, attendance, notifications, settings |
-| `test/phase15_test.dart` | 36 | Phase 1.5 widget tests: themes, all 7 roles, responsive sizes, text scaling, dialogs/sheets, semantics, loading/error/empty states |
+| `test/phase15_test.dart` | 35 | Phase 1.5 widget tests: themes, all 7 roles, responsive sizes, text scaling, dialogs/sheets, semantics, loading/error/empty states (glass-persistence test deleted in 1.8) |
 | `test/phase15_goldens_test.dart` | 5 | Golden renders: student light/dark, faculty light, onboarding, role picker |
 | `test/phase15_screenshots_test.dart` | 11 | Screenshot captures: all dashboards + screens at 360×800 |
-| `test/glass_test.dart` | 25 | Glass components: variants, blur contract, reduced mode, persistence |
-| `test/glass_contrast_test.dart` | 7 | WCAG 2.2 AA contrast, computed numerically |
-| `test/phase16_test.dart` | 58 | Phase 1.6 widget tests: glass dashboards, motion, settings, accessibility |
-| `test/phase16_goldens_test.dart` | 7 | Glass component goldens |
-| `test/phase16_screenshots_test.dart` | 22 | Glass screenshot captures incl. dark variants |
+| `test/surface_test.dart` | 27 | Surface components: variants, zero-blur contract, opaque fills, shadow scale |
+| `test/surface_contrast_test.dart` | 7 | WCAG 2.2 AA contrast on opaque surfaces, computed numerically |
+| `test/phase16_test.dart` | 52 | Phase 1.8 widget tests: surface dashboards, zero-blur contract, motion, settings (no glass section), accessibility |
+| `test/phase16_goldens_test.dart` | 7 | Surface component goldens (`phase16_surface_*`) |
+| `test/phase16_screenshots_test.dart` | 22 | Surface screenshot captures incl. dark variants |
 
 ## Integration tests (cloud emulator QA, added 2026-12-09)
 
 A second suite lives in `integration_test/` and runs **on a device or
-emulator**, not in the host test runner. It is separate from the 214
+emulator**, not in the host test runner. It is separate from the 209
 widget tests above — those counts do not include it. The tests cannot
 run on the dev VM: there is no KVM there, so no local emulator exists
 (`adb devices -l` is empty). They run in GitHub Actions via
@@ -49,10 +49,10 @@ any machine with a connected device/emulator.
 ### How to run
 
 ```bash
-# Functional suite (28 tests) — any connected device or emulator:
+# Functional suite (26 tests) — any connected device or emulator:
 flutter test integration_test/app_test.dart
 
-# Screenshot walk (12 stops) — must use flutter drive, NOT flutter test
+# Screenshot walk (11 stops) — must use flutter drive, NOT flutter test
 # (see "Screenshot mechanism caveat" below):
 flutter drive --driver=test_driver/integration_driver.dart \
   --target=integration_test/screenshots_test.dart
@@ -64,12 +64,12 @@ The driver (`test_driver/integration_driver.dart`) uses
 
 ### What is covered
 
-`integration_test/app_test.dart` (28 tests, grouped by area):
+`integration_test/app_test.dart` (26 tests, grouped by area):
 
 - **Onboarding** — paging through all pages, Get started.
 - **Role picker** — all seven roles listed; picking a role lands on its
   dashboard.
-- **Glass and theme** — light/dark switching, full/reduced glass mode.
+- **Theme** — light/dark switching. (The two glass-mode tests were deleted in Phase 1.8: the glass system and its mode no longer exist.)
 - **Schedule** — daily/weekly switching.
 - **Tasks** — create, complete, delete a completed task, filter by status.
 - **AI assistant** — greeting, sending a question, canned reply.
@@ -112,7 +112,7 @@ others:
    (`pidof`), greps `logcat` for `FATAL EXCEPTION` (fails the run if
    found), captures a launch screenshot (`adb screencap`), and records
    `wm size` / `wm density` / Android version in `qa-info.txt`.
-3. **Widget/golden tests** — the existing `test/` suite (214 tests) plus
+3. **Widget/golden tests** — the existing `test/` suite (209 tests) plus
    `dart format` and `flutter analyze`, run in the same job before the
    emulator step.
 
@@ -174,7 +174,7 @@ Do not "fix" this back to async.
 
 **Resolved in Phase 1.7:** the institution-admin dashboard screenshot
 skip was stale — Phase 1.6 replaced the overflowing `SecondaryButton`s
-with `GlassQuickActionTile`s (caption + ellipsis), and the dashboard now
+with `SurfaceQuickActionTile`s (caption + ellipsis), and the dashboard now
 pumps with zero exceptions in both font modes. The skip was removed and
 its golden (`test/goldens/institution_admin_dashboard_light.png`) was
 generated fresh.
@@ -188,6 +188,14 @@ generated fresh.
 - **Phase 1.6:** 214 tests — **212 passed, 2 skipped, 0 failed.**
 - **Phase 1.7:** 214 tests — **213 passed, 1 skipped, 0 failed**
   (institution-admin skip removed; no test added, weakened, or deleted).
+- **Phase 1.8 wave 2:** 209 tests — **208 passed, 1 skipped, 0 failed.**
+  Glass tests deleted (25 + 7), surface tests added (27 + 7); phase16
+  58 → 52 (glass variant/mode groups deleted, surface variant +
+  zero-blur groups added); phase15 36 → 35 (glass-persistence test
+  deleted). Integration suite 28 → 26 (two glass-mode tests deleted);
+  screenshot walk 12 → 11 stops (`reduced_blur_mode` removed). All 47
+  goldens regenerated against the surface system (see
+  `docs/design/phase-1.8-design-system.md` §G).
 
 ## What tests do NOT cover
 

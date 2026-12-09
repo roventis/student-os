@@ -33,6 +33,11 @@ Parent).
 > no login, no real records, no sync. See
 > [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) for what each phase
 > adds.
+> **Phase 1.8 wave 2 (surface design system + glass removal) — complete**
+> (glassmorphic system replaced by the opaque "Calm Academic Premium"
+> surface system; Settings "Glass effect" removed; 209 tests: 208
+> passed, 1 skipped, 0 failed; `flutter analyze` clean. Visual redesign
+> of dashboards/screens follows in the next wave.)
 
 ## 📥 Download
 
@@ -84,7 +89,7 @@ Phase 1.5 renders:
 | **Profile & Settings** | Theme (System / Light / Dark), offline simulation toggle, about |
 | **Notifications** | Loading skeleton, error state with Retry, announcement list |
 | **Design** | Material 3, explicit light + dark themes, 8pt grid, 48dp touch targets, responsive (single column < 600dp, centred 720dp max width above) |
-| **Quality** | 214 automated tests (213 passed, 1 skipped for a documented reason, 0 failed); `flutter analyze` clean; see [TESTING.md](TESTING.md) |
+| **Quality** | 209 automated tests (208 passed, 1 skipped for a documented reason, 0 failed); `flutter analyze` clean; see [TESTING.md](TESTING.md) |
 
 ## ✨ What's new in Phase 1.5 (premium mobile UI/UX)
 
@@ -148,7 +153,7 @@ export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 
 flutter pub get
 flutter analyze        # must report: No issues found
-flutter test           # 214 tests: 213 passed, 1 skipped, 0 failed
+flutter test           # 209 tests: 208 passed, 1 skipped, 0 failed
 flutter build apk --debug   # works in GitHub Actions; see below
 ```
 

@@ -15,6 +15,28 @@ Versions are `0.1.0+1` (Phase 1) until the first backend-backed release.
 
 ## [Unreleased]
 
+### Changed — Phase 1.8 wave 2: surface design system, glass removed (2026-12-09, version unchanged)
+
+Mechanical migration only — same screens, sections, order, demo data
+and navigation; the visual redesign of dashboards/screens follows in
+the next wave. Full spec: `docs/design/phase-1.8-design-system.md`.
+
+- New `lib/shared/widgets/surface/` library (opaque fills, hairline
+  borders, restrained shadow scale; zero `BackdropFilter` anywhere,
+  enforced by test). `GlassVariant`/`GlassTokens` replaced by
+  `SurfaceVariant`/`SurfaceTokens`; brand + semantic colours unchanged
+  (already WCAG AA-verified on opaque fills).
+- Deleted the glass library (8 files), `glass_provider.dart`
+  (`GlassMode`/`GlassNotifier`/`glassModeProvider`/`GlassModeScope`)
+  and dead `metric_card.dart` / `page_header.dart` (0 importers).
+- Settings: the "Glass effect" section is removed outright (the
+  surface system has no glass mode); the orphaned
+  `student_os.glass_mode` key is removed once in `PrefsService.init()`.
+- Tests: 209 total (208 passed, 1 skipped, 0 failed; was 214/213/1).
+  Glass tests deleted (25 + 7), surface tests added (27 + 7);
+  integration suite 28 → 26, screenshot walk 12 → 11 stops. All 47
+  goldens regenerated and visually inspected.
+
 ### Added — Android emulator QA (2026-12-09, version unchanged)
 
 QA infrastructure supporting Phase 1.7 acceptance; no `lib/` change,
