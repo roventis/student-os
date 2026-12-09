@@ -570,6 +570,13 @@ the demo banner appears on every screen with demo data; the
 offline banner appears at the top of the shell when the offline
 simulation is on and disappears when it is off.
 
+Wave 4 exception: the AI assistant screen does **not** render the
+generic `DemoBanner`. Its error-edged demo strip ("AI backend not
+connected in Phase 1 — demo answers only.") is that screen's demo
+indicator — same signal, more specific — and a second banner cost
+enough of the screen's fixed column to overflow it at 320dp / 1.5×
+text. Every other demo-data screen keeps the banner.
+
 ### D.25 Chart container (`SurfaceChartContainer` + `SurfaceBarChart`)
 
 Visual: primary card; title (`sectionTitle`, semantics header) +
