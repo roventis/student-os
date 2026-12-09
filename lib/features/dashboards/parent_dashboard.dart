@@ -38,19 +38,14 @@ class ParentDashboard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SurfaceDashboardHeader(
+          DashboardHeader(
             eyebrow: 'Parent',
             title: 'Good morning, Parent',
-            subtitle: 'Linked student · ${DemoData.institutionName}',
-            trailing: IconButton(
-              icon: const Icon(Icons.notifications_outlined),
-              tooltip: 'Notifications',
-              onPressed: () => context.push('/notifications'),
-            ),
+            contextLine: 'Linked student · ${DemoData.institutionName}',
           ),
-          const SizedBox(height: AppTokens.space16),
+          const SizedBox(height: AppTokens.headerSpacing),
           const DemoBanner(),
-          const SizedBox(height: AppTokens.space16),
+          const SizedBox(height: AppTokens.headerSpacing),
           SurfaceProfileCard(
             name: DemoData.studentName,
             initials: 'AS',
@@ -128,7 +123,7 @@ class ParentDashboard extends StatelessWidget {
           const SizedBox(height: AppTokens.space12),
           for (var i = 0; i < DemoData.todaysClasses.length; i++)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppTokens.space12),
+              padding: const EdgeInsets.only(bottom: AppTokens.listItemSpacing),
               child: SurfaceTimetableRow(
                 startTime: DemoData.todaysClasses[i].start,
                 endTime: DemoData.todaysClasses[i].end,
@@ -138,11 +133,11 @@ class ParentDashboard extends StatelessWidget {
                 isCurrent: i == 0,
               ),
             ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Upcoming exams'),
           const SizedBox(height: AppTokens.space12),
           const SurfaceExamCountdownCard(),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Recent marks'),
           const SizedBox(height: AppTokens.space12),
           SurfaceChartContainer(
@@ -164,7 +159,7 @@ class ParentDashboard extends StatelessWidget {
           const SizedBox(height: AppTokens.space12),
           for (final mark in DemoData.linkedStudentMarks)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppTokens.space12),
+              padding: const EdgeInsets.only(bottom: AppTokens.listItemSpacing),
               child: SurfacePanel(
                 semanticLabel:
                     '${mark.subject}: ${mark.score} out of ${mark.total}, '
@@ -187,7 +182,7 @@ class ParentDashboard extends StatelessWidget {
                 ),
               ),
             ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           SurfaceSectionHeader(
             title: 'Announcements',
             actionLabel: 'All',
@@ -196,7 +191,7 @@ class ParentDashboard extends StatelessWidget {
           const SizedBox(height: AppTokens.space12),
           for (final announcement in DemoData.announcements)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppTokens.space12),
+              padding: const EdgeInsets.only(bottom: AppTokens.listItemSpacing),
               child: SurfaceAnnouncementRow(
                 title: announcement.title,
                 body: announcement.body,
@@ -205,6 +200,35 @@ class ParentDashboard extends StatelessWidget {
                 onTap: () => context.push('/notifications'),
               ),
             ),
+          // Phase 1.8 wave 3a — communication actions (brief §6): the
+          // real destinations a parent reaches for most — announcements,
+          // the child's schedule, and their own profile. There is no
+          // in-app messaging in Phase 1, so nothing here pretends to
+          // send a message; messaging arrives with Phase 9.
+          const SizedBox(height: AppTokens.sectionSpacing),
+          const SurfaceSectionHeader(title: 'Quick actions'),
+          const SizedBox(height: AppTokens.space12),
+          Row(
+            children: [
+              SurfaceQuickActionTile(
+                icon: Icons.notifications_outlined,
+                label: 'Notifications',
+                onTap: () => context.push('/notifications'),
+              ),
+              const SizedBox(width: AppTokens.space12),
+              SurfaceQuickActionTile(
+                icon: Icons.calendar_today_outlined,
+                label: 'Schedule',
+                onTap: () => context.go('/schedule'),
+              ),
+              const SizedBox(width: AppTokens.space12),
+              SurfaceQuickActionTile(
+                icon: Icons.person_outlined,
+                label: 'Profile',
+                onTap: () => context.go('/profile'),
+              ),
+            ],
+          ),
         ],
       ),
     );

@@ -31,19 +31,14 @@ class SuperAdminDashboard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SurfaceDashboardHeader(
+          const DashboardHeader(
             eyebrow: 'Super Admin',
             title: 'Good morning, Super Admin',
-            subtitle: 'Platform overview · All institutions',
-            trailing: IconButton(
-              icon: const Icon(Icons.notifications_outlined),
-              tooltip: 'Notifications',
-              onPressed: () => context.push('/notifications'),
-            ),
+            contextLine: 'Platform overview · All institutions',
           ),
-          const SizedBox(height: AppTokens.space16),
+          const SizedBox(height: AppTokens.headerSpacing),
           const DemoBanner(),
-          const SizedBox(height: AppTokens.space16),
+          const SizedBox(height: AppTokens.headerSpacing),
           Row(
             children: [
               Expanded(
@@ -98,13 +93,18 @@ class SuperAdminDashboard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Row(
+                // Phase 1.8 wave 3a: Wrap, not Row — the two badges
+                // overflow by 5.5px at 320dp in Roboto as a Row (the
+                // regression test pins this); they wrap to a second
+                // line instead of clipping.
+                const Wrap(
+                  spacing: AppTokens.space8,
+                  runSpacing: AppTokens.space8,
                   children: [
                     SurfaceStatusBadge(
                       tone: BadgeTone.info,
                       label: 'Not connected',
                     ),
-                    SizedBox(width: AppTokens.space8),
                     SurfaceStatusBadge(
                       tone: BadgeTone.neutral,
                       label: 'Demo placeholder',
@@ -124,7 +124,7 @@ class SuperAdminDashboard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Institution onboarding'),
           const SizedBox(height: AppTokens.space12),
           SurfaceCard(
@@ -184,7 +184,7 @@ class SuperAdminDashboard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'User management'),
           const SizedBox(height: AppTokens.space12),
           SurfaceCard(
@@ -216,7 +216,7 @@ class SuperAdminDashboard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Platform configuration'),
           const SizedBox(height: AppTokens.space12),
           SurfaceCard(
@@ -240,7 +240,7 @@ class SuperAdminDashboard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           SurfaceSectionHeader(
             title: 'System announcements',
             actionLabel: 'All',
@@ -249,7 +249,7 @@ class SuperAdminDashboard extends StatelessWidget {
           const SizedBox(height: AppTokens.space12),
           for (final announcement in DemoData.announcements)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppTokens.space12),
+              padding: const EdgeInsets.only(bottom: AppTokens.listItemSpacing),
               child: SurfaceAnnouncementRow(
                 title: announcement.title,
                 body: announcement.body,
@@ -258,6 +258,29 @@ class SuperAdminDashboard extends StatelessWidget {
                 onTap: () => context.push('/notifications'),
               ),
             ),
+          // Phase 1.8 wave 3a — admin options (brief §6): platform
+          // settings and system announcements, the only admin actions
+          // that exist in this demo build. Nothing here touches
+          // institution data — the super admin never sees a private
+          // institution record (see the class doc).
+          const SizedBox(height: AppTokens.sectionSpacing),
+          const SurfaceSectionHeader(title: 'Quick actions'),
+          const SizedBox(height: AppTokens.space12),
+          Row(
+            children: [
+              SurfaceQuickActionTile(
+                icon: Icons.settings_outlined,
+                label: 'Settings',
+                onTap: () => context.push('/settings'),
+              ),
+              const SizedBox(width: AppTokens.space12),
+              SurfaceQuickActionTile(
+                icon: Icons.notifications_outlined,
+                label: 'Notifications',
+                onTap: () => context.push('/notifications'),
+              ),
+            ],
+          ),
         ],
       ),
     );

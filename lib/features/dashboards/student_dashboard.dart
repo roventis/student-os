@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/demo_data.dart';
+import '../../core/models/demo_models.dart';
+import '../../core/providers/schedule_provider.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../core/utils/academic_calc.dart';
@@ -9,78 +12,60 @@ import '../../shared/widgets/buttons.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
 import '../../shared/widgets/surface/surface.dart';
-import '../../shared/widgets/motion.dart';
 import 'dashboard_widgets.dart';
 
-/// Student dashboard (flagship): surface hero greeting, quick actions,
-/// today's classes, academic performance (marks chart + attendance ring),
-/// subjects, upcoming assignments, study planner, exam countdown,
-/// productivity (streak, daily goal, focus-session entry), AI tutor entry
-/// and announcements.
+/// Student dashboard (flagship), Phase 1.8 wave 3a.
+///
+/// The Phase 1.6 hero card is gone: it was the one oversized banner on
+/// the screen (radius 32, greeting + identity + actions in a single
+/// hero surface) and the device verdict called the hierarchy weak.
+/// The dashboard now opens with the shared compact [DashboardHeader]
+/// (role eyebrow, greeting, date · context, notifications + avatar)
+/// and follows the brief §6 hierarchy in order: next class, academic
+/// summary, today's schedule, priority tasks, attendance summary,
+/// upcoming assessments, productivity, AI tutor entry, announcements,
+/// quick actions. Summaries, lists and sections — not a grid of
+/// oversized cards.
 ///
 /// All values come from [DemoData] and are labelled demo by [DemoBanner];
 /// nothing here is a real record. Subject "progress" is the linked
 /// student's latest demo marks; focus-session counts do not exist in demo
 /// data, so no such number is shown — productivity is the study streak
 /// plus the daily goal derived from the seeded study tasks.
-class StudentDashboard extends StatelessWidget {
+class StudentDashboard extends ConsumerWidget {
   const StudentDashboard({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final now = ref.watch(scheduleNowProvider);
     final pct = attendancePercentage(
       attended: DemoData.attendanceAttended,
       total: DemoData.attendanceTotal,
     );
     final tasks = DemoData.seedTasks();
     final remainingTasks = tasks.where((t) => !t.done).length;
-    final subjects = <String, String>{};
-    for (final cls in DemoData.weeklyTimetable) {
-      subjects.putIfAbsent(
-        cls.subject.replaceAll(' Lab', ''),
-        () => cls.faculty,
-      );
-    }
     final marksSummary = DemoData.linkedStudentMarks
         .map((m) => '${m.subject} ${m.score} out of ${m.total}')
         .join(', ');
+    final nextClass = _nextClass(now);
 
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Hero group only: the one staggered entrance on this screen.
-          StaggeredEntrance(
-            children: [
-              _HeroCard(),
-              const SizedBox(height: AppTokens.space12),
-              _QuickActions(),
-            ],
+          const DashboardHeader(
+            eyebrow: 'Student',
+            title: 'Good morning, Aarav',
+            contextLine: 'B.Tech CSE · Section A',
+            avatarInitials: 'AS',
           ),
-          const SizedBox(height: AppTokens.space16),
+          const SizedBox(height: AppTokens.headerSpacing),
           const DemoBanner(),
-          const SizedBox(height: AppTokens.space24),
-          SurfaceSectionHeader(
-            title: "Today's classes",
-            actionLabel: 'Schedule',
-            onAction: () => context.go('/schedule'),
-          ),
-          const SizedBox(height: AppTokens.space12),
-          for (var i = 0; i < DemoData.todaysClasses.length; i++)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: SurfaceTimetableRow(
-                startTime: DemoData.todaysClasses[i].start,
-                endTime: DemoData.todaysClasses[i].end,
-                subject: DemoData.todaysClasses[i].subject,
-                faculty: DemoData.todaysClasses[i].faculty,
-                room: DemoData.todaysClasses[i].room,
-                isCurrent: i == 0,
-              ),
-            ),
-          const SizedBox(height: AppTokens.space12),
-          const SurfaceSectionHeader(title: 'Academic performance'),
+          const SizedBox(height: AppTokens.headerSpacing),
+          _UpNextCard(nextClass: nextClass),
+          const SizedBox(height: AppTokens.sectionSpacing),
+          const SurfaceSectionHeader(title: 'Academic summary'),
           const SizedBox(height: AppTokens.space12),
           SurfaceChartContainer(
             title: 'Latest marks',
@@ -98,54 +83,26 @@ class StudentDashboard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.space12),
-          SurfaceCard(
-            semanticLabel:
-                'Attendance ${pct.toStringAsFixed(0)} percent, '
-                '${DemoData.attendanceAttended} of '
-                '${DemoData.attendanceTotal} classes attended',
-            child: Row(
-              children: [
-                SurfaceProgressIndicator.circular(
-                  value: pct / 100,
-                  semanticLabel: 'Attendance',
-                ),
-                const SizedBox(width: AppTokens.space16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Attendance', style: AppTypography.cardTitle),
-                      const SizedBox(height: AppTokens.space4),
-                      Text(
-                        '${DemoData.attendanceAttended} of '
-                        '${DemoData.attendanceTotal} classes attended',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: AppTokens.space4),
-                      Text(
-                        'Goal: reach 90% attendance',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          const SizedBox(height: AppTokens.sectionSpacing),
+          SurfaceSectionHeader(
+            title: "Today's classes",
+            actionLabel: 'Schedule',
+            onAction: () => context.go('/schedule'),
           ),
           const SizedBox(height: AppTokens.space12),
-          const SurfaceSectionHeader(title: 'My subjects'),
-          const SizedBox(height: AppTokens.space12),
-          for (final entry in subjects.entries)
+          for (var i = 0; i < DemoData.todaysClasses.length; i++)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: SurfacePersonRow(name: entry.key, detail: entry.value),
+              padding: const EdgeInsets.only(bottom: AppTokens.listItemSpacing),
+              child: SurfaceTimetableRow(
+                startTime: DemoData.todaysClasses[i].start,
+                endTime: DemoData.todaysClasses[i].end,
+                subject: DemoData.todaysClasses[i].subject,
+                faculty: DemoData.todaysClasses[i].faculty,
+                room: DemoData.todaysClasses[i].room,
+                isCurrent: nextClass == DemoData.todaysClasses[i],
+              ),
             ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           SurfaceSectionHeader(
             title: 'Upcoming assignments',
             actionLabel: 'Tasks',
@@ -154,7 +111,7 @@ class StudentDashboard extends StatelessWidget {
           const SizedBox(height: AppTokens.space12),
           for (final assignment in DemoData.upcomingAssignments)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppTokens.space12),
+              padding: const EdgeInsets.only(bottom: AppTokens.listItemSpacing),
               child: SurfaceAssignmentRow(
                 subject: assignment.subject,
                 title: assignment.title,
@@ -213,11 +170,52 @@ class StudentDashboard extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: AppTokens.sectionSpacing),
+          const SurfaceSectionHeader(title: 'Attendance summary'),
           const SizedBox(height: AppTokens.space12),
+          SurfaceCard(
+            semanticLabel:
+                'Attendance ${pct.toStringAsFixed(0)} percent, '
+                '${DemoData.attendanceAttended} of '
+                '${DemoData.attendanceTotal} classes attended',
+            child: Row(
+              children: [
+                SurfaceProgressIndicator.circular(
+                  value: pct / 100,
+                  semanticLabel: 'Attendance',
+                ),
+                const SizedBox(width: AppTokens.space16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Attendance', style: AppTypography.cardTitle),
+                      const SizedBox(height: AppTokens.space4),
+                      Text(
+                        '${DemoData.attendanceAttended} of '
+                        '${DemoData.attendanceTotal} classes attended',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: AppTokens.space4),
+                      Text(
+                        'Goal: reach 90% attendance',
+                        style: AppTypography.bodySmall.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Upcoming assessments'),
           const SizedBox(height: AppTokens.space12),
           const SurfaceExamCountdownCard(),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Productivity'),
           const SizedBox(height: AppTokens.space12),
           SurfaceCard(
@@ -316,7 +314,7 @@ class StudentDashboard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           SurfaceCard(
             onTap: () => context.go('/ai'),
             semanticLabel:
@@ -364,12 +362,12 @@ class StudentDashboard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.space24),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Announcements'),
           const SizedBox(height: AppTokens.space12),
           for (final announcement in DemoData.announcements)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppTokens.space12),
+              padding: const EdgeInsets.only(bottom: AppTokens.listItemSpacing),
               child: SurfaceAnnouncementRow(
                 title: announcement.title,
                 body: announcement.body,
@@ -377,84 +375,105 @@ class StudentDashboard extends StatelessWidget {
                 category: announcement.tag,
               ),
             ),
+          const SizedBox(height: AppTokens.sectionSpacing),
+          const SurfaceSectionHeader(title: 'Quick actions'),
+          const SizedBox(height: AppTokens.space12),
+          _QuickActions(),
         ],
       ),
     );
   }
 }
 
-/// Hero greeting card: the one hero moment on this screen (M3 expressive,
-/// radius 32). Personalised greeting, identity, notifications and profile
-/// access, on a primary surface surface.
-class _HeroCard extends StatelessWidget {
-  const _HeroCard();
+/// The first demo class that has not ended yet at [now] ("HH:mm"
+/// start/end). After the last class the dashboard honestly says there
+/// are no more classes today instead of showing a stale "next" class.
+DemoClass? _nextClass(DateTime now) {
+  int minutes(String hhmm) {
+    final parts = hhmm.split(':');
+    return int.parse(parts[0]) * 60 + int.parse(parts[1]);
+  }
+
+  final nowMinutes = now.hour * 60 + now.minute;
+  for (final cls in DemoData.todaysClasses) {
+    if (minutes(cls.end) > nowMinutes) return cls;
+  }
+  return null;
+}
+
+/// The next class, as one compact card: eyebrow with the time, subject,
+/// faculty · room, and a chevron — the whole card opens the schedule.
+/// When the day is done, the same card says so instead of inventing a
+/// next class.
+class _UpNextCard extends StatelessWidget {
+  const _UpNextCard({required this.nextClass});
+
+  final DemoClass? nextClass;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return SurfaceSurface(
-      variant: SurfaceVariant.primary,
-      borderRadius: BorderRadius.circular(AppTokens.radiusHero),
-      padding: const EdgeInsets.all(AppTokens.space20),
+    final cls = nextClass;
+    if (cls == null) {
+      return SurfaceCard(
+        semanticLabel: 'No more classes today',
+        child: Row(
+          children: [
+            const SurfaceIconChip(icon: Icons.check_circle_outlined),
+            const SizedBox(width: AppTokens.space12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('No more classes today', style: AppTypography.cardTitle),
+                  const SizedBox(height: AppTokens.space4),
+                  Text(
+                    'All ${DemoData.todaysClasses.length} classes are done '
+                    '— see you tomorrow.',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    return SurfaceCard(
+      onTap: () => context.go('/schedule'),
+      semanticLabel:
+          'Up next: ${cls.subject}, ${cls.start} to ${cls.end}, '
+          '${cls.faculty}, ${cls.room}',
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          const SurfaceIconChip(icon: Icons.schedule_outlined),
+          const SizedBox(width: AppTokens.space12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'STUDENT · SEMESTER 4',
+                  'UP NEXT · ${cls.start}–${cls.end}',
                   style: AppTypography.caption.copyWith(
-                    color: scheme.onSurfaceVariant,
+                    color: theme.colorScheme.onSurfaceVariant,
                     letterSpacing: 1.2,
                   ),
                 ),
                 const SizedBox(height: AppTokens.space4),
-                Semantics(
-                  header: true,
-                  child: Text(
-                    'Good morning, ${DemoData.studentName.split(' ').first}',
-                    style: AppTypography.display,
-                  ),
-                ),
-                const SizedBox(height: AppTokens.space8),
-                Text('B.Tech CSE · Section A', style: AppTypography.body),
+                Text(cls.subject, style: AppTypography.sectionTitle),
+                const SizedBox(height: AppTokens.space4),
                 Text(
-                  '${DemoData.institutionName} · ${DemoData.academicYear}',
+                  '${cls.faculty} · ${cls.room}',
                   style: AppTypography.bodySmall.copyWith(
-                    color: scheme.onSurfaceVariant,
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: AppTokens.space12),
-          Column(
-            children: [
-              IconButton(
-                icon: const Icon(Icons.notifications_outlined),
-                tooltip: 'Notifications',
-                onPressed: () => context.push('/notifications'),
-              ),
-              const SizedBox(height: AppTokens.space8),
-              IconButton(
-                icon: CircleAvatar(
-                  radius: 20,
-                  backgroundColor: scheme.primary,
-                  child: Text(
-                    'AS',
-                    style: AppTypography.cardTitle.copyWith(
-                      color: scheme.onPrimary,
-                    ),
-                  ),
-                ),
-                tooltip: 'Open profile',
-                onPressed: () => context.go('/profile'),
-              ),
-            ],
-          ),
+          Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant),
         ],
       ),
     );

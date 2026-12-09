@@ -32,19 +32,14 @@ class PrincipalDashboard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SurfaceDashboardHeader(
+          DashboardHeader(
             eyebrow: 'Principal',
             title: 'Good morning, Principal',
-            subtitle: '${DemoData.institutionName} · Academic oversight',
-            trailing: IconButton(
-              icon: const Icon(Icons.notifications_outlined),
-              tooltip: 'Notifications',
-              onPressed: () => context.push('/notifications'),
-            ),
+            contextLine: '${DemoData.institutionName} · Academic oversight',
           ),
-          const SizedBox(height: AppTokens.space16),
+          const SizedBox(height: AppTokens.headerSpacing),
           const DemoBanner(),
-          const SizedBox(height: AppTokens.space16),
+          const SizedBox(height: AppTokens.headerSpacing),
           Row(
             children: [
               Expanded(
@@ -98,7 +93,7 @@ class PrincipalDashboard extends StatelessWidget {
           const SizedBox(height: AppTokens.space12),
           for (final alert in DemoData.academicAlerts)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppTokens.space12),
+              padding: const EdgeInsets.only(bottom: AppTokens.listItemSpacing),
               child: SurfaceAlertRow(
                 text: alert,
                 trailing: const SurfaceStatusBadge(
@@ -107,7 +102,7 @@ class PrincipalDashboard extends StatelessWidget {
                 ),
               ),
             ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Faculty activity'),
           const SizedBox(height: AppTokens.space12),
           SurfaceCard(
@@ -140,7 +135,7 @@ class PrincipalDashboard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Performance trends'),
           const SizedBox(height: AppTokens.space12),
           SurfaceChartContainer(
@@ -211,7 +206,7 @@ class PrincipalDashboard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Department comparison'),
           const SizedBox(height: AppTokens.space12),
           const SurfaceCard(
@@ -224,7 +219,7 @@ class PrincipalDashboard extends StatelessWidget {
                   'analytics.',
             ),
           ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           SurfaceSectionHeader(
             title: 'Announcements',
             actionLabel: 'All',
@@ -233,7 +228,7 @@ class PrincipalDashboard extends StatelessWidget {
           const SizedBox(height: AppTokens.space12),
           for (final announcement in DemoData.announcements)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppTokens.space12),
+              padding: const EdgeInsets.only(bottom: AppTokens.listItemSpacing),
               child: SurfaceAnnouncementRow(
                 title: announcement.title,
                 body: announcement.body,

@@ -15,6 +15,13 @@ import 'dashboard_widgets.dart';
 /// assigned subjects, attendance summary, pending reviews, upcoming
 /// examinations and student progress.
 ///
+/// Phase 1.8 wave 3a: the shared compact [DashboardHeader] replaces the
+/// one-off header (same greeting and context strings, now with the date
+/// line and the avatar action every dashboard has), and section spacing
+/// is the token rhythm (24dp between sections, 12dp between a section
+/// header and its content, 12dp between list items) instead of the
+/// mixed 12/24 gaps the screen had.
+///
 /// All values come from [DemoData] and are labelled demo by [DemoBanner].
 /// Per-class attendance and per-subject attendance do not exist in demo
 /// data, so the attendance summary honestly shows the institution average.
@@ -49,19 +56,15 @@ class FacultyDashboard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SurfaceDashboardHeader(
+          DashboardHeader(
             eyebrow: 'Faculty',
             title: 'Good morning, ${DemoData.facultyName}',
-            subtitle: 'Computer Science · ${DemoData.academicYear}',
-            trailing: IconButton(
-              icon: const Icon(Icons.notifications_outlined),
-              tooltip: 'Notifications',
-              onPressed: () => context.push('/notifications'),
-            ),
+            contextLine: 'Computer Science · ${DemoData.academicYear}',
+            avatarInitials: 'MN',
           ),
-          const SizedBox(height: AppTokens.space16),
+          const SizedBox(height: AppTokens.headerSpacing),
           const DemoBanner(),
-          const SizedBox(height: AppTokens.space16),
+          const SizedBox(height: AppTokens.headerSpacing),
           SurfaceProfileCard(
             name: DemoData.facultyName,
             initials: 'MN',
@@ -103,7 +106,7 @@ class FacultyDashboard extends StatelessWidget {
                 ],
               ),
             ),
-          const SizedBox(height: AppTokens.space24),
+          const SizedBox(height: AppTokens.sectionSpacing),
           Row(
             children: [
               Expanded(
@@ -125,12 +128,12 @@ class FacultyDashboard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppTokens.space24),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: "Today's teaching schedule"),
           const SizedBox(height: AppTokens.space12),
           for (final cls in myClassesToday)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppTokens.space12),
+              padding: const EdgeInsets.only(bottom: AppTokens.listItemSpacing),
               child: SurfaceTimetableRow(
                 startTime: cls.start,
                 endTime: cls.end,
@@ -144,18 +147,18 @@ class FacultyDashboard extends StatelessWidget {
                 ),
               ),
             ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Assigned subjects'),
           const SizedBox(height: AppTokens.space12),
           for (final subject in mySubjects)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppTokens.space12),
+              padding: const EdgeInsets.only(bottom: AppTokens.listItemSpacing),
               child: SurfacePersonRow(
                 name: subject,
                 detail: 'B.Tech CSE · Semester 4',
               ),
             ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Attendance summary'),
           const SizedBox(height: AppTokens.space12),
           SurfaceCard(
@@ -195,12 +198,12 @@ class FacultyDashboard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Pending assignment reviews'),
           const SizedBox(height: AppTokens.space12),
           for (final assignment in DemoData.upcomingAssignments)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppTokens.space12),
+              padding: const EdgeInsets.only(bottom: AppTokens.listItemSpacing),
               child: SurfaceAssignmentRow(
                 subject: assignment.subject,
                 title: assignment.title,
@@ -215,11 +218,11 @@ class FacultyDashboard extends StatelessWidget {
                     : BadgeTone.neutral,
               ),
             ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Upcoming examinations'),
           const SizedBox(height: AppTokens.space12),
           const SurfaceExamCountdownCard(),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Class performance'),
           const SizedBox(height: AppTokens.space12),
           SurfaceCard(
@@ -260,6 +263,10 @@ class FacultyDashboard extends StatelessWidget {
                   // No icon: with the icon the button's content row
                   // overflows by 1px at 360dp in the Roboto test font
                   // (surface border takes 2px the legacy Card did not).
+                  // The label now flexes and ellipsizes (see
+                  // buttons.dart), so the button can never overflow —
+                  // this is the same fix that un-skipped the 320dp
+                  // faculty test.
                   onPressed: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
@@ -290,7 +297,7 @@ class FacultyDashboard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Students in Section A'),
           const SizedBox(height: AppTokens.space12),
           SurfaceCard(

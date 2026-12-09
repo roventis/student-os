@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../core/demo_data.dart';
 import '../../core/theme/tokens.dart';
@@ -50,19 +49,14 @@ class HodDashboard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SurfaceDashboardHeader(
+          const DashboardHeader(
             eyebrow: 'Head of Department',
             title: 'Good morning, Head of Department',
-            subtitle: 'Computer Science Department',
-            trailing: IconButton(
-              icon: const Icon(Icons.notifications_outlined),
-              tooltip: 'Notifications',
-              onPressed: () => context.push('/notifications'),
-            ),
+            contextLine: 'Computer Science Department',
           ),
-          const SizedBox(height: AppTokens.space16),
+          const SizedBox(height: AppTokens.headerSpacing),
           const DemoBanner(),
-          const SizedBox(height: AppTokens.space16),
+          const SizedBox(height: AppTokens.headerSpacing),
           Row(
             children: [
               Expanded(
@@ -111,7 +105,7 @@ class HodDashboard extends StatelessWidget {
           const SizedBox(height: AppTokens.space12),
           for (final entry in byFaculty.entries)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppTokens.space12),
+              padding: const EdgeInsets.only(bottom: AppTokens.listItemSpacing),
               child: SurfacePersonRow(
                 name: entry.key,
                 // Dedupe: a faculty teaches the same subject on several
@@ -119,7 +113,7 @@ class HodDashboard extends StatelessWidget {
                 detail: entry.value.toSet().join(' · '),
               ),
             ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Class performance'),
           const SizedBox(height: AppTokens.space12),
           SurfaceCard(
@@ -174,7 +168,7 @@ class HodDashboard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Subject attendance'),
           const SizedBox(height: AppTokens.space12),
           SurfaceCard(
@@ -214,7 +208,7 @@ class HodDashboard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Pending approvals'),
           const SizedBox(height: AppTokens.space12),
           SurfaceCard(
@@ -236,7 +230,7 @@ class HodDashboard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Examination preparation'),
           const SizedBox(height: AppTokens.space12),
           const SurfaceExamCountdownCard(

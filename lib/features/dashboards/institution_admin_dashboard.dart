@@ -29,19 +29,15 @@ class InstitutionAdminDashboard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SurfaceDashboardHeader(
+          DashboardHeader(
             eyebrow: 'Institution Admin',
             title: 'Good morning, Institution Admin',
-            subtitle: '${DemoData.institutionName} · ${DemoData.academicYear}',
-            trailing: IconButton(
-              icon: const Icon(Icons.notifications_outlined),
-              tooltip: 'Notifications',
-              onPressed: () => context.push('/notifications'),
-            ),
+            contextLine:
+                '${DemoData.institutionName} · ${DemoData.academicYear}',
           ),
-          const SizedBox(height: AppTokens.space16),
+          const SizedBox(height: AppTokens.headerSpacing),
           const DemoBanner(),
-          const SizedBox(height: AppTokens.space16),
+          const SizedBox(height: AppTokens.headerSpacing),
           Row(
             children: [
               Expanded(
@@ -146,7 +142,7 @@ class InstitutionAdminDashboard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Departments'),
           const SizedBox(height: AppTokens.space12),
           SurfaceCard(
@@ -179,7 +175,7 @@ class InstitutionAdminDashboard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Academic calendar'),
           const SizedBox(height: AppTokens.space12),
           SurfaceCard(
@@ -206,15 +202,15 @@ class InstitutionAdminDashboard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Academic alerts'),
           const SizedBox(height: AppTokens.space12),
           for (final alert in DemoData.academicAlerts)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppTokens.space12),
+              padding: const EdgeInsets.only(bottom: AppTokens.listItemSpacing),
               child: SurfaceAlertRow(text: alert),
             ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           SurfaceSectionHeader(
             title: 'Announcements',
             actionLabel: 'All',
@@ -223,7 +219,7 @@ class InstitutionAdminDashboard extends StatelessWidget {
           const SizedBox(height: AppTokens.space12),
           for (final announcement in DemoData.announcements)
             Padding(
-              padding: const EdgeInsets.only(bottom: AppTokens.space12),
+              padding: const EdgeInsets.only(bottom: AppTokens.listItemSpacing),
               child: SurfaceAnnouncementRow(
                 title: announcement.title,
                 body: announcement.body,
@@ -232,7 +228,7 @@ class InstitutionAdminDashboard extends StatelessWidget {
                 onTap: () => context.push('/notifications'),
               ),
             ),
-          const SizedBox(height: AppTokens.space12),
+          const SizedBox(height: AppTokens.sectionSpacing),
           const SurfaceSectionHeader(title: 'Quick navigation'),
           const SizedBox(height: AppTokens.space12),
           Row(
