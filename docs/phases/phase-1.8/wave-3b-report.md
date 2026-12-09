@@ -378,5 +378,13 @@ Search button and the assignment-row fix).
 - Commits on master, pushed: `26611e1`, `29170b3`, `b1abfbf`,
   `1833e5a` (this report + CHANGELOG in the docs commit that
   follows). No force-push, no history rewrite.
-- Debug-APK workflow result: _to be filled in after the push_.
-- Emulator-QA run ID/result: _to be filled in after the push_.
+- Debug-APK workflow result: run `48388905323` — **success** (5m46s)
+  on `2215aad`; re-run `48391182894` — **success** (5m39s) on
+  `65f6281`.
+- Emulator-QA run ID/result: first run `48388903527` — **failure**
+  (10m37s) on `2215aad`: 28 passed, 1 failed — the integration
+  schedule test, which the wave missed (same unscoped
+  `scrollUntilVisible` as the unit copies). Fixed in `65f6281`;
+  re-run `48391182920` — **success** on `65f6281` (all integration
+  tests pass, including the new search group, notification detail
+  test, and the 12-stop screenshot walk).
