@@ -348,11 +348,22 @@ integration_test` clean, `flutter analyze` no issues:
 
 ## 10. CI runs + APK verification (brief §15)
 
-**Debug-APK workflow** — run `48403544829`,
+**Debug-APK workflow (final)** — run `48410340363`,
+https://github.com/roventis/student-os/actions/runs/48410340363 —
+**success**, commit `4e5b2eb` (HEAD), push event. Attempt 1 failed
+on a transient Maven Central HTTP 429 resolving Kotlin 2.0.21 (not
+a code defect); rerun attempt 2 succeeded 21:45:59 UTC.
+Artifact `StudentOS-0.1.0-debug` (75,952,885 bytes ZIP, expires
+2027-01-08T21:45:48Z).
+
+**Debug-APK workflow (earlier wave-4 run)** — run `48403544829`,
 https://github.com/roventis/student-os/actions/runs/48403544829 —
-**success**, 20:57:19 → 21:03:44 UTC (6m25s), commit `647338e`,
-push event. Artifact `StudentOS-0.1.0-debug` (75,952,887 bytes ZIP,
-expires 2027-01-08T21:03:34Z).
+**success**, 20:57:19 → 21:03:44 UTC (6m25s), commit `647338e`.
+Artifact `StudentOS-0.1.0-debug` (75,952,887 bytes ZIP, expires
+2027-01-08T21:03:34Z). No `lib/` file changed between `647338e`
+and `4e5b2eb` (docs/screenshots only), so both builds are the same
+app code; their APK hashes differ only by embedded build
+timestamps.
 
 **Emulator-QA workflow** — run `48403544702`,
 https://github.com/roventis/student-os/actions/runs/48403544702 —
@@ -370,28 +381,34 @@ FATAL EXCEPTION.
 downloaded artifact — SHA-256 over the extracted `.apk`, never the
 ZIP digest):
 
-- File: `dist/android/StudentOS-0.1.0-surface-debug.apk` (local
-  copy, git-ignored; do not commit the APK)
+- File: `dist/android/StudentOS-0.1.0-phase18-final-debug.apk`
+  (local copy, git-ignored; do not commit the APK) — downloaded
+  from run `48410340363`, commit `4e5b2eb`
 - Package: `com.roventis.student_os` ✓
 - versionCode: `1`, versionName: `0.1.0` ✓
 - Launchable activity: `com.roventis.student_os.MainActivity` ✓
 - Size: **151,917,652 bytes**
-- SHA-256: **`7792313ea44308acd0492c8c3c6910d01ca2b5d0a1646d2b00572c4d412b1c0a`**
-- The emulator-QA run's copy of the same build is the same size
+- SHA-256: **`62ad3cbf1a37edb68985dab74800e7ce48e15264e8dce1e8cfd31812055a8f08`**
+- The earlier `647338e` build of the same code is the same size
   with a different hash
-  (`495c06d6cd2da34ef8a81207a50afb05313bd25a324f280efdf73ae602640bf7`)
+  (`7792313ea44308acd0492c8c3c6910d01ca2b5d0a1646d2b00572c4d412b1c0a`)
   — expected for two builds of the same source (embedded
-  timestamps differ); both verified as the same commit's output.
+  timestamps differ). The emulator-QA run's copy is likewise the
+  same size with a different hash
+  (`495c06d6cd2da34ef8a81207a50afb05313bd25a324f280efdf73ae602640bf7`);
+  all three verified as the same app code. Do not install the
+  superseded `647338e` build — install the final build above.
 - The wave-3b APK (151,917,296 bytes, SHA-256 `3897858a…c457a`,
   commit `53648ec`, run 48393801928) was published by the parent as
   GitHub pre-release `phase-1.8-wave3b`; **this wave-4 build
   replaces it when wave 4 lands. No duplicate release was created
   by this agent** — publication is the parent's decision.
 
-**Final push CI:** the final docs-only push triggers a fresh
-debug-APK run (that workflow has no path filter) — see §11. The
-emulator-QA workflow is path-filtered (lib/test/integration_test/
-android/pubspec/scripts/workflow) and does **not** trigger on a
+**Final push CI:** the final docs-only push triggered a fresh
+debug-APK run (that workflow has no path filter) — run `48410340363`
+above, success on HEAD `4e5b2eb`. The emulator-QA workflow is
+path-filtered (lib/test/integration_test/
+android/pubspec/scripts/workflow) and did **not** trigger on a
 docs-only push; runs 48403544829/48403544702 on `647338e` stand as
 the code evidence, since no `lib/` file changed after them.
 
@@ -522,7 +539,7 @@ rather than claiming 23/23 on an unseen list.
 | Accessibility results | Yes | §7 (incl. honest TalkBack / real-device NOT TESTED) |
 | Before/after inventory | Yes | §8 + `docs/phases/phase-1.8/before-after.md` + `docs/design/phase-1.8-before-after-review.md` |
 | Exact test counts | Yes | §9 (302 passed, 0 skipped, 0 failed; per-file counts; integration 28 + 12-stop walk) |
-| CI runs | Yes | §10 (runs 48403544829 + 48403544702, URLs, durations, conclusions) |
+| CI runs | Yes | §10 (final run 48410340363 on HEAD + runs 48403544829 + 48403544702, URLs, durations, conclusions) |
 | APK filename / package / version / size / SHA-256 / artifact expiry | Yes | §10 (filename, package, versionCode 1, versionName 0.1.0, 151,917,652 bytes, SHA-256, artifact names + expiries) |
 | Known limitations | Yes | §12 (extended in wave 4 — see below) |
 | §16 acceptance table | Yes | §14 |

@@ -72,20 +72,21 @@ for the **owner to run on a physical Android phone** with the CI-built APK.
   its `*-glassmorphic-*` APK name is retired). Install the APK fresh; do
   not sideload over an older install for checks 1–4.
   - **Exact build to install (final, verified 2026-12-09):** CI run
-    [#48403544829](https://github.com/roventis/student-os/actions/runs/48403544829),
-    commit `647338e`, artifact `StudentOS-0.1.0-debug` (expires
-    2027-01-08T21:03:34Z). File inside the artifact ZIP is
+    [#48410340363](https://github.com/roventis/student-os/actions/runs/48410340363),
+    commit `4e5b2eb`, artifact `StudentOS-0.1.0-debug` (expires
+    2027-01-08T21:45:48Z). File inside the artifact ZIP is
     `app-debug.apk` — **151,917,652 bytes**, SHA-256
-    `7792313ea44308acd0492c8c3c6910d01ca2b5d0a1646d2b00572c4d412b1c0a`
+    `62ad3cbf1a37edb68985dab74800e7ce48e15264e8dce1e8cfd31812055a8f08`
     (verified with aapt2: package `com.roventis.student_os`,
     versionCode 1, versionName `0.1.0`, MainActivity
     `com.roventis.student_os.MainActivity`). A local copy is saved
-    as `dist/android/StudentOS-0.1.0-surface-debug.apk` (same file,
+    as `dist/android/StudentOS-0.1.0-phase18-final-debug.apk` (same file,
     same hash). Verify the SHA-256 after downloading; if it does
     not match, stop and report it. (The emulator-QA run
-    #48403544702 on the same commit installs and launches the same
-    build from its own artifact,
-    `StudentOS-0.1.0-surface-debug`.)
+    #48403544702, on commit `647338e` — same app code, only
+    docs/screenshots changed after it — installs and launches this
+    build cleanly. The earlier `647338e` build, hash
+    `7792313e…`, is superseded; do not install it.)
 - **Phone needed:** any Android phone. If you can, repeat the core checks on
   a second phone with a different screen width (see "Screen-width matrix").
 - **No performance numbers exist yet.** No frame times, FPS, or blur timings
@@ -95,7 +96,7 @@ for the **owner to run on a physical Android phone** with the CI-built APK.
 
 ## Getting the APK onto your phone
 
-1. On your computer, open the run: https://github.com/roventis/student-os/actions/runs/48403544829 (sign in to GitHub if asked — the repo is public, no special access needed).
+1. On your computer, open the run: https://github.com/roventis/student-os/actions/runs/48410340363 (sign in to GitHub if asked — the repo is public, no special access needed).
 2. Scroll to **Artifacts** and download `StudentOS-0.1.0-debug` (ZIP).
 3. Extract the ZIP — it contains one file, `app-debug.apk`.
 4. Verify it before installing: the file's size and SHA-256 must match the values in the "Exact build to install" block above. (On Windows: `certutil -hashfile app-debug.apk SHA256`. On Mac: `shasum -a 256 app-debug.apk`.) If they do not match, do not install it — report it.
@@ -493,6 +494,6 @@ List of devices attached
 ```
 
 Repo state at last update (2026-12-09): `~/workspace/student-os`, branch
-`master`, HEAD `647338e` (Phase 1.8 wave 4; checklist rewritten for the
+`master`, HEAD `4e5b2eb` (Phase 1.8 complete; checklist rewritten for the
 surface redesign — glass checks replaced, Phase 1.7 device-acceptance
 FAILURE noted). Phase 2 not started.
