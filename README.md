@@ -38,6 +38,12 @@ Parent).
 > surface system; Settings "Glass effect" removed; 209 tests: 208
 > passed, 1 skipped, 0 failed; `flutter analyze` clean. Visual redesign
 > of dashboards/screens follows in the next wave.)
+> **Phase 1.8 wave 3a (app shell + all seven role dashboards) — complete**
+> (shell system-area handling rebuilt, shared dashboard header, all
+> seven dashboards redesigned with distinct per-role IA; 246 tests:
+> 246 passed, 0 skipped, 0 failed; `flutter analyze` clean; 22
+> dashboard goldens regenerated and inspected. Non-dashboard screens
+> follow in the next wave.)
 
 ## 📥 Download
 

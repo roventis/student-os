@@ -311,7 +311,7 @@ title is left-aligned (`centerTitle: false`); the strip never
 overlaps content (no translucency, so no scrolled-under legibility
 problem).
 
-### D.2 Page header (`SurfaceDashboardHeader`)
+### D.2 Page header (`SurfaceDashboardHeader` / `DashboardHeader`)
 
 Visual: eyebrow (caption, uppercased, +1.2 tracking,
 `onSurfaceVariant`) + title (`pageTitle`, semantics header) +
@@ -319,6 +319,21 @@ subtitle (`bodySmall`, `onSurfaceVariant`), optional trailing
 widget. Sits directly on the theme background — no card behind it.
 Behaviour: the title is the screen's heading for screen readers;
 the trailing action (if any) is a 48dp target.
+
+Wave 3a: every role dashboard now uses `DashboardHeader`
+(`lib/features/dashboards/dashboard_widgets.dart`), which wraps
+`SurfaceDashboardHeader` with the one shared header structure:
+greeting title, subtitle "date · context" (the date from
+`scheduleNowProvider` — the device clock in production, the fixed
+Wednesday 2026-12-09 08:33 in tests, so goldens stay
+deterministic), and the same trailing actions on every dashboard —
+a notifications button (tooltip "Notifications") and an avatar
+button (tooltip "Open profile"; initials where the role has a
+person, a person icon otherwise). The student hero card (the one
+oversized banner, radius 32) was removed with this change; no
+dashboard has a hero surface any more. The greeting itself stays
+static ("Good morning, …") — a time-of-day greeting would make the
+goldens depend on the wall clock.
 
 ### D.3 Section header (`SurfaceSectionHeader` / `SectionHeader`)
 
@@ -339,6 +354,19 @@ each branch's scroll/state; system gesture navigation is not
 blocked. The shell keeps `extendBody: false` so the bar never
 covers a nested screen's FAB or input row. The `.floating` named
 constructor renders a centred pill with 16dp screen margins.
+
+Wave 3a — system areas (the shell had two real defects on device):
+the shell body is wrapped in a top-only `SafeArea` (the shell has
+no AppBar, so nothing else insets the body for the status bar;
+without it the dashboard header renders underneath it), and every
+surface screen applies `surfaceSystemUiStyle` (transparent status
+bar, icons contrasting the theme background, navigation bar
+painted the theme surface colour — dark themes otherwise show
+dark status-bar icons on a dark background, invisible). The
+bottom needs no shell padding: the framework `NavigationBar`
+applies its own bottom `SafeArea`, so the bar clears the gesture
+navigation area by itself. Keyboard insets stay on the Scaffold
+default (`resizeToAvoidBottomInset: true`).
 
 ### D.5 Buttons
 
@@ -633,10 +661,15 @@ notification tile implementation.
 
 ## H. Deferred to the redesign wave (explicit)
 
-- Visual redesign of the shell, all 7 role dashboards and every
+- ~~Visual redesign of the shell, all 7 role dashboards and every
   screen (layout, hierarchy, spacing audit 320–430dp + text
   scaling) — Wave 2 was a platform swap only; sections, order,
-  demo data and navigation are unchanged.
+  demo data and navigation are unchanged.~~ **Done for the shell
+  and all 7 role dashboards in wave 3a** (see
+  `docs/phases/phase-1.8/wave-3a-report.md`). Remaining: every
+  non-dashboard screen (schedule, tasks, AI assistant, profile,
+  settings, notifications, attendance, onboarding, role picker) —
+  next wave.
 - Settings rebuild (including any density preference the removal
   of "Glass effect" leaves open).
 - Migrating `ConfirmDialog` / `FilterBottomSheet` call sites to

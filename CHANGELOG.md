@@ -15,6 +15,32 @@ Versions are `0.1.0+1` (Phase 1) until the first backend-backed release.
 
 ## [Unreleased]
 
+### Changed — Phase 1.8 wave 3a: app shell + all seven role dashboards redesigned (2026-12-09, version unchanged)
+
+Visual redesign of the shell and dashboards on the wave-2 surface
+system (brief §5/§6). Full report: `docs/phases/phase-1.8/wave-3a-report.md`.
+
+- Shell: transparent status bar with theme-contrasting icons
+  (`surfaceSystemUiStyle`, applied in `SurfaceScaffold`), top-only
+  SafeArea so content never sits under the status bar, bottom nav
+  keeps the framework's own gesture clearance. Fixes two real
+  defects: headers under the status bar, invisible dark-theme
+  status-bar icons.
+- One shared `DashboardHeader` for all seven roles: role eyebrow,
+  greeting, "date · context" line, notifications + avatar actions.
+  Student hero card removed; student up-next card is now time-aware.
+- Per-role IA (not one template): student up-next → academic summary
+  → classes → assignments → attendance → assessments → productivity →
+  AI → announcements → quick actions; faculty attendance-first;
+  HOD department-scoped; principal decision-first; institution admin
+  management actions; parent identity → attendance → fees; super
+  admin platform-level only.
+- Tests: 246 total (246 passed, 0 skipped, 0 failed; was 209/208/1).
+  +37 new shell/dashboard tests; the pre-existing faculty 320×568
+  skip is removed — fixed for real (flexible button labels +
+  scale-down metric values, verified in Roboto). 22 dashboard goldens
+  regenerated and visually inspected; all other goldens byte-identical.
+
 ### Changed — Phase 1.8 wave 2: surface design system, glass removed (2026-12-09, version unchanged)
 
 Mechanical migration only — same screens, sections, order, demo data
