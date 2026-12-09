@@ -11,22 +11,26 @@ import 'package:student_os/core/providers/role_provider.dart';
 import 'package:student_os/core/providers/tasks_provider.dart';
 import 'package:student_os/core/providers/theme_provider.dart';
 import 'package:student_os/core/theme/app_theme.dart';
-import 'package:student_os/shared/widgets/glass/glass.dart';
+import 'package:student_os/shared/widgets/surface/surface.dart';
 
 import 'test_helpers.dart';
 
-/// Phase 1.6 widget tests: the glassmorphic redesign — all three glass
-/// variants in both modes, the BackdropFilter performance contract at app
-/// level, every role dashboard in dark + reduced mode, the full onboarding
-/// flow, schedule switching, the tasks All-done regression, attendance,
-/// settings (theme + glass + offline), text scaling, small screens,
+/// Phase 1.8 widget tests: the surface-based redesign — the zero-blur
+/// contract at app level, every role dashboard in dark theme, the full
+/// onboarding flow, schedule switching, the tasks All-done regression,
+/// attendance, settings (theme + offline), text scaling, small screens,
 /// dialogs/sheets, semantics and loading/empty/error states.
 ///
 /// Phase 1.5's tests still cover their own ground (themes, nav, tasks
 /// add/toggle/delete, filter sheet, attendance mark-all, settings
-/// persistence, responsive sizes); this file adds the glass-specific
+/// persistence, responsive sizes); this file adds the surface-specific
 /// regression coverage and does not re-assert what 1.5 already proves,
-/// except where the glass shell changes the behaviour under test.
+/// except where the surface shell changes the behaviour under test.
+///
+/// The Phase 1.6 glass-mode tests (full vs reduced, BackdropFilter
+/// counts, the Settings glass switch) were deleted with the glass
+/// system: there is no mode any more, and the zero-blur assertions
+/// below replace the per-mode blur assertions.
 ///
 /// Overflow is asserted implicitly: the framework fails a test on any
 /// RenderFlex overflow, so a test that renders without exception proves
@@ -72,18 +76,6 @@ class _OfflineOff extends OfflineNotifier {
   bool build() => false;
 }
 
-class _FixedGlassMode extends GlassNotifier {
-  _FixedGlassMode(this.mode);
-  final GlassMode mode;
-  @override
-  GlassMode build() => mode;
-}
-
-class _LiveGlassMode extends GlassNotifier {
-  // No build() override: reads the stored mode from PrefsService, like the
-  // real provider.
-}
-
 bool _deviceFontLoaded = false;
 
 /// Loads the Roboto fixtures (Regular/Medium/Bold) once per test process.
@@ -106,17 +98,15 @@ Future<void> _loadDeviceFont() async {
 void main() {
   // -- pump helpers -------------------------------------------------------
 
-  /// Phase 1.6 variant of pumpApp15: same onboarding/role/theme/offline
-  /// overrides, plus a glass-mode override. [glassMode] forces the glass
-  /// mode; pass null to use the real [glassModeProvider] (reads
-  /// SharedPreferences via PrefsService).
+  /// Phase 1.8 variant of pumpApp15: same onboarding/role/theme/offline
+  /// overrides. (Phase 1.6 also carried a glass-mode override; the glass
+  /// system — and its provider — were deleted in Phase 1.8.)
   Future<void> pumpApp16(
     WidgetTester tester, {
     bool onboardingSeen = true,
     UserRole? role = UserRole.student,
     bool offline = false,
     AppThemeMode? themeMode = AppThemeMode.system,
-    GlassMode? glassMode = GlassMode.full,
     Size? logicalSize,
     double devicePixelRatio = 1.0,
     double? textScaleFactor,
@@ -132,7 +122,7 @@ void main() {
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
     }
-    // All five overrides are always present (even when a value is the
+    // All four overrides are always present (even when a value is the
     // default): Riverpod forbids changing the override count when the
     // same ProviderScope element is updated by a second pumpWidget in
     // one test.
@@ -147,10 +137,6 @@ void main() {
         ),
         offlineProvider.overrideWith(
           () => offline ? _OfflineOn() : _OfflineOff(),
-        ),
-        glassModeProvider.overrideWith(
-          () =>
-              glassMode == null ? _LiveGlassMode() : _FixedGlassMode(glassMode),
         ),
       ],
       child: const StudentOsApp(),
@@ -177,188 +163,109 @@ void main() {
     }
   }
 
-  Future<void> pumpGlass(
+  Future<void> pumpSurface(
     WidgetTester tester,
     Widget child, {
     ThemeData? theme,
-    GlassMode? mode,
   }) async {
-    Widget app = MaterialApp(
-      theme: theme ?? AppTheme.light,
-      home: Scaffold(body: child),
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme ?? AppTheme.light,
+        home: Scaffold(body: child),
+      ),
     );
-    if (mode != null) {
-      app = GlassModeScope(mode: mode, child: app);
-    }
-    await tester.pumpWidget(app);
     await tester.pumpAndSettle();
   }
 
-  group('phase 1.6 glass variants', () {
-    for (final variant in GlassVariant.values) {
+  group('phase 1.8 surface variants', () {
+    for (final variant in SurfaceVariant.values) {
       testWidgets(
-        '${variant.name} renders exactly one BackdropFilter in full mode',
+        '${variant.name} renders an opaque fill, zero BackdropFilter',
         (tester) async {
-          await pumpGlass(
+          await pumpSurface(
             tester,
-            GlassSurface(variant: variant, child: const Text('surface')),
-            mode: GlassMode.full,
-          );
-          expect(find.text('surface'), findsOneWidget);
-          expect(find.byType(BackdropFilter), findsOneWidget);
-          // The blur is clipped to the surface and isolated from repaints.
-          expect(find.byType(ClipRRect), findsWidgets);
-          expect(find.byType(RepaintBoundary), findsWidgets);
-        },
-      );
-
-      testWidgets(
-        '${variant.name} renders zero BackdropFilter in reduced mode',
-        (tester) async {
-          await pumpGlass(
-            tester,
-            GlassSurface(variant: variant, child: const Text('surface')),
-            mode: GlassMode.reduced,
+            SurfaceSurface(variant: variant, child: const Text('surface')),
           );
           expect(find.text('surface'), findsOneWidget);
           expect(find.byType(BackdropFilter), findsNothing);
+          final fill = SurfaceTokens.fill(variant, Brightness.light);
+          expect(fill.a, 1.0); // opaque by design
         },
       );
 
-      testWidgets('GlassCard honours the ${variant.name} variant', (
+      testWidgets('SurfaceCard honours the ${variant.name} variant', (
         tester,
       ) async {
-        await pumpGlass(
+        await pumpSurface(
           tester,
-          GlassCard(variant: variant, child: const Text('card content')),
-          mode: GlassMode.full,
+          SurfaceCard(variant: variant, child: const Text('card content')),
         );
         expect(find.text('card content'), findsOneWidget);
-        expect(find.byType(BackdropFilter), findsOneWidget);
+        expect(find.byType(BackdropFilter), findsNothing);
       });
     }
 
-    testWidgets('GlassMaterial resolves full vs reduced recipes', (
+    testWidgets('SurfaceMaterial fills are opaque and theme-aware', (
       tester,
     ) async {
-      GlassMaterial? full;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          home: GlassModeScope(
-            mode: GlassMode.full,
-            child: Builder(
-              builder: (context) {
-                full = GlassMaterial.of(context, GlassVariant.primary);
-                return const SizedBox();
-              },
-            ),
-          ),
-        ),
-      );
-      expect(full, isNotNull);
-      expect(full!.isReduced, isFalse);
-      expect(full!.blurSigma, greaterThan(0));
-      expect(full!.fill.a, lessThan(1.0)); // translucent by design
-
-      GlassMaterial? reduced;
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          home: GlassModeScope(
-            mode: GlassMode.reduced,
-            child: Builder(
-              builder: (context) {
-                reduced = GlassMaterial.of(context, GlassVariant.primary);
-                return const SizedBox();
-              },
-            ),
-          ),
-        ),
-      );
-      expect(reduced, isNotNull);
-      expect(reduced!.isReduced, isTrue);
-      expect(reduced!.blurSigma, 0);
-      expect(reduced!.fill.a, 1.0); // opaque fallback
-      expect(
-        reduced!.fill,
-        GlassTokens.fallbackFill(GlassVariant.primary, Brightness.light),
-      );
-    });
-
-    testWidgets('GlassMaterial fills differ between light and dark', (
-      tester,
-    ) async {
-      Color? lightFill;
+      SurfaceMaterial? light;
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light,
           home: Builder(
             builder: (context) {
-              lightFill = GlassMaterial.of(context, GlassVariant.primary).fill;
+              light = SurfaceMaterial.of(context, SurfaceVariant.primary);
               return const SizedBox();
             },
           ),
         ),
       );
-      // AnimatedTheme lerps the theme change: settle so the resolved fill
-      // is the final one, not the t=0 side of the animation.
-      await tester.pumpAndSettle();
-      Color? darkFill;
+      expect(light, isNotNull);
+      expect(light!.fill.a, 1.0); // opaque, not translucent
+
+      SurfaceMaterial? dark;
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.dark,
           home: Builder(
             builder: (context) {
-              darkFill = GlassMaterial.of(context, GlassVariant.primary).fill;
+              dark = SurfaceMaterial.of(context, SurfaceVariant.primary);
               return const SizedBox();
             },
           ),
         ),
       );
       await tester.pumpAndSettle();
-      expect(lightFill, isNotNull);
-      expect(darkFill, isNotNull);
-      expect(lightFill, isNot(darkFill));
+      expect(dark, isNotNull);
+      expect(dark!.fill.a, 1.0);
+      expect(dark!.fill, isNot(light!.fill));
     });
 
-    testWidgets('GlassScaffold alone paints no blur', (tester) async {
-      await pumpGlass(
+    testWidgets('SurfaceScaffold alone paints no blur', (tester) async {
+      await pumpSurface(
         tester,
-        const GlassScaffold(body: Text('plain body')),
-        mode: GlassMode.full,
+        const SurfaceScaffold(body: Text('plain body')),
       );
       expect(find.text('plain body'), findsOneWidget);
       expect(find.byType(BackdropFilter), findsNothing);
     });
   });
 
-  group('phase 1.6 glass in the app', () {
-    testWidgets('student dashboard renders frosted surfaces in full mode', (
+  group('phase 1.8 surface in the app', () {
+    testWidgets('student dashboard renders with zero blur anywhere', (
       tester,
     ) async {
       await pumpApp16(tester);
       expect(find.text("Today's classes"), findsOneWidget);
-      // The glass shell + dashboard cards each contribute one scoped blur.
-      expect(find.byType(BackdropFilter), findsWidgets);
+      // The surface system has no BackdropFilter at all — the shell,
+      // the navigation bar and every dashboard card are opaque.
+      expect(find.byType(BackdropFilter), findsNothing);
     });
-
-    testWidgets(
-      'reduced mode renders zero blur but keeps every dashboard section',
-      (tester) async {
-        await pumpApp16(tester, glassMode: GlassMode.reduced);
-        expect(find.byType(BackdropFilter), findsNothing);
-        expect(find.text("Today's classes"), findsOneWidget);
-        expect(find.text('AI Study Assistant'), findsOneWidget);
-        expect(find.text('Announcements'), findsOneWidget);
-        expect(find.text('Upcoming assignments'), findsOneWidget);
-      },
-    );
 
     // One testWidgets per role: a second pumpWidget in the same test does
     // NOT swap a ProviderScope override (the first override instance
     // persists), so each role needs its own pump.
-    const reducedSections = <UserRole, String>{
+    const roleSections = <UserRole, String>{
       UserRole.student: "Today's classes",
       UserRole.faculty: "Today's teaching schedule",
       UserRole.institutionAdmin: 'Institution overview',
@@ -367,19 +274,14 @@ void main() {
       UserRole.superAdmin: 'Platform health',
       UserRole.parent: 'Recent marks',
     };
-    for (final entry in reducedSections.entries) {
-      testWidgets(
-        '${entry.key.displayName} dashboard renders in reduced mode',
-        (tester) async {
-          await pumpApp16(
-            tester,
-            role: entry.key,
-            glassMode: GlassMode.reduced,
-          );
-          expect(find.text(entry.value), findsOneWidget);
-          expect(find.byType(BackdropFilter), findsNothing);
-        },
-      );
+    for (final entry in roleSections.entries) {
+      testWidgets('${entry.key.displayName} dashboard renders with zero blur', (
+        tester,
+      ) async {
+        await pumpApp16(tester, role: entry.key);
+        expect(find.text(entry.value), findsOneWidget);
+        expect(find.byType(BackdropFilter), findsNothing);
+      });
     }
 
     // One testWidgets per role (same re-pump rule as above).
@@ -409,33 +311,12 @@ void main() {
       expect(Theme.of(context).brightness, Brightness.light);
     });
 
-    testWidgets('switching glass mode in Settings changes the render', (
-      tester,
-    ) async {
-      await pumpApp16(tester, glassMode: GlassMode.full);
-      await tapNav(tester, 4);
-      await tester.tap(find.text('Settings'));
-      await tester.pumpAndSettle();
-      expect(find.byType(BackdropFilter), findsWidgets);
-
-      await tester.tap(find.text('Reduced blur'));
-      await tester.pumpAndSettle();
-      expect(find.text('Glass set to Reduced blur'), findsOneWidget);
-      // The settings screen itself is glass: no blur anywhere now.
-      expect(find.byType(BackdropFilter), findsNothing);
-
-      await tester.tap(find.text('Full glass'));
-      await tester.pumpAndSettle();
-      expect(find.text('Glass set to Full glass'), findsOneWidget);
-      expect(find.byType(BackdropFilter), findsWidgets);
-    });
-
     testWidgets(
       'institution admin dashboard renders at 360x800 without overflow',
       (tester) async {
         // Regression: in Phase 1.5 this screen was skipped — its two
         // quick-action buttons overflowed by 85px/20px in the engine test
-        // font. The 1.6 redesign rebuilt the dashboard on glass panels
+        // font. The 1.6 redesign rebuilt the dashboard on surface panels
         // and the overflow is gone; this test pins the fix.
         await pumpApp16(
           tester,
@@ -449,12 +330,12 @@ void main() {
     );
   });
 
-  group('phase 1.6 navigation', () {
-    testWidgets('bottom nav reaches all five tabs through the glass shell', (
+  group('phase 1.8 navigation', () {
+    testWidgets('bottom nav reaches all five tabs through the surface shell', (
       tester,
     ) async {
       await pumpApp16(tester);
-      expect(find.byType(GlassNavigationBar), findsOneWidget);
+      expect(find.byType(SurfaceNavigationBar), findsOneWidget);
       expect(find.text("Today's classes"), findsOneWidget);
 
       await tapNav(tester, 1);
@@ -476,7 +357,7 @@ void main() {
     });
   });
 
-  group('phase 1.6 onboarding', () {
+  group('phase 1.8 onboarding', () {
     testWidgets('full flow: pages, Get started, role pick, dashboard', (
       tester,
     ) async {
@@ -526,7 +407,7 @@ void main() {
     });
   });
 
-  group('phase 1.6 schedule', () {
+  group('phase 1.8 schedule', () {
     testWidgets('daily is the default; weekly switch works both ways', (
       tester,
     ) async {
@@ -549,11 +430,11 @@ void main() {
     });
   });
 
-  group('phase 1.6 tasks', () {
+  group('phase 1.8 tasks', () {
     Future<void> tapTaskCheckbox(WidgetTester tester, String title) async {
       final cardFinder = find.ancestor(
         of: find.text(title),
-        matching: find.byType(GlassPanel),
+        matching: find.byType(SurfacePanel),
       );
       await tester.tap(
         find.descendant(of: cardFinder, matching: find.byType(Checkbox)),
@@ -564,7 +445,7 @@ void main() {
     Future<void> tapTaskDelete(WidgetTester tester, String title) async {
       final cardFinder = find.ancestor(
         of: find.text(title),
-        matching: find.byType(GlassPanel),
+        matching: find.byType(SurfacePanel),
       );
       await tester.tap(
         find.descendant(
@@ -686,7 +567,7 @@ void main() {
     });
   });
 
-  group('phase 1.6 attendance', () {
+  group('phase 1.8 attendance', () {
     Future<void> openFirstClass(WidgetTester tester) async {
       await pumpApp16(tester, role: UserRole.faculty);
       await tester.ensureVisible(find.text('Mark').first);
@@ -728,7 +609,7 @@ void main() {
     });
   });
 
-  group('phase 1.6 settings', () {
+  group('phase 1.8 settings', () {
     Future<void> openSettings(WidgetTester tester) async {
       await tapNav(tester, 4);
       await tester.tap(find.text('Settings'));
@@ -736,18 +617,20 @@ void main() {
       expect(find.text('Settings'), findsOneWidget);
     }
 
-    testWidgets('theme, glass and offline controls all render', (tester) async {
+    testWidgets('theme and offline controls all render (no glass section)', (
+      tester,
+    ) async {
       await pumpApp16(tester);
       await openSettings(tester);
       expect(find.text('Appearance'), findsOneWidget);
       expect(find.text('System'), findsOneWidget);
       expect(find.text('Light'), findsOneWidget);
       expect(find.text('Dark'), findsOneWidget);
-      expect(find.text('Glass effect'), findsOneWidget);
-      expect(find.text('Full glass'), findsOneWidget);
-      expect(find.text('Reduced blur'), findsOneWidget);
-      expect(find.text('Frosted panels with blur'), findsOneWidget);
-      expect(find.text('Same layout, flat panels, no blur'), findsOneWidget);
+      // Phase 1.8 removed the 'Glass effect' section entirely: the
+      // surface system has no glass mode to choose.
+      expect(find.text('Glass effect'), findsNothing);
+      expect(find.text('Full glass'), findsNothing);
+      expect(find.text('Reduced blur'), findsNothing);
       expect(find.text('Connectivity'), findsOneWidget);
       expect(find.text('Simulate offline (demo)'), findsOneWidget);
       expect(find.text('About'), findsOneWidget);
@@ -803,7 +686,7 @@ void main() {
     });
   });
 
-  group('phase 1.6 text scaling', () {
+  group('phase 1.8 text scaling', () {
     testWidgets('faculty dashboard renders at 1.3x text scale', (tester) async {
       await pumpApp16(
         tester,
@@ -827,12 +710,12 @@ void main() {
       await tapNav(tester, 4);
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
-      expect(find.text('Glass effect'), findsOneWidget);
-      expect(find.text('Full glass'), findsOneWidget);
+      expect(find.text('Appearance'), findsOneWidget);
+      expect(find.text('Glass effect'), findsNothing);
     });
   });
 
-  group('phase 1.6 responsive layouts', () {
+  group('phase 1.8 responsive layouts', () {
     testWidgets('tasks screen renders at 320x568', (tester) async {
       await pumpApp16(
         tester,
@@ -863,7 +746,8 @@ void main() {
       await tapNav(tester, 4);
       await tester.tap(find.text('Settings'));
       await tester.pumpAndSettle();
-      expect(find.text('Glass effect'), findsOneWidget);
+      expect(find.text('Appearance'), findsOneWidget);
+      expect(find.text('Glass effect'), findsNothing);
     });
 
     testWidgets('parent dashboard renders at 480x800', (tester) async {
@@ -877,7 +761,7 @@ void main() {
     });
   });
 
-  group('phase 1.6 dialogs and sheets', () {
+  group('phase 1.8 dialogs and sheets', () {
     testWidgets('add-task dialog Cancel closes without adding', (tester) async {
       await pumpApp16(tester);
       await tapNav(tester, 2);
@@ -906,14 +790,14 @@ void main() {
     });
   });
 
-  group('phase 1.6 accessibility semantics', () {
+  group('phase 1.8 accessibility semantics', () {
     testWidgets('tasks FAB and delete buttons expose tooltips', (tester) async {
       await pumpApp16(tester);
       await tapNav(tester, 2);
       expect(find.byTooltip('Add task'), findsOneWidget);
       expect(find.byTooltip('Delete task'), findsWidgets);
-      // GlassFloatingActionButton exposes its tooltip as the Semantics
-      // *label* on the inner GlassSurface node (via semanticLabel), not
+      // SurfaceFloatingActionButton exposes its tooltip as the Semantics
+      // *label* on the inner SurfaceSurface node (via semanticLabel), not
       // on the Tooltip element's node — assert the label exists, which
       // is what a screen reader announces.
       expect(find.bySemanticsLabel('Add task'), findsOneWidget);
@@ -941,7 +825,7 @@ void main() {
     });
   });
 
-  group('phase 1.6 loading, empty and error states', () {
+  group('phase 1.8 loading, empty and error states', () {
     testWidgets('AI assistant shows its demo greeting and input', (
       tester,
     ) async {

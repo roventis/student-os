@@ -17,7 +17,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:student_os/app/app.dart';
 import 'package:student_os/core/models/user_role.dart';
-import 'package:student_os/core/providers/glass_provider.dart';
 import 'package:student_os/core/providers/onboarding_provider.dart';
 import 'package:student_os/core/providers/role_provider.dart';
 import 'package:student_os/core/providers/schedule_provider.dart';
@@ -54,18 +53,6 @@ class _LiveTheme extends ThemeNotifier {
   // the real provider. Used by the persistence tests.
 }
 
-class _FixedGlassMode extends GlassNotifier {
-  _FixedGlassMode(this.mode);
-  final GlassMode mode;
-  @override
-  GlassMode build() => mode;
-}
-
-class _LiveGlassMode extends GlassNotifier {
-  // No build() override: reads the stored mode from PrefsService, like
-  // the real provider. Used by the persistence tests.
-}
-
 class _OfflineOn extends OfflineNotifier {
   @override
   bool build() => true;
@@ -77,7 +64,7 @@ class _OfflineOff extends OfflineNotifier {
 }
 
 /// Clears the real on-device SharedPreferences store so each test starts
-/// from a blank slate (no stored role, onboarding flag, theme or glass
+/// from a blank slate (no stored role, onboarding flag or theme
 /// mode). Call at the start of every test.
 Future<void> resetState() async {
   await PrefsService.init();
@@ -85,11 +72,11 @@ Future<void> resetState() async {
   await prefs.clear();
 }
 
-/// Pumps the real [StudentOsApp] with onboarding/role/theme/glass/offline
+/// Pumps the real [StudentOsApp] with onboarding/role/theme/offline
 /// state forced via Riverpod overrides.
 ///
-/// Defaults: onboarding seen, role = student, system theme, full glass.
-/// Pass `themeMode: null` / `glassMode: null` to use the LIVE providers
+/// Defaults: onboarding seen, role = student, system theme.
+/// Pass `themeMode: null` to use the LIVE provider
 /// (which read the persisted choice from SharedPreferences) — that is
 /// how the persistence tests verify a stored choice survives a fresh pump.
 ///
@@ -101,7 +88,6 @@ Future<void> pumpApp(
   UserRole? role = UserRole.student,
   bool offline = false,
   AppThemeMode? themeMode = AppThemeMode.system,
-  GlassMode? glassMode = GlassMode.full,
   Size? surfaceSize,
 }) async {
   if (surfaceSize != null) {
@@ -125,10 +111,6 @@ Future<void> pumpApp(
         ),
         offlineProvider.overrideWith(
           () => offline ? _OfflineOn() : _OfflineOff(),
-        ),
-        glassModeProvider.overrideWith(
-          () =>
-              glassMode == null ? _LiveGlassMode() : _FixedGlassMode(glassMode),
         ),
         // Fixed Wednesday 08:33, before the first demo class (09:00).
         scheduleNowProvider.overrideWith((ref) => DateTime(2026, 12, 9, 8, 33)),

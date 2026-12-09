@@ -4,15 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:student_os/core/theme/tokens.dart';
 
-/// WCAG 2.2 AA contrast verification for the Phase 1.6 glass tokens.
+/// WCAG 2.2 AA contrast verification for the Phase 1.8 surface tokens.
 ///
 /// This is the numeric gate from the design-token-contrast skill: it
 /// measures the *tokens*, not rendered pixels, so a fix here is fixed
 /// everywhere. Ratios are computed from the real token constants
-/// ([AppTokens]/[GlassTokens]), including alpha compositing — a
-/// translucent glass fill is measured as its *effective* colour (fill
-/// composited over the worst-case background behind it: two decorative
-/// orbs overlapping on the scaffold gradient base).
+/// ([AppTokens]/[SurfaceTokens]) on opaque fills — no alpha compositing
+/// is needed any more, because the surface system has no translucency:
+/// the fill *is* the colour the text sits on.
 ///
 /// Targets: normal text ≥ 4.5:1, large text / non-text (icons, borders,
 /// primary accents) ≥ 3:1. The ratios printed here are the same values
@@ -70,43 +69,27 @@ void main() {
       );
     });
 
-    test('dark theme: text on glass (worst-case orb overlap)', () {
-      for (final variant in GlassVariant.values) {
-        final effective = effectiveGlassFill(variant, Brightness.dark);
+    test('dark theme: text on every surface variant', () {
+      for (final variant in SurfaceVariant.values) {
+        final fill = SurfaceTokens.fill(variant, Brightness.dark);
         expectRatio(
-          'dark ${variant.name} primary text on glass',
+          'dark ${variant.name} primary text on surface',
           AppTokens.textPrimaryDark,
-          effective,
+          fill,
           4.5,
         );
         expectRatio(
-          'dark ${variant.name} secondary text on glass',
+          'dark ${variant.name} secondary text on surface',
           AppTokens.textSecondaryDark,
-          effective,
+          fill,
           4.5,
         );
-        // Primary as an accent on glass: large text / icons only (3:1).
+        // Primary as an accent on the surface: large text / icons only (3:1).
         expectRatio(
-          'dark ${variant.name} primary accent on glass',
+          'dark ${variant.name} primary accent on surface',
           AppTokens.primaryDark,
-          effective,
+          fill,
           3.0,
-        );
-      }
-      // Opaque fallback fills (reduced mode) — no compositing needed.
-      for (final variant in GlassVariant.values) {
-        final fill = GlassTokens.fallbackFill(variant, Brightness.dark);
-        expectRatio(
-          'dark ${variant.name} primary text on fallback',
-          AppTokens.textPrimaryDark,
-          fill,
-          4.5,
-        );
-        expectRatio(
-          'dark ${variant.name} secondary text on fallback',
-          AppTokens.textSecondaryDark,
-          fill,
-          4.5,
         );
       }
     });
@@ -215,41 +198,26 @@ void main() {
       );
     });
 
-    test('light theme: text on glass (worst-case orb overlap)', () {
-      for (final variant in GlassVariant.values) {
-        final effective = effectiveGlassFill(variant, Brightness.light);
+    test('light theme: text on every surface variant', () {
+      for (final variant in SurfaceVariant.values) {
+        final fill = SurfaceTokens.fill(variant, Brightness.light);
         expectRatio(
-          'light ${variant.name} primary text on glass',
+          'light ${variant.name} primary text on surface',
           AppTokens.textPrimaryLight,
-          effective,
+          fill,
           4.5,
         );
         expectRatio(
-          'light ${variant.name} secondary text on glass',
+          'light ${variant.name} secondary text on surface',
           AppTokens.textSecondaryLight,
-          effective,
+          fill,
           4.5,
         );
         expectRatio(
-          'light ${variant.name} primary accent on glass',
+          'light ${variant.name} primary accent on surface',
           AppTokens.primaryLight,
-          effective,
+          fill,
           3.0,
-        );
-      }
-      for (final variant in GlassVariant.values) {
-        final fill = GlassTokens.fallbackFill(variant, Brightness.light);
-        expectRatio(
-          'light ${variant.name} primary text on fallback',
-          AppTokens.textPrimaryLight,
-          fill,
-          4.5,
-        );
-        expectRatio(
-          'light ${variant.name} secondary text on fallback',
-          AppTokens.textSecondaryLight,
-          fill,
-          4.5,
         );
       }
     });
@@ -329,49 +297,6 @@ void expectRatio(String name, Color fg, Color bg, double minimum) {
         '$name: ${fg.toARGB32().toRadixString(16)} on '
         '${bg.toARGB32().toRadixString(16)} is '
         '${ratio.toStringAsFixed(2)}:1 (needs $minimum:1)',
-  );
-}
-
-/// The effective (composited) colour of a glass fill over the worst-case
-/// background behind it: the scaffold gradient base with the two
-/// brightest decorative orbs overlapping on it.
-Color effectiveGlassFill(GlassVariant variant, Brightness brightness) {
-  final base = brightness == Brightness.light
-      ? AppTokens.backgroundLight
-      : AppTokens.backgroundDark;
-  final (orb1, orb1Alpha, orb2, orb2Alpha) = brightness == Brightness.light
-      ? (
-          GlassTokens.orbIndigoLight,
-          GlassTokens.orbIndigoAlphaLight,
-          GlassTokens.orbVioletLight,
-          GlassTokens.orbVioletAlphaLight,
-        )
-      : (
-          GlassTokens.orbIndigoDark,
-          GlassTokens.orbIndigoAlphaDark,
-          GlassTokens.orbVioletDark,
-          GlassTokens.orbVioletAlphaDark,
-        );
-  final worstCase = composite(
-    orb2,
-    orb2Alpha,
-    composite(orb1, orb1Alpha, base),
-  );
-  return composite(
-    GlassTokens.fill(variant, brightness),
-    GlassTokens.fill(variant, brightness).a,
-    worstCase,
-  );
-}
-
-/// Alpha-composites [fg] (with alpha [fgAlpha], 0–1) over opaque [bg].
-Color composite(Color fg, double fgAlpha, Color bg) {
-  int channel(double f, double b) => (fgAlpha * f + (1 - fgAlpha) * b).round();
-  return Color.fromARGB(
-    0xFF,
-    channel(fg.r * 255, bg.r * 255),
-    channel(fg.g * 255, bg.g * 255),
-    channel(fg.b * 255, bg.b * 255),
   );
 }
 

@@ -47,7 +47,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:student_os/core/models/user_role.dart';
-import 'package:student_os/core/providers/glass_provider.dart';
 import 'package:student_os/core/providers/theme_provider.dart';
 
 import 'helpers.dart';
@@ -140,12 +139,6 @@ void main() {
       await pumpApp(tester);
       await openSettings(tester);
       await shoot(tester, 'settings');
-    }, timeout: const Timeout(Duration(minutes: 5)));
-
-    testWidgets('reduced blur mode', (tester) async {
-      await resetState();
-      await pumpApp(tester, glassMode: GlassMode.reduced);
-      await shoot(tester, 'reduced_blur_mode');
     }, timeout: const Timeout(Duration(minutes: 5)));
   });
 }

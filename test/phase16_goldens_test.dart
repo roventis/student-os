@@ -5,10 +5,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:student_os/core/theme/app_theme.dart';
 import 'package:student_os/shared/widgets/cards.dart';
-import 'package:student_os/shared/widgets/glass/glass.dart';
+import 'package:student_os/shared/widgets/surface/surface.dart';
 
-/// Phase 1.6 component goldens: pixel captures of the stable glass
-/// components on the glass background, at phone size (360x800 logical,
+/// Phase 1.8 component goldens: pixel captures of the stable surface
+/// components on the theme background, at phone size (360x800 logical,
 /// DPR 3.0) with the Roboto device font.
 ///
 /// NEVER regenerate these to hide a regression: if a golden fails after
@@ -45,7 +45,7 @@ void main() {
         theme: AppTheme.light,
         home: DefaultTextStyle(
           style: const TextStyle(fontFamily: 'Roboto'),
-          child: GlassScaffold(body: Center(child: child)),
+          child: SurfaceScaffold(body: Center(child: child)),
         ),
       ),
     );
@@ -59,67 +59,67 @@ void main() {
     );
   }
 
-  testWidgets('golden: glass card, primary variant', (tester) async {
+  testWidgets('golden: surface card, primary variant', (tester) async {
     await pumpComponent(
       tester,
-      const GlassCard(
-        variant: GlassVariant.primary,
+      const SurfaceCard(
+        variant: SurfaceVariant.primary,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Primary glass card'),
+            Text('Primary surface card'),
             SizedBox(height: 8),
             Text('The prominent dashboard panel surface.'),
           ],
         ),
       ),
     );
-    await capture(tester, 'phase16_glass_card_primary');
+    await capture(tester, 'phase16_surface_card_primary');
   });
 
-  testWidgets('golden: glass card, secondary variant', (tester) async {
+  testWidgets('golden: surface card, secondary variant', (tester) async {
     await pumpComponent(
       tester,
-      const GlassCard(
-        variant: GlassVariant.secondary,
+      const SurfaceCard(
+        variant: SurfaceVariant.secondary,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Secondary glass card'),
+            Text('Secondary surface card'),
             SizedBox(height: 8),
             Text('The calmer surface for tiles and list rows.'),
           ],
         ),
       ),
     );
-    await capture(tester, 'phase16_glass_card_secondary');
+    await capture(tester, 'phase16_surface_card_secondary');
   });
 
-  testWidgets('golden: glass card, floating variant', (tester) async {
+  testWidgets('golden: surface card, floating variant', (tester) async {
     await pumpComponent(
       tester,
-      const GlassCard(
-        variant: GlassVariant.floating,
+      const SurfaceCard(
+        variant: SurfaceVariant.floating,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Floating glass card'),
+            Text('Floating surface card'),
             SizedBox(height: 8),
             Text('Navigation, dialogs and sheets use this surface.'),
           ],
         ),
       ),
     );
-    await capture(tester, 'phase16_glass_card_floating');
+    await capture(tester, 'phase16_surface_card_floating');
   });
 
-  testWidgets('golden: glass metric card', (tester) async {
+  testWidgets('golden: surface metric card', (tester) async {
     await pumpComponent(
       tester,
-      const GlassMetricCard(
+      const SurfaceMetricCard(
         icon: Icons.school,
         label: 'Attendance',
         value: '92%',
@@ -128,10 +128,10 @@ void main() {
         deltaTone: BadgeTone.success,
       ),
     );
-    await capture(tester, 'phase16_glass_metric_card');
+    await capture(tester, 'phase16_surface_metric_card');
   });
 
-  testWidgets('golden: glass status badges, all tones', (tester) async {
+  testWidgets('golden: surface status badges, all tones', (tester) async {
     await pumpComponent(
       tester,
       Column(
@@ -140,31 +140,31 @@ void main() {
             .map(
               (tone) => Padding(
                 padding: const EdgeInsets.only(bottom: 12),
-                child: GlassStatusBadge(tone: tone, label: tone.name),
+                child: SurfaceStatusBadge(tone: tone, label: tone.name),
               ),
             )
             .toList(),
       ),
     );
-    await capture(tester, 'phase16_glass_status_badges');
+    await capture(tester, 'phase16_surface_status_badges');
   });
 
-  testWidgets('golden: glass circular progress ring', (tester) async {
+  testWidgets('golden: surface circular progress ring', (tester) async {
     await pumpComponent(
       tester,
-      const GlassProgressIndicator.circular(value: 0.75, centerLabel: '75%'),
+      const SurfaceProgressIndicator.circular(value: 0.75, centerLabel: '75%'),
     );
-    await capture(tester, 'phase16_glass_progress_ring');
+    await capture(tester, 'phase16_surface_progress_ring');
   });
 
-  testWidgets('golden: glass dialog', (tester) async {
+  testWidgets('golden: surface dialog', (tester) async {
     await pumpComponent(
       tester,
       Builder(
         builder: (context) {
           return TextButton(
             onPressed: () {
-              GlassDialog.show<void>(
+              SurfaceDialog.show<void>(
                 context,
                 title: const Text('Delete task?'),
                 content: const Text(
@@ -190,6 +190,6 @@ void main() {
     await tester.tap(find.text('Open dialog'));
     await tester.pumpAndSettle();
     expect(find.text('Delete task?'), findsOneWidget);
-    await capture(tester, 'phase16_glass_dialog');
+    await capture(tester, 'phase16_surface_dialog');
   });
 }

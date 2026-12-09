@@ -6,7 +6,7 @@ import 'package:student_os/core/providers/theme_provider.dart';
 import 'phase15_helpers.dart';
 import 'test_helpers.dart';
 
-/// Phase 1.6 screenshot captures: plain golden renders (no assertions
+/// Phase 1.8 screenshot captures: plain golden renders (no assertions
 /// beyond the capture itself) of every screen, at phone size (360x800
 /// logical, DPR 3.0) with the Roboto device font, light theme unless the
 /// name says dark.
@@ -16,7 +16,7 @@ import 'test_helpers.dart';
 /// docs/phases/phase-1.6/screenshots/README.md.
 ///
 /// Institution Admin is NOT skipped here (unlike Phase 1.5): the 1.6
-/// redesign rebuilt the dashboard on glass panels and the test-font
+/// redesign rebuilt the dashboard on surface panels and the test-font
 /// overflow that forced the 1.5 skip is gone — both renders pass cleanly
 /// and are pinned by test/phase16_test.dart.
 void main() {

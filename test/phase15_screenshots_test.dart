@@ -35,7 +35,7 @@ void main() {
 
   // Un-skipped 2026-12-09 (Phase 1.7): Phase 1.6 replaced the overflowing
   // SecondaryButtons ('Notifications', 'Schedule') with
-  // GlassQuickActionTiles (caption label, maxLines 1 + ellipsis).
+  // SurfaceQuickActionTiles (caption label, maxLines 1 + ellipsis).
   // Replicated in Phase 1.7 — pumps with zero exceptions in both the
   // engine test font and the Roboto fixtures — so the old skip (test-font
   // overflow of 85px/20px) is stale. Golden generated fresh here.

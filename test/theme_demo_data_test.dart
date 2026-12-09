@@ -9,7 +9,7 @@ void main() {
   group('design tokens', () {
     test('brand colours match the spec', () {
       expect(AppTokens.midnightNavy, const Color(0xFF0A0F24));
-      // Phase 1.6 glass palette (deliberate spec change from Phase 1.5's
+      // Phase 1.6/1.8 palette (deliberate spec change from Phase 1.5's
       // #5B5BD6 / #7C7CF4): indigo primary, electric-violet dark primary.
       expect(AppTokens.midnightNavyDark, const Color(0xFF080D20));
       expect(AppTokens.ivory, const Color(0xFFF5F3EE));

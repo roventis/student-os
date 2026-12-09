@@ -3,76 +3,65 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:student_os/core/theme/app_theme.dart';
 import 'package:student_os/core/theme/tokens.dart';
 import 'package:student_os/shared/widgets/cards.dart';
-import 'package:student_os/shared/widgets/glass/glass.dart';
+import 'package:student_os/shared/widgets/surface/surface.dart';
 
 void _noop(int _) {}
 
-/// Phase 1.6 glass library tests: variants, the reduced-blur fallback,
-/// the one-blur-per-surface performance contract, and every component's
-/// basic rendering + interaction contract.
+/// Phase 1.8 surface library tests: variants, the zero-blur contract
+/// (no BackdropFilter anywhere — the glass system was removed), and
+/// every component's basic rendering + interaction contract.
 void main() {
-  Future<void> pumpGlass(
+  Future<void> pumpSurface(
     WidgetTester tester,
     Widget child, {
     ThemeData? theme,
-    GlassMode? mode,
   }) async {
-    Widget app = MaterialApp(
-      theme: theme ?? AppTheme.light,
-      home: Scaffold(body: child),
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme ?? AppTheme.light,
+        home: Scaffold(body: child),
+      ),
     );
-    if (mode != null) {
-      app = GlassModeScope(mode: mode, child: app);
-    }
-    await tester.pumpWidget(app);
     await tester.pumpAndSettle();
   }
 
-  group('GlassSurface', () {
-    testWidgets('full mode renders one scoped BackdropFilter', (tester) async {
-      await pumpGlass(
-        tester,
-        const GlassSurface(child: Text('hello')),
-        mode: GlassMode.full,
-      );
-      expect(find.text('hello'), findsOneWidget);
-      expect(find.byType(BackdropFilter), findsOneWidget);
-      expect(find.byType(RepaintBoundary), findsWidgets);
-      // The blur is clipped to the surface, not full-screen.
-      expect(find.byType(ClipRRect), findsWidgets);
-    });
-
-    testWidgets('reduced mode renders no blur filter, opaque fill', (
+  group('SurfaceSurface', () {
+    testWidgets('renders an opaque fill and zero BackdropFilter', (
       tester,
     ) async {
-      await pumpGlass(
-        tester,
-        const GlassSurface(child: Text('hello')),
-        mode: GlassMode.reduced,
-      );
+      await pumpSurface(tester, const SurfaceSurface(child: Text('hello')));
       expect(find.text('hello'), findsOneWidget);
       expect(find.byType(BackdropFilter), findsNothing);
-      // The surface renders the opaque fallback fill, not a blur.
-      final fallback = GlassTokens.fallbackFill(
-        GlassVariant.primary,
-        Brightness.light,
-      );
+      // The surface renders the opaque primary fill.
+      final fill = SurfaceTokens.fill(SurfaceVariant.primary, Brightness.light);
+      expect(fill.a, 1.0); // opaque by design
       expect(
         find.byWidgetPredicate(
           (w) =>
               w is Container &&
               w.decoration is BoxDecoration &&
-              (w.decoration as BoxDecoration).color == fallback,
+              (w.decoration as BoxDecoration).color == fill,
         ),
         findsOneWidget,
       );
     });
 
+    testWidgets('every variant renders zero BackdropFilter', (tester) async {
+      for (final variant in SurfaceVariant.values) {
+        await pumpSurface(
+          tester,
+          SurfaceSurface(variant: variant, child: const Text('hello')),
+        );
+        expect(find.text('hello'), findsOneWidget);
+        expect(find.byType(BackdropFilter), findsNothing);
+      }
+    });
+
     testWidgets('tap + semantic label work', (tester) async {
       var tapped = false;
-      await pumpGlass(
+      await pumpSurface(
         tester,
-        GlassSurface(
+        SurfaceSurface(
           onTap: () => tapped = true,
           semanticLabel: 'Tap me',
           child: const Text('hello'),
@@ -80,77 +69,119 @@ void main() {
       );
       await tester.tap(find.text('hello'));
       expect(tapped, isTrue);
-      expect(tester.getSemantics(find.byType(GlassSurface)), isNotNull);
+      expect(tester.getSemantics(find.byType(SurfaceSurface)), isNotNull);
     });
 
-    testWidgets('scaffold + card composition has exactly one blur', (
-      tester,
-    ) async {
-      // Performance contract: the background paints no blur; each card
-      // contributes exactly one filter. A shell with one card = 1 filter.
-      await pumpGlass(
+    testWidgets('scaffold + card composition has zero blur', (tester) async {
+      // Contract: the background paints no blur and no card contributes
+      // a filter — a shell with one card still has zero BackdropFilter.
+      await pumpSurface(
         tester,
-        const GlassScaffold(body: GlassCard(child: Text('card'))),
-        mode: GlassMode.full,
+        const SurfaceScaffold(body: SurfaceCard(child: Text('card'))),
       );
-      expect(find.byType(BackdropFilter), findsOneWidget);
+      expect(find.text('card'), findsOneWidget);
+      expect(find.byType(BackdropFilter), findsNothing);
     });
   });
 
-  group('GlassModeScope', () {
-    testWidgets('defaults to full when no scope is installed', (tester) async {
-      late GlassMode seen;
+  group('SurfaceMaterial', () {
+    testWidgets('fills are opaque and differ between light and dark', (
+      tester,
+    ) async {
+      SurfaceMaterial? light;
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.light,
           home: Builder(
             builder: (context) {
-              seen = GlassModeScope.of(context);
+              light = SurfaceMaterial.of(context, SurfaceVariant.primary);
               return const SizedBox();
             },
           ),
         ),
       );
-      expect(seen, GlassMode.full);
+      await tester.pumpAndSettle();
+      SurfaceMaterial? dark;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          home: Builder(
+            builder: (context) {
+              dark = SurfaceMaterial.of(context, SurfaceVariant.primary);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(light, isNotNull);
+      expect(dark, isNotNull);
+      expect(light!.fill.a, 1.0);
+      expect(dark!.fill.a, 1.0);
+      expect(light!.fill, isNot(dark!.fill));
     });
 
-    testWidgets('a nested scope overrides the mode locally', (tester) async {
-      await pumpGlass(
-        tester,
-        const GlassModeScope(
-          mode: GlassMode.reduced,
-          child: GlassSurface(child: Text('reduced here')),
+    testWidgets('secondary casts no shadow, floating casts the largest', (
+      tester,
+    ) async {
+      SurfaceMaterial? secondary;
+      SurfaceMaterial? floating;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Builder(
+            builder: (context) {
+              secondary = SurfaceMaterial.of(context, SurfaceVariant.secondary);
+              floating = SurfaceMaterial.of(context, SurfaceVariant.floating);
+              return const SizedBox();
+            },
+          ),
         ),
-        mode: GlassMode.full,
       );
+      expect(secondary, isNotNull);
+      expect(floating, isNotNull);
+      expect(secondary!.shadows, isEmpty);
+      expect(floating!.shadows, isNotEmpty);
+    });
+
+    testWidgets('SurfaceScaffold alone paints no blur', (tester) async {
+      await pumpSurface(
+        tester,
+        const SurfaceScaffold(body: Text('plain body')),
+      );
+      expect(find.text('plain body'), findsOneWidget);
       expect(find.byType(BackdropFilter), findsNothing);
     });
   });
 
   group('cards', () {
-    testWidgets('GlassCard renders child and honours the variant', (
+    testWidgets('SurfaceCard renders child and honours the variant', (
       tester,
     ) async {
-      await pumpGlass(
+      await pumpSurface(
         tester,
-        const GlassCard(
-          variant: GlassVariant.secondary,
+        const SurfaceCard(
+          variant: SurfaceVariant.secondary,
           child: Text('panel content'),
         ),
       );
       expect(find.text('panel content'), findsOneWidget);
-      expect(find.byType(BackdropFilter), findsOneWidget);
+      expect(find.byType(BackdropFilter), findsNothing);
     });
 
-    testWidgets('GlassPanel renders as the secondary surface', (tester) async {
-      await pumpGlass(tester, const GlassPanel(child: Text('info')));
+    testWidgets('SurfacePanel renders as the secondary surface', (
+      tester,
+    ) async {
+      await pumpSurface(tester, const SurfacePanel(child: Text('info')));
       expect(find.text('info'), findsOneWidget);
     });
 
-    testWidgets('GlassMetricCard shows label, value and delta', (tester) async {
-      await pumpGlass(
+    testWidgets('SurfaceMetricCard shows label, value and delta', (
+      tester,
+    ) async {
+      await pumpSurface(
         tester,
-        const GlassMetricCard(
+        const SurfaceMetricCard(
           icon: Icons.school,
           label: 'Attendance',
           value: '92%',
@@ -164,10 +195,10 @@ void main() {
       expect(find.text('+4%'), findsOneWidget);
     });
 
-    testWidgets('GlassChartContainer shows title and child', (tester) async {
-      await pumpGlass(
+    testWidgets('SurfaceChartContainer shows title and child', (tester) async {
+      await pumpSurface(
         tester,
-        const GlassChartContainer(
+        const SurfaceChartContainer(
           title: 'Weekly progress',
           subtitle: 'Last 7 days',
           child: Text('chart goes here'),
@@ -180,22 +211,24 @@ void main() {
   });
 
   group('chrome', () {
-    testWidgets('GlassAppBar shows its title', (tester) async {
-      await pumpGlass(
+    testWidgets('SurfaceAppBar shows its title', (tester) async {
+      await pumpSurface(
         tester,
         Scaffold(
-          appBar: const GlassAppBar(title: Text('Schedule')),
+          appBar: const SurfaceAppBar(title: Text('Schedule')),
           body: const SizedBox(),
         ),
       );
       expect(find.text('Schedule'), findsOneWidget);
     });
 
-    testWidgets('GlassNavigationBar selects and reports taps', (tester) async {
+    testWidgets('SurfaceNavigationBar selects and reports taps', (
+      tester,
+    ) async {
       var selected = 0;
-      await pumpGlass(
+      await pumpSurface(
         tester,
-        GlassNavigationBar(
+        SurfaceNavigationBar(
           selectedIndex: selected,
           onDestinationSelected: (i) => selected = i,
           destinations: const [
@@ -212,10 +245,10 @@ void main() {
       expect(selected, 1);
     });
 
-    testWidgets('GlassNavigationBar.floating renders a pill', (tester) async {
-      await pumpGlass(
+    testWidgets('SurfaceNavigationBar.floating renders a pill', (tester) async {
+      await pumpSurface(
         tester,
-        const GlassNavigationBar.floating(
+        const SurfaceNavigationBar.floating(
           selectedIndex: 0,
           onDestinationSelected: _noop,
           destinations: [
@@ -230,11 +263,11 @@ void main() {
       expect(find.text('Home'), findsOneWidget);
     });
 
-    testWidgets('GlassFloatingActionButton fires onPressed', (tester) async {
+    testWidgets('SurfaceFloatingActionButton fires onPressed', (tester) async {
       var pressed = false;
-      await pumpGlass(
+      await pumpSurface(
         tester,
-        GlassFloatingActionButton(
+        SurfaceFloatingActionButton(
           icon: Icons.add,
           label: 'Add',
           tooltip: 'Add task',
@@ -247,15 +280,15 @@ void main() {
   });
 
   group('overlays', () {
-    testWidgets('GlassDialog.show returns the popped value', (tester) async {
+    testWidgets('SurfaceDialog.show returns the popped value', (tester) async {
       bool? result;
-      await pumpGlass(
+      await pumpSurface(
         tester,
         Builder(
           builder: (context) {
             return TextButton(
               onPressed: () async {
-                result = await GlassDialog.show<bool>(
+                result = await SurfaceDialog.show<bool>(
                   context,
                   title: const Text('Delete task?'),
                   content: const Text('This cannot be undone.'),
@@ -284,17 +317,17 @@ void main() {
       expect(result, isTrue);
     });
 
-    testWidgets('showGlassBottomSheet shows title, children and Apply', (
+    testWidgets('showSurfaceBottomSheet shows title, children and Apply', (
       tester,
     ) async {
       var applied = false;
-      await pumpGlass(
+      await pumpSurface(
         tester,
         Builder(
           builder: (context) {
             return TextButton(
               onPressed: () {
-                showGlassBottomSheet<void>(
+                showSurfaceBottomSheet<void>(
                   context,
                   title: 'Filter tasks',
                   children: const [Text('Option A')],
@@ -317,10 +350,13 @@ void main() {
   });
 
   group('fields', () {
-    testWidgets('GlassSearchField shows a clear button while typing', (
+    testWidgets('SurfaceSearchField shows a clear button while typing', (
       tester,
     ) async {
-      await pumpGlass(tester, const GlassSearchField(hintText: 'Search tasks'));
+      await pumpSurface(
+        tester,
+        const SurfaceSearchField(hintText: 'Search tasks'),
+      );
       expect(find.text('Search tasks'), findsOneWidget);
       await tester.enterText(find.byType(TextField), 'math');
       await tester.pump();
@@ -330,10 +366,10 @@ void main() {
       expect(find.byTooltip('Clear search'), findsNothing);
     });
 
-    testWidgets('GlassInputField shows label and error text', (tester) async {
-      await pumpGlass(
+    testWidgets('SurfaceInputField shows label and error text', (tester) async {
+      await pumpSurface(
         tester,
-        const GlassInputField(
+        const SurfaceInputField(
           label: 'Name',
           hint: 'Enter your name',
           errorText: 'Required',
@@ -345,48 +381,58 @@ void main() {
   });
 
   group('tiles', () {
-    testWidgets('GlassStatusBadge renders every tone with icon + text', (
+    testWidgets('SurfaceStatusBadge renders every tone with icon + text', (
       tester,
     ) async {
       for (final tone in BadgeTone.values) {
-        await pumpGlass(tester, GlassStatusBadge(tone: tone, label: tone.name));
+        await pumpSurface(
+          tester,
+          SurfaceStatusBadge(tone: tone, label: tone.name),
+        );
         expect(find.text(tone.name), findsOneWidget);
         expect(find.byType(Icon), findsWidgets);
       }
     });
 
-    testWidgets('GlassProgressIndicator shows the percentage', (tester) async {
-      await pumpGlass(tester, const GlassProgressIndicator(value: 0.75));
+    testWidgets('SurfaceProgressIndicator shows the percentage', (
+      tester,
+    ) async {
+      await pumpSurface(tester, const SurfaceProgressIndicator(value: 0.75));
       expect(find.byType(LinearProgressIndicator), findsOneWidget);
-      await pumpGlass(
+      await pumpSurface(
         tester,
-        const GlassProgressIndicator.circular(value: 0.75, centerLabel: '75%'),
+        const SurfaceProgressIndicator.circular(
+          value: 0.75,
+          centerLabel: '75%',
+        ),
       );
       expect(find.text('75%'), findsOneWidget);
     });
 
-    testWidgets('GlassNotificationTile marks unread in semantics', (
+    testWidgets('SurfaceNotificationTile marks unread in semantics', (
       tester,
     ) async {
-      await pumpGlass(
+      await pumpSurface(
         tester,
-        const GlassNotificationTile(
+        const SurfaceNotificationTile(
           title: 'Exam on Monday',
           body: 'Mathematics mid-term.',
           timestamp: '2h ago',
         ),
       );
       expect(find.text('Exam on Monday'), findsOneWidget);
-      final semantics = tester.getSemantics(find.byType(GlassNotificationTile));
+      final semantics = tester.getSemantics(
+        find.byType(SurfaceNotificationTile),
+      );
       expect(semantics.label, contains('Unread'));
     });
 
-    testWidgets('GlassProfileCard shows initials, name and subtitle', (
+    testWidgets('SurfaceProfileCard shows initials, name and subtitle', (
       tester,
     ) async {
-      await pumpGlass(
+      await pumpSurface(
         tester,
-        const GlassProfileCard(
+        const SurfaceProfileCard(
           name: 'Prajwal C',
           initials: 'PC',
           subtitle: 'Student · Grade 10',
@@ -399,26 +445,52 @@ void main() {
   });
 
   group('theme', () {
-    testWidgets('dark glass theme builds the shell', (tester) async {
-      await pumpGlass(
+    testWidgets('dark surface theme builds the shell', (tester) async {
+      await pumpSurface(
         tester,
-        const GlassScaffold(body: GlassCard(child: Text('dark card'))),
+        const SurfaceScaffold(body: SurfaceCard(child: Text('dark card'))),
         theme: AppTheme.dark,
       );
       expect(find.text('dark card'), findsOneWidget);
-      expect(find.byType(BackdropFilter), findsOneWidget);
+      expect(find.byType(BackdropFilter), findsNothing);
     });
 
-    test('glass motion tokens sit in the specified bands', () {
+    test('surface motion tokens sit in the specified bands', () {
       expect(AppMotion.micro.inMilliseconds, inInclusiveRange(120, 180));
       expect(AppMotion.card.inMilliseconds, inInclusiveRange(180, 260));
       expect(AppMotion.screen.inMilliseconds, inInclusiveRange(240, 320));
       expect(AppMotion.hero.inMilliseconds, inInclusiveRange(350, 450));
     });
 
-    test('glass blur radii are ordered secondary < primary < floating', () {
-      expect(GlassTokens.blurSecondary, lessThan(GlassTokens.blurPrimary));
-      expect(GlassTokens.blurPrimary, lessThan(GlassTokens.blurFloating));
+    test('surface shadow scale is ordered secondary < primary < floating', () {
+      final secondary = SurfaceTokens.shadows(
+        SurfaceVariant.secondary,
+        Brightness.light,
+      );
+      final primary = SurfaceTokens.shadows(
+        SurfaceVariant.primary,
+        Brightness.light,
+      );
+      final floating = SurfaceTokens.shadows(
+        SurfaceVariant.floating,
+        Brightness.light,
+      );
+      expect(secondary, isEmpty);
+      expect(primary, isNotEmpty);
+      expect(floating, isNotEmpty);
+      expect(floating.first.blurRadius, greaterThan(primary.first.blurRadius));
+    });
+
+    test('surface variant fills are all opaque', () {
+      for (final variant in SurfaceVariant.values) {
+        for (final brightness in Brightness.values) {
+          expect(
+            SurfaceTokens.fill(variant, brightness).a,
+            1.0,
+            reason: '${variant.name} / $brightness must be opaque',
+          );
+        }
+      }
     });
   });
 }

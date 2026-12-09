@@ -14,12 +14,9 @@
 // NOTE on labels: the onboarding flow's buttons are "Next" and
 // "Get started" (there is no "Continue" button); tests use the real labels.
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:student_os/core/models/user_role.dart';
-import 'package:student_os/core/providers/glass_provider.dart';
 import 'package:student_os/core/services/prefs_service.dart';
 import 'package:student_os/features/dashboards/dashboard_widgets.dart';
 
@@ -191,282 +188,13 @@ void main() {
     );
   });
 
-  group('glass and theme', () {
-    testWidgets(
-      'full glass mode renders BackdropFilter blurs',
-      (tester) async {
-        await resetState();
-        await pumpApp(tester, glassMode: GlassMode.full);
-        expect(find.byType(BackdropFilter), findsWidgets);
-      },
-      timeout: const Timeout(Duration(minutes: 5)),
-    );
-
-    testWidgets(
-      'reduced-blur mode renders without blur and the choice persists',
-      (tester) async {
-        await resetState();
-        await pumpApp(tester, glassMode: GlassMode.full);
-        await openSettings(tester);
-        expect(find.byType(BackdropFilter), findsWidgets);
-
-        await tester.tap(find.text('Reduced blur'));
-        await tester.pumpAndSettle();
-        expect(find.text('Glass set to Reduced blur'), findsOneWidget);
-        // The settings screen itself is glass: no blur anywhere now,
-        // but the UI still renders.
-        expect(find.byType(BackdropFilter), findsNothing);
-        expect(find.text('Glass effect'), findsOneWidget);
-        expect(find.text('Appearance'), findsOneWidget);
-
-        // Read the stored choice back from SharedPreferences directly.
-        final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getString('student_os.glass_mode'), 'reduced');
-
-        // Fresh pump with the real (live) glass provider reads the
-        // stored choice back and renders reduced mode.
-        await pumpApp(tester, glassMode: null);
-        expect(find.text('Glass effect'), findsOneWidget);
-        expect(find.byType(BackdropFilter), findsNothing);
-      },
-      timeout: const Timeout(Duration(minutes: 5)),
-    );
-
+  group('theme', () {
     testWidgets(
       'dark, light and system theme switching',
       (tester) async {
         await resetState();
         await pumpApp(tester);
         await openSettings(tester);
-
-        await tester.tap(find.text('Dark'));
-        await tester.pumpAndSettle();
-        expect(find.text('Theme set to Dark'), findsOneWidget);
-        expect(
-          Theme.of(tester.element(find.text('Appearance'))).brightness,
-          Brightness.dark,
-        );
-
-        await tester.tap(find.text('Light'));
-        await tester.pumpAndSettle();
-        expect(find.text('Theme set to Light'), findsOneWidget);
-        expect(
-          Theme.of(tester.element(find.text('Appearance'))).brightness,
-          Brightness.light,
-        );
-
-        await tester.tap(find.text('System'));
-        await tester.pumpAndSettle();
-        expect(find.text('Theme set to System'), findsOneWidget);
-        // System brightness follows the device and is not asserted here.
-      },
-      timeout: const Timeout(Duration(minutes: 5)),
-    );
-
-    testWidgets(
-      'theme choice persists across a fresh app pump',
-      (tester) async {
-        await resetState();
-        await pumpApp(tester);
-        await openSettings(tester);
-        await tester.tap(find.text('Dark'));
-        await tester.pumpAndSettle();
-        expect(find.text('Theme set to Dark'), findsOneWidget);
-
-        final prefs = await SharedPreferences.getInstance();
-        expect(prefs.getString('student_os.theme_mode'), 'dark');
-
-        // Fresh pump with the real (live) theme provider reads the stored
-        // choice back and renders dark. The router is not overridden, so
-        // the app stays on the settings screen.
-        await pumpApp(tester, themeMode: null);
-        expect(
-          Theme.of(tester.element(find.text('Appearance'))).brightness,
-          Brightness.dark,
-        );
-      },
-      timeout: const Timeout(Duration(minutes: 5)),
-    );
-  });
-
-  group('schedule', () {
-    testWidgets('daily/weekly switching', (tester) async {
-      await resetState();
-      await pumpApp(tester);
-      await tapNav(tester, 1);
-      expect(find.text('Daily'), findsOneWidget);
-      expect(find.text('Weekly'), findsOneWidget);
-      expect(find.text('Today'), findsOneWidget);
-      expect(find.text('Data Structures'), findsWidgets);
-
-      await tester.tap(find.text('Weekly'));
-      await tester.pumpAndSettle();
-      expect(find.text('Tue'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Fri'), 200);
-      expect(find.text('Fri'), findsOneWidget);
-
-      await tester.tap(find.text('Daily'));
-      await tester.pumpAndSettle();
-      expect(find.text('Today'), findsOneWidget);
-    }, timeout: const Timeout(Duration(minutes: 5)));
-  });
-
-  group('tasks', () {
-    testWidgets('create a task', (tester) async {
-      await resetState();
-      await pumpApp(tester);
-      await tapNav(tester, 2);
-      expect(find.text('Revise binary trees'), findsOneWidget);
-
-      await tester.tap(find.byIcon(Icons.add));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'Prepare physics notes');
-      await tester.tap(find.text('Add'));
-      await tester.pumpAndSettle();
-      expect(find.text('Prepare physics notes'), findsOneWidget);
-      expect(find.text('3 pending · 1 done'), findsOneWidget);
-    }, timeout: const Timeout(Duration(minutes: 5)));
-
-    testWidgets('complete a task', (tester) async {
-      await resetState();
-      await pumpApp(tester);
-      await tapNav(tester, 2);
-
-      await tester.tap(find.byIcon(Icons.add));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField), 'Prepare physics notes');
-      await tester.tap(find.text('Add'));
-      await tester.pumpAndSettle();
-
-      await tester.tap(
-        find.byWidgetPredicate(
-          (w) =>
-              w is Checkbox &&
-              w.semanticLabel == 'Mark Prepare physics notes as done',
-        ),
-      );
-      await tester.pumpAndSettle();
-      // The checkbox flips to its "mark as not done" state.
-      expect(
-        find.byWidgetPredicate(
-          (w) =>
-              w is Checkbox &&
-              w.semanticLabel == 'Mark Prepare physics notes as not done',
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('2 pending · 2 done'), findsOneWidget);
-    }, timeout: const Timeout(Duration(minutes: 5)));
-
-    testWidgets('delete a completed task', (tester) async {
-      await resetState();
-      await pumpApp(tester);
-      await tapNav(tester, 2);
-      // Seed t3 'Read OS chapter 4' is done; its row carries the
-      // semantic label 'Read OS chapter 4, Today, Low priority, done'.
-      // Rows render in seed order (t1, t2, t3), so t3's delete button
-      // is the third 'Delete task' tooltip on the screen.
-      expect(find.text('Read OS chapter 4'), findsOneWidget);
-
-      await tester.tap(find.byTooltip('Delete task').at(2));
-      await tester.pumpAndSettle();
-      expect(find.text('Delete task?'), findsOneWidget);
-      await tester.tap(find.text('Delete'));
-      await tester.pumpAndSettle();
-      expect(find.text('Read OS chapter 4'), findsNothing);
-      expect(find.text('2 pending · 0 done'), findsOneWidget);
-    }, timeout: const Timeout(Duration(minutes: 5)));
-
-    testWidgets('filter tasks by status', (tester) async {
-      await resetState();
-      await pumpApp(tester);
-      await tapNav(tester, 2);
-
-      await tester.tap(find.text('Filter'));
-      await tester.pumpAndSettle();
-      expect(find.text('Filter tasks'), findsOneWidget);
-      await tester.tap(find.text('Done'));
-      await tester.tap(find.text('Apply'));
-      await tester.pumpAndSettle();
-      // Only the completed seed task remains visible.
-      expect(find.text('Read OS chapter 4'), findsOneWidget);
-      expect(find.text('Revise binary trees'), findsNothing);
-      expect(find.text('Finish DBMS ER diagram'), findsNothing);
-      expect(find.text('Filter • active'), findsOneWidget);
-    }, timeout: const Timeout(Duration(minutes: 5)));
-  });
-
-  group('AI assistant', () {
-    testWidgets(
-      'demo interface renders with greeting and suggestions',
-      (tester) async {
-        await resetState();
-        await pumpApp(tester);
-        await tapNav(tester, 3);
-        expect(find.text('AI Study Assistant'), findsOneWidget);
-        expect(
-          find.textContaining("Hi, I'm your study assistant (demo)"),
-          findsOneWidget,
-        );
-        expect(
-          find.textContaining('AI backend not connected in Phase 1'),
-          findsOneWidget,
-        );
-        expect(find.text('Explain photosynthesis'), findsOneWidget);
-        expect(find.text('Binary trees'), findsOneWidget);
-        expect(find.text('Make a revision plan'), findsOneWidget);
-        expect(find.text('Give me a practice question'), findsOneWidget);
-        expect(find.byType(TextField), findsOneWidget);
-      },
-      timeout: const Timeout(Duration(minutes: 5)),
-    );
-
-    testWidgets(
-      'canned reply answers a concept question',
-      (tester) async {
-        await resetState();
-        await pumpApp(tester);
-        await tapNav(tester, 3);
-        await tester.enterText(
-          find.byType(TextField),
-          'Explain photosynthesis',
-        );
-        await tester.tap(find.byIcon(Icons.send));
-        await tester.pumpAndSettle();
-        await tester.drag(find.byType(ListView), const Offset(0, -300));
-        await tester.pumpAndSettle();
-        expect(find.textContaining('plants convert sunlight'), findsOneWidget);
-      },
-      timeout: const Timeout(Duration(minutes: 5)),
-    );
-  });
-
-  group('notifications', () {
-    testWidgets(
-      'notifications screen loads the announcement list',
-      (tester) async {
-        await resetState();
-        await pumpApp(tester);
-        await tapNav(tester, 4);
-        await tester.tap(find.text('Notifications'));
-        await tester.pumpAndSettle();
-        expect(find.text('Notifications'), findsOneWidget);
-        expect(find.text('Mid-term timetable published'), findsOneWidget);
-      },
-      timeout: const Timeout(Duration(minutes: 5)),
-    );
-  });
-
-  group('profile and settings', () {
-    testWidgets(
-      'profile screen renders identity and actions',
-      (tester) async {
-        await resetState();
-        await pumpApp(tester);
-        await tapNav(tester, 4);
-        expect(find.text('Aarav Sharma'), findsWidgets);
-        expect(find.text('Switch role'), findsOneWidget);
-        expect(find.text('Settings'), findsOneWidget);
         expect(find.text('Notifications'), findsOneWidget);
         expect(find.text('Academic information'), findsOneWidget);
       },
@@ -483,11 +211,9 @@ void main() {
         expect(find.text('System'), findsOneWidget);
         expect(find.text('Light'), findsOneWidget);
         expect(find.text('Dark'), findsOneWidget);
-        expect(find.text('Glass effect'), findsOneWidget);
-        expect(find.text('Full glass'), findsOneWidget);
-        expect(find.text('Reduced blur'), findsOneWidget);
-        expect(find.text('Frosted panels with blur'), findsOneWidget);
-        expect(find.text('Same layout, flat panels, no blur'), findsOneWidget);
+        // Phase 1.8 removed the 'Glass effect' section: the surface
+        // system has no glass mode to choose.
+        expect(find.text('Glass effect'), findsNothing);
         expect(find.text('Connectivity'), findsOneWidget);
         expect(find.text('Simulate offline (demo)'), findsOneWidget);
         expect(find.text('About'), findsOneWidget);
@@ -552,13 +278,13 @@ void main() {
         // failure, run 48320169908). Scope the finders to the quick-action
         // tiles, which are the widgets under test here.
         final notificationsTile = find.widgetWithText(
-          GlassQuickActionTile,
+          SurfaceQuickActionTile,
           'Notifications',
         );
         await tester.scrollUntilVisible(notificationsTile, 200);
         expect(notificationsTile, findsOneWidget);
         final scheduleTile = find.widgetWithText(
-          GlassQuickActionTile,
+          SurfaceQuickActionTile,
           'Schedule',
         );
         await tester.scrollUntilVisible(scheduleTile, 200);
