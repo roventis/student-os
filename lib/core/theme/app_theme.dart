@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'tokens.dart';
 import 'typography.dart';
 
-/// Light and dark Material 3 themes for Student OS.
+/// Light and dark Material 3 themes for Student OS (Phase 1.6 glass).
 ///
 /// Built from explicit [ColorScheme]s assembled entirely from [AppTokens]
 /// (no seed, no dynamic colour, no hardcoded hex) so light and dark stay
@@ -11,8 +11,18 @@ import 'typography.dart';
 /// M3 type scale with the platform default font (Roboto on Android) — no
 /// downloaded fonts, so the APK never fails on a missing asset.
 ///
-/// Cards stay flat: elevation 0 + hairline `outlineVariant` border.
-/// Minimum touch target is 48dp everywhere.
+/// Dark glass is the showcase (deep midnight `#080D20`, indigo `#5146D8`,
+/// electric violet `#8378FF`, cool cyan `#54C8E8`); light glass is
+/// separately designed (soft ivory `#F5F3EE`, white translucent surfaces,
+/// fine neutral borders, dark readable text, restrained indigo/violet
+/// highlights) — not an inversion of dark. The glass surfaces themselves
+/// live in `lib/shared/widgets/glass/`; this file only carries the
+/// [ColorScheme]s and component themes those widgets read.
+///
+/// Glass surfaces are translucent, so the scaffold background is the
+/// gradient base colour and the navigation bar theme is transparent —
+/// [GlassScaffold]/[GlassNavigationBar] paint the real background.
+/// Opaque legacy cards ([AppCard]) keep working unchanged on top of it.
 abstract final class AppTheme {
   static const _lightScheme = ColorScheme(
     brightness: Brightness.light,
@@ -284,7 +294,8 @@ abstract final class AppTheme {
         iconColor: scheme.onSurfaceVariant,
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: scheme.surface,
+        // Transparent: GlassNavigationBar paints the frosted surface.
+        backgroundColor: Colors.transparent,
         indicatorColor: scheme.primaryContainer,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           return TextStyle(

@@ -17,6 +17,7 @@ import '../features/profile/settings_screen.dart';
 import '../features/schedule/schedule_screen.dart';
 import '../features/tasks/tasks_screen.dart';
 import '../shared/widgets/demo_banner.dart';
+import '../shared/widgets/glass/glass.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -130,36 +131,31 @@ class _AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final offline = ref.watch(offlineProvider);
-    final theme = Theme.of(context);
-    return Scaffold(
+    // Glass shell (Phase 1.6): the gradient + orbs background is painted
+    // once by GlassScaffold; the navigation bar is a floating glass
+    // strip the route shows through frosted. Navigation, routing and
+    // business logic are unchanged — only the surfaces changed.
+    //
+    // extendBody stays FALSE: with it true, the body (and nested
+    // screens' FABs / bottom input rows) extends under the nav bar and
+    // the bar's blur layer intercepts their taps. The bar still reads
+    // as glass — it blurs the gradient behind it.
+    return GlassScaffold(
       body: Column(
         children: [
           if (offline) const OfflineBanner(),
           Expanded(child: navigationShell),
         ],
       ),
-      // Flat navigation bar with a hairline top border instead of a
-      // shadow: hierarchy comes from the selected indicator, not
-      // elevation (Phase 1.5 flat-cards rule).
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surface,
-          border: Border(
-            top: BorderSide(color: theme.colorScheme.outlineVariant),
-          ),
-        ),
-        child: NavigationBar(
-          backgroundColor: theme.colorScheme.surface,
-          elevation: 0,
-          selectedIndex: navigationShell.currentIndex,
-          onDestinationSelected: (index) => navigationShell.goBranch(index),
-          destinations: List.generate(
-            _labels.length,
-            (index) => NavigationDestination(
-              icon: Icon(_icons[index]),
-              selectedIcon: Icon(_selectedIcons[index]),
-              label: _labels[index],
-            ),
+      bottomNavigationBar: GlassNavigationBar(
+        selectedIndex: navigationShell.currentIndex,
+        onDestinationSelected: (index) => navigationShell.goBranch(index),
+        destinations: List.generate(
+          _labels.length,
+          (index) => NavigationDestination(
+            icon: Icon(_icons[index]),
+            selectedIcon: Icon(_selectedIcons[index]),
+            label: _labels[index],
           ),
         ),
       ),

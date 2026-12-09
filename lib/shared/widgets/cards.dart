@@ -9,7 +9,7 @@ import 'app_card.dart';
 /// semantic container colours from [AppTokens].
 enum BadgeTone { success, warning, error, info, neutral }
 
-extension _BadgeToneColors on BadgeTone {
+extension BadgeToneColors on BadgeTone {
   Color container(BuildContext context) {
     final isLight = Theme.of(context).brightness == Brightness.light;
     return switch (this) {
