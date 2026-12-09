@@ -1,4 +1,28 @@
-# Student OS — Device Verification Checklist (Phase 1.7, Stages 5–6)
+# Student OS — Device Verification Checklist (Phase 1.8 build; originally Phase 1.7, Stages 5–6)
+
+## ⚠️ ADDENDUM (2026-12-09): Phase 1.7 device acceptance FAILED — this checklist now covers the Phase 1.8 redesign
+
+**Phase 1.7 device acceptance FAILED on visual quality.** The owner
+installed Student OS on his actual Android phone and found it visually
+unacceptable — elements not arranged correctly, spacing/alignment
+unprofessional, header/content/bottom-nav inconsistent, weak hierarchy,
+looks artificial/AI-generated; glassmorphism not delivering the
+expected quality. The checklist itself was never filled in. That
+verdict is what authorized **Phase 1.8**: a complete professional
+UI/UX redesign ("Calm Academic Premium") — glassmorphism replaced by
+a surface-based design system, shell + all 7 dashboards + all screens
+rebuilt, responsive audit 320–430dp + text scaling, real emulator
+screenshot QA loop, new APK.
+
+**This checklist is therefore the Phase 1.8 re-test.** Every
+glass-mode check below has been replaced: there is no "Glass effect"
+setting any more, no blur anywhere in the app, and no glassmorphic
+build to install. The checks that stay are the ones that judge the
+new design on a real phone: layout, spacing, hierarchy, themes,
+display preferences (density, text size, reduced motion), and
+TalkBack. If a check below fails on the new build, the phone wins —
+record the FAIL here; do not assume the emulator screenshots cover
+it.
 
 ## ⚠️ ADDENDUM (2026-12-09): cloud emulator QA now exists — this checklist is STILL OPEN
 
@@ -25,7 +49,8 @@ replaced by it:**
   the screen-width matrix (320 / 360 / 393 / 412 / 480dp) or the
   text-scaling matrix in this file.
 - The emulator's software rendering (SwiftShader) is not a real phone's
-  GPU — glass/blur appearance on a real device still needs eyes on it.
+  GPU — surface appearance, scroll smoothness and touch feel on a real
+  device still need eyes and hands on it.
 
 **So: every check below is still open and still the owner's to run on a
 physical Android phone.** Emulator QA results (once the first run lands)
@@ -43,23 +68,24 @@ only** (see "What is already verified without a device"). This checklist is
 for the **owner to run on a physical Android phone** with the CI-built APK.
 
 - **APK:** CI-built debug APK, package `com.roventis.student_os`, version `0.1.0`
-  (glassmorphic build; no `lib/` change since Phase 1.7 — emulator QA added
-  only test code and dev dependencies). Install the APK fresh; do not
-  sideload over an older install for checks 1–4.
+  (**Phase 1.8 surface build** — the glassmorphic build is superseded and
+  its `*-glassmorphic-*` APK name is retired). Install the APK fresh; do
+  not sideload over an older install for checks 1–4.
   - **Exact build to install (final, verified 2026-12-09):** CI run
-    [#48330511203](https://github.com/roventis/student-os/actions/runs/48330511203),
-    commit `16b4fe7`, artifact `StudentOS-0.1.0-debug` (expires
-    2027-01-08T15:04:42Z). File inside the artifact ZIP is `app-debug.apk`,
-    151,845,412 bytes, SHA-256
-    `27757bb212a64e15fa59030412cbea5440c73c986a5edcf5bf8a606a7c58c438`
-    — verify the hash after downloading; if it does not match, stop and
-    report it. (The emulator-QA run #48326381633 on commit `bce54a4`
-    produced the same app with SHA-256
-    `66e79fa5ca54e0c37f7b57c74443b5385db0b42fdabd67dfa9ce4ba20f1b5445` —
-    the two builds were unpacked and compared: identical file lists and
-    identical SHA-256 for every inner file; the APK-level hashes differ
-    only by embedded build timestamps. An older Phase 1.7 build,
-    run #48280224995, SHA-256 `31e9e1df…aa984d`, is superseded.)
+    [#48403544829](https://github.com/roventis/student-os/actions/runs/48403544829),
+    commit `647338e`, artifact `StudentOS-0.1.0-debug` (expires
+    2027-01-08T21:03:34Z). File inside the artifact ZIP is
+    `app-debug.apk` — **151,917,652 bytes**, SHA-256
+    `7792313ea44308acd0492c8c3c6910d01ca2b5d0a1646d2b00572c4d412b1c0a`
+    (verified with aapt2: package `com.roventis.student_os`,
+    versionCode 1, versionName `0.1.0`, MainActivity
+    `com.roventis.student_os.MainActivity`). A local copy is saved
+    as `dist/android/StudentOS-0.1.0-surface-debug.apk` (same file,
+    same hash). Verify the SHA-256 after downloading; if it does
+    not match, stop and report it. (The emulator-QA run
+    #48403544702 on the same commit installs and launches the same
+    build from its own artifact,
+    `StudentOS-0.1.0-surface-debug`.)
 - **Phone needed:** any Android phone. If you can, repeat the core checks on
   a second phone with a different screen width (see "Screen-width matrix").
 - **No performance numbers exist yet.** No frame times, FPS, or blur timings
@@ -69,10 +95,10 @@ for the **owner to run on a physical Android phone** with the CI-built APK.
 
 ## Getting the APK onto your phone
 
-1. On your computer, open the run: https://github.com/roventis/student-os/actions/runs/48330511203 (sign in to GitHub if asked — the repo is public, no special access needed).
-2. Scroll to **Artifacts** and download `StudentOS-0.1.0-debug` (75,876,253 bytes, ZIP).
+1. On your computer, open the run: https://github.com/roventis/student-os/actions/runs/48403544829 (sign in to GitHub if asked — the repo is public, no special access needed).
+2. Scroll to **Artifacts** and download `StudentOS-0.1.0-debug` (ZIP).
 3. Extract the ZIP — it contains one file, `app-debug.apk`.
-4. Verify it before installing: the file must be 151,845,412 bytes and its SHA-256 must be `27757bb212a64e15fa59030412cbea5440c73c986a5edcf5bf8a606a7c58c438`. (On Windows: `certutil -hashfile app-debug.apk SHA256`. On Mac: `shasum -a 256 app-debug.apk`.) If it does not match, do not install it — report it.
+4. Verify it before installing: the file's size and SHA-256 must match the values in the "Exact build to install" block above. (On Windows: `certutil -hashfile app-debug.apk SHA256`. On Mac: `shasum -a 256 app-debug.apk`.) If they do not match, do not install it — report it.
 5. Transfer `app-debug.apk` to your phone (USB cable, Google Drive, WhatsApp to yourself, or any file transfer you trust).
 6. On the phone, tap the APK file. Android will ask to allow installing apps from that source (browser / file manager / Drive) — allow it **for this install only** if it offers the choice.
 7. Tap **Install**, then **Open**. This is a **debug build**, not a production release — it is for testing only.
@@ -81,7 +107,7 @@ for the **owner to run on a physical Android phone** with the CI-built APK.
 ## How to record results
 
 1. Work through the checks **in order**; several later checks depend on state
-   set by earlier ones (role picked, theme changed, glass mode changed).
+   set by earlier ones (role picked, theme changed, display settings changed).
 2. For every check, fill in the **PASS / FAIL / NOTES** columns:
    - **PASS** — the "what to look for" all holds, no clipping, no overflow,
      no crash, no missing content.
@@ -92,7 +118,7 @@ for the **owner to run on a physical Android phone** with the CI-built APK.
      "Finding your screen width" below), font-size setting, and anything odd
      even on a PASS (e.g. "slow but usable").
 3. **Screenshot every FAIL** and any check marked with ⭐ (known risk area).
-4. At the end, copy the summary table into the Phase 1.7 report / reply to
+4. At the end, copy the summary table into the Phase 1.8 report / reply to
    the agent with: device model + Android version, widths tested, text-scale
    settings tested, count of PASS / FAIL, and the list of FAILs.
 5. **Do not "fix" a FAIL by changing a setting mid-check** (e.g. shrinking
@@ -119,7 +145,7 @@ value you changed it from in NOTES):
 
 | Width | Why it matters |
 | --- | --- |
-| 320dp | Narrowest supported. Faculty quick-action buttons and attendance controls are the known risks here (see check 5 and 13). |
+| 320dp | Narrowest supported. Faculty quick-action buttons and attendance controls are the known risks here (see check 5 and 13) — the attendance "Mark all" row and Present/Absent control were rebuilt in Phase 1.8 wave 4 for exactly this width; confirm they hold. |
 | 360dp | Most common Android width; the reference width for the widget tests. Parent "Fee balance" overflow was fixed at this width — confirm it stays fixed. |
 | 393dp | Common Pixel width. |
 | 412dp | Large-phone width. |
@@ -133,74 +159,64 @@ checks 5, 9, 10, 13, 16 at each scale:
 | Scale | Setting |
 | --- | --- |
 | 1.0x | Default font size. Baseline for all 20 checks. |
-| 1.3x | Font size one–two steps up. Widget tests cover the student dashboard at 1.3x only — everything else is unverified at this scale. |
-| Larger (accessibility) | Largest font size / "Largest" accessibility setting. Expect some screens to scroll more; FAIL only on clipped text, overlapping text, or unreachable controls — extra scrolling alone is not a FAIL. |
+| 1.3x | Font size one–two steps up. Widget tests cover settings, profile, faculty dashboard and the student dashboard at 1.3x — everything else is unverified at this scale. |
+| 1.5x (largest) | Largest font size / "Largest" accessibility setting. Widget tests cover settings, profile, notifications, AI, schedule, tasks, attendance, onboarding and the role picker at 1.5x on 320dp. Expect some screens to scroll more; FAIL only on clipped text, overlapping text, or unreachable controls — extra scrolling alone is not a FAIL. |
 
 ## What is already verified without a device (do not re-prove; use as reference)
 
-- **Full glass mode:** `GlassSurface` renders exactly one scoped
-  `BackdropFilter` per surface, wrapped in `ClipRRect` + `RepaintBoundary`
-  (`lib/shared/widgets/glass/glass_surface.dart`). Blur sigmas:
-  secondary 12, primary 20, floating 24 (`lib/core/theme/tokens.dart`,
-  `GlassTokens`). `GlassBackground` paints gradient + radial-gradient orbs
-  with **no** blur filter (`lib/shared/widgets/glass/glass_scaffold.dart`).
-  Enforced by `test/glass_test.dart` ("full mode renders one scoped
-  BackdropFilter", "scaffold + card composition has exactly one blur") and
-  `test/phase16_test.dart` ("\<variant\> renders exactly one BackdropFilter
-  in full mode" × 3 variants).
-- **Reduced-blur mode:** `GlassMode.full` / `GlassMode.reduced`
-  (`lib/core/providers/glass_provider.dart`, persisted key
-  `student_os.glass_mode`); app root installs one `GlassModeScope`
-  (`lib/app/app.dart`); reduced mode renders the opaque fallback fill with
-  **zero** `BackdropFilter` — the filter branch is skipped entirely, not
-  zero-sigma. Enforced by `test/glass_test.dart` ("reduced mode renders no
-  blur filter, opaque fill") and `test/phase16_test.dart` ("\<variant\>
-  renders zero BackdropFilter in reduced mode" × 3 variants;
-  "reduced mode renders zero blur but keeps every dashboard section";
-  "\<role\> dashboard renders in reduced mode" × 7 roles; "switching glass
-  mode in Settings changes the render").
+- **Surface system (Phase 1.8 wave 2):** no `BackdropFilter` anywhere
+  in `lib/` — enforced by test at component, scaffold, dark-theme and
+  app level (`test/surface_test.dart`, `test/phase16_test.dart`).
+  Opaque fills only; the Phase 1.6 glass library (8 files, 22 public
+  classes) and `glassModeProvider` are deleted. Settings has no "Glass
+  effect" section any more.
+- **Display preferences (Phase 1.8 wave 3b):** density
+  (comfortable/compact → `VisualDensity`), text size (device default /
+  large 1.3× floor / extra large 1.5× floor — a larger device setting
+  is never reduced), reduced motion (ORed with the system
+  `disableAnimations`). All local-only, persisted in SharedPreferences
+  (`lib/core/providers/display_prefs_provider.dart`). Enforced by
+  `test/wave3b_test.dart` (density applies, 1.3× floor, reduced motion
+  toggle) and `test/wave4_test.dart` (1.5× renders).
 - **Reduced motion:** `motionEnabled()` returns
   `!MediaQuery.of(context).disableAnimations`
   (`lib/shared/widgets/motion.dart`); `FadeSlideIn` renders its child
-  immediately with no animation when disabled; the animated progress rings
-  in `lib/shared/widgets/metric_card.dart` and
-  `lib/shared/widgets/glass/glass_tiles.dart` use `Duration.zero` when
-  disabled. No widget test asserts reduced-motion behaviour — verify on
-  device (check 19, TalkBack/reduced-motion section).
+  immediately with no animation when disabled; the AI typing indicator
+  renders static dots and its controller never repeats when motion is
+  off. Widget tests cover the render with animations disabled
+  (`test/wave4_test.dart`); the on-device feel still needs check 19.
 - **Theme persistence:** theme key `student_os.theme_mode`
   (`AppThemeMode.system/light/dark`, default `system`,
-  `lib/core/providers/theme_provider.dart`); glass key
-  `student_os.glass_mode` (default `full`); both via `PrefsService`
-  (SharedPreferences, `lib/core/services/prefs_service.dart`). Enforced by
-  `test/phase15_test.dart` ("switching theme persists across a fresh pump",
-  "switching glass mode persists across a fresh pump").
+  `lib/core/providers/theme_provider.dart`); display-prefs keys in
+  `PrefsService` (SharedPreferences,
+  `lib/core/services/prefs_service.dart`). Enforced by
+  `test/phase15_test.dart` ("switching theme persists across a fresh
+  pump").
 - **Widget-level accessibility only:** tooltips/semantics labels
   (`test/phase15_test.dart`: "icon-only controls expose tooltips and
   semantics labels" — 'Notifications', 'Open profile';
   `test/phase16_test.dart`: "tasks FAB and delete buttons expose tooltips",
   "dashboard section headers are semantics headers",
   "role picker cards expose semantic labels",
-  `test/glass_test.dart`: "tap + semantic label work",
-  "GlassNotificationTile marks unread in semantics");
+  `test/surface_test.dart`: "tap + semantic label work",
+  "SurfaceNotificationTile marks unread in semantics");
   contrast computed numerically, WCAG 2.2 AA (≥4.5:1 text, ≥3:1 non-text),
-  including text on glass over worst-case orb overlap
-  (`test/glass_contrast_test.dart`, 8 tests);
+  on opaque fills (`test/surface_contrast_test.dart`, 7 tests);
   touch targets: buttons are 48dp tall (`AppTokens.minTouchTarget`,
   `lib/shared/widgets/buttons.dart`), asserted as a token value only
   (`test/theme_demo_data_test.dart`).
   **None of this is a live screen-reader result.** TalkBack has never been
   run — check 20 covers it.
 - **Known test-environment caveats to confirm on device (not bugs until
-  proven):** (a) the faculty dashboard at 320dp is **skipped** in widget
-  tests — the engine test font overflows the two quick-action buttons by
-  13px/39px, while the same labels measured in Roboto fit with ~80px slack
-  (`test/phase15_test.dart` comment). On-device 320dp is the deciding test.
-  (b) The attendance screen at 360dp overflows in the engine test font
-  ("Mark all" row + Present/Absent segmented buttons, 44px/48px;
-  `test/phase16_screenshots_test.dart` comment) — again, test-font only
-  until a real phone says otherwise. (c) Institution-admin quick actions
-  overflowed in Phase 1.5 and were rebuilt in 1.6; the 360x800 widget test
-  passes — confirm below the fold on device.
+  proven):** (a) the faculty dashboard at 320dp is **no longer skipped**
+  in widget tests — the wave-3a fix (flexible button labels) made it
+  pass. (b) The attendance screen's "Mark all" row and Present/Absent
+  control were rebuilt in wave 4 (Wrap + vertical control when narrow);
+  the 360dp widget tests pass — confirm on device at 320dp + 1.5×.
+  (c) Widget tests render with the engine test font, whose glyphs are
+  ~1.5× wider than Roboto: a layout that passes at 320dp/1.5× in tests
+  has real slack on device, and a test-font-only overflow is labelled
+  as such in `docs/design/phase-1.8-review.md` — the phone decides.
 
 ## Environment record (fill in before starting)
 
@@ -265,7 +281,7 @@ checks 5, 9, 10, 13, 16 at each scale:
 | | |
 | --- | --- |
 | **What to do** | For each role, open its dashboard (use Profile → "Switch role" to change roles) and scroll top to bottom slowly. Roles + their anchor section: Student — "Today's classes"; Faculty — "Today's teaching schedule" / "Pending evaluations"; Parent — "Recent marks" + "Fee balance"; HOD — "Faculty assignments"; Principal — "Pending institutional actions"; Institution Admin — "Institution overview"; Super Admin — "Platform health". |
-| **What to look for** | Every section present and readable; no clipped text, no horizontal overflow, no overlapping cards; metric values and deltas legible; charts/progress rings render (not blank); glass panels show the frosted effect (check 8) without making text hard to read. **Faculty (320dp):** both quick-action buttons fully visible with labels intact — this is the single most important sub-check (widget tests skip it). **Institution Admin:** quick actions below the fold must be reachable by scrolling and fully tappable. **Parent:** "Fee balance" must fit on one line / scale down cleanly, never clipped at 360dp. |
+| **What to look for** | Every section present and readable; no clipped text, no horizontal overflow, no overlapping cards; metric values and deltas legible; charts/progress rings render (not blank); opaque surface cards with hairline borders and clear hierarchy — **no blur, no translucency anywhere** (if any panel looks frosted or see-through, that is a FAIL: the glass system is gone). **Faculty (320dp):** both quick-action buttons fully visible with labels intact. **Institution Admin:** quick actions below the fold must be reachable by scrolling and fully tappable. **Parent:** "Fee balance" must fit on one line / scale down cleanly, never clipped at 360dp. |
 | **PASS** | |
 | **FAIL** | |
 | **NOTES** | Record per-role results here (one line per role): |
@@ -275,7 +291,7 @@ checks 5, 9, 10, 13, 16 at each scale:
 | | |
 | --- | --- |
 | **What to do** | In Settings → Theme, select **Light**. Visit Home, Schedule, Tasks, AI Tutor, Profile. |
-| **What to look for** | Ivory/white glass surfaces, dark readable text everywhere; no dark-theme colours leaking in (dark cards, white-on-white text, invisible icons); orbs subtle, never washing out text; status badges readable (icon + text, not colour-only). |
+| **What to look for** | Ivory/white opaque surfaces, dark readable text everywhere; no dark-theme colours leaking in (dark cards, white-on-white text, invisible icons); status badges readable (icon + text, not colour-only); section spacing even, headers aligned. |
 | **PASS** | |
 | **FAIL** | |
 | **NOTES** | |
@@ -285,27 +301,27 @@ checks 5, 9, 10, 13, 16 at each scale:
 | | |
 | --- | --- |
 | **What to do** | In Settings → Theme, select **Dark**. Visit Home, Schedule, Tasks, AI Tutor, Profile. |
-| **What to look for** | Deep midnight/navy glass, soft-white text, no light-theme cards leaking in; primary/violet accents legible; text on glass stays readable over the brightest orb areas; no pure-black crush hiding dividers or borders. |
+| **What to look for** | Deep midnight/navy opaque surfaces, soft-white text, no light-theme cards leaking in; primary/violet accents legible; no pure-black crush hiding dividers or borders; status-bar icons light-on-dark and readable. |
 | **PASS** | |
 | **FAIL** | |
 | **NOTES** | |
 
-### 8. Full glass mode ⭐
+### 8. Display settings — density + text size ⭐
 
 | | |
 | --- | --- |
-| **What to do** | In Settings → "Glass effect", select **Full glass** (SnackBar: "Glass set to Full glass"). Scroll every dashboard and the Schedule/Tasks screens slowly; open a dialog (delete a task → Cancel) and the task filter sheet. |
-| **What to look for** | Frosted blur visible on cards, nav bar, dialogs and sheets; background gradient/orbs visible *through* panels but text stays crisp; blur is confined to each panel (no full-screen haze, no blur bleeding past card corners); scrolling feels smooth, not choppy, on your phone (record subjective feel only — no numbers exist to compare against); no flicker when cards enter/leave the viewport. |
+| **What to do** | In Settings → Display, try **Compact** density, then back to **Comfortable**. Then set text size to **Large (1.3×)** and visit Home, Schedule, Tasks, Settings; then set **Extra large (1.5×)** and repeat. Finally set both back to your preference. |
+| **What to look for** | Compact tightens spacing without clipping or overlapping anything; text sizes apply immediately (larger text = larger text everywhere, never shrunk back); at 1.5× nothing is clipped, no button label is cut, no control is unreachable — screens scroll more, which is fine; the bottom nav labels stay readable. If the app's Large setting is *smaller* than your Android font-size setting, that is a FAIL (the app floor must never reduce a larger device setting). |
 | **PASS** | |
 | **FAIL** | |
 | **NOTES** | |
 
-### 9. Reduced-blur mode ⭐ (repeat per width + text scale)
+### 9. Surface system + reduced motion ⭐ (repeat per width + text scale)
 
 | | |
 | --- | --- |
-| **What to do** | In Settings → "Glass effect", select **Reduced blur** (SnackBar: "Glass set to Reduced blur"). Visit all 7 dashboards (check 5 anchor sections), Schedule, Tasks, Settings. |
-| **What to look for** | **Zero blur anywhere** — panels are flat/opaque, background does not show through cards; layout, spacing and content identical to full mode (same sections, same order, nothing missing); borders are clean hairlines; text contrast is if anything *better* than full mode; no half-blurred or ghosted panels. Toggle back to Full glass and confirm blur returns. |
+| **What to do** | Scroll every dashboard and the Schedule/Tasks screens slowly; open a dialog (delete a task → Cancel) and the task filter sheet. Then enable Android "Remove animations" (Settings → Accessibility → Colour and motion → Remove animations), relaunch the app, and move through onboarding → role picker → a dashboard. |
+| **What to look for** | **Zero blur anywhere** — panels are flat/opaque, background does not show through cards; borders are clean hairlines; no half-blurred or ghosted panels. With animations removed: screens appear immediately with no fade/slide entrance; progress rings appear at their final value with no sweep; nothing depends on an animation finishing before it becomes tappable. Scrolling feels smooth, not choppy (record subjective feel only — no numbers exist to compare against); no flicker when cards enter/leave the viewport. |
 | **PASS** | |
 | **FAIL** | |
 | **NOTES** | |
@@ -345,7 +361,7 @@ checks 5, 9, 10, 13, 16 at each scale:
 | | |
 | --- | --- |
 | **What to do** | Open Attendance (from Home/Schedule as routed on your role). Toggle a student Present → Absent; use "Mark all"; tap Save and confirm the confirmation appears. |
-| **What to look for** | **"Mark all" row and the Present/Absent segmented buttons must fit without overflow at 360dp** (widget tests overflow 44px/48px in the test font — the phone decides); every row's toggle is tappable; Save button is pinned/visible without awkward scrolling (scrollable body + pinned Save was a Phase 1.5 fix — confirm it holds); confirmation feedback appears after Save. |
+| **What to look for** | **"Mark all" row and the Present/Absent control must fit without overflow at 360dp** (rebuilt in Phase 1.8 wave 4: the Mark-all row wraps, and the control goes vertical under the name when narrow or text is scaled); every row's control is tappable; Save button is pinned/visible without awkward scrolling (scrollable body + pinned Save was a Phase 1.5 fix — confirm it holds); confirmation feedback appears after Save. At 320dp + 1.5× text the Present/Absent control stacks vertically under each name — that is the designed layout, not a FAIL. |
 | **PASS** | |
 | **FAIL** | |
 | **NOTES** | |
@@ -384,18 +400,18 @@ checks 5, 9, 10, 13, 16 at each scale:
 
 | | |
 | --- | --- |
-| **What to do** | Open Settings (Profile → Settings). Inspect every section: Theme (System/Light/Dark), Glass effect (Full glass/Reduced blur), offline toggle, any other rows. Toggle the offline switch on and off. |
-| **What to look for** | Every setting renders with label + current value; radio selections update immediately with a SnackBar ("Theme set to …" / "Glass set to …"); offline toggle changes state and (when on) the Home offline banner appears; nothing is cut off at 360x640. |
+| **What to do** | Open Settings (Profile → Settings). Inspect every section: Appearance (theme System/Light/Dark), Display (density, text size), Accessibility (reduced motion + TalkBack info row), Notifications (one switch per category), Account (read-only info + Switch role), Connectivity (offline simulation), About. Toggle the offline switch on and off. |
+| **What to look for** | Every setting renders with label + current value; radio selections update immediately with a SnackBar ("Theme set to …" / density / text-size feedback); offline toggle changes state and (when on) the Home offline banner appears; nothing is cut off at 360x640. There is **no "Glass effect" section** — if one appears, that is a FAIL (wrong build). |
 | **PASS** | |
 | **FAIL** | |
 | **NOTES** | |
 
-### 18. Theme persistence
+### 18. Settings persistence
 
 | | |
 | --- | --- |
-| **What to do** | Set theme **Dark** + glass **Reduced blur**. Force-stop the app, relaunch, and check Home + Settings. Then set theme **Light** + glass **Full glass**, force-stop, relaunch, check again. Finally set theme back to **System** if that is your preference. |
-| **What to look for** | Both choices survive a force-stop + relaunch exactly (dark stays dark, reduced stays reduced, and vice versa); Settings shows the correct radio selected after relaunch; no flash of the wrong theme on startup. |
+| **What to do** | Set theme **Dark** + density **Compact** + text size **Large**. Force-stop the app, relaunch, and check Home + Settings. Then set theme **Light** + density **Comfortable** + text size **Device default**, force-stop, relaunch, check again. Finally set everything back to **System** / your preference. |
+| **What to look for** | All choices survive a force-stop + relaunch exactly (dark stays dark, compact stays compact, large stays large, and vice versa); Settings shows the correct selections after relaunch; no flash of the wrong theme on startup. |
 | **PASS** | |
 | **FAIL** | |
 | **NOTES** | |
@@ -405,7 +421,7 @@ checks 5, 9, 10, 13, 16 at each scale:
 | | |
 | --- | --- |
 | **What to do** | Use the bottom nav (Home / Schedule / Tasks / AI Tutor / Profile) to visit all five tabs in order, then back in reverse. From Profile, open Settings, then Notifications, then back. Tap a dashboard card that navigates (e.g. schedule item, announcement) and return. |
-| **What to look for** | Every tab switches promptly with the correct screen; selected tab is visually clear; glass nav bar stays legible over scrolling content and never covers a FAB or input row; deep screens return to the right tab; no tab shows a stale/wrong-role screen. |
+| **What to look for** | Every tab switches promptly with the correct screen; selected tab is visually clear; the opaque nav bar stays legible over scrolling content and never covers a FAB or input row; deep screens return to the right tab; no tab shows a stale/wrong-role screen. |
 | **PASS** | |
 | **FAIL** | |
 | **NOTES** | |
@@ -424,19 +440,24 @@ checks 5, 9, 10, 13, 16 at each scale:
 
 ## Reduced-motion check (do while TalkBack is on, or separately)
 
+Reduced motion is now part of check 9 above (system "Remove
+animations" **or** the app's own reduced-motion switch in Settings →
+Accessibility — either one disables entrances). Use this box only if
+you run it as a separate pass from check 9.
+
 | | |
 | --- | --- |
 | **What to do** | Enable Android "Remove animations" (Settings → Accessibility → Colour and motion → Remove animations), then relaunch the app and move through onboarding → role picker → a dashboard. |
-| **What to look for** | Screens appear immediately with no fade/slide entrance animation; progress rings appear at their final value with no sweep animation; nothing depends on an animation finishing before it becomes tappable. (Code: `motionEnabled()` reads `MediaQuery.disableAnimations`; no widget test covers this — this is the only verification.) |
+| **What to look for** | Screens appear immediately with no fade/slide entrance animation; progress rings appear at their final value with no sweep animation; nothing depends on an animation finishing before it becomes tappable. (Code: `motionEnabled()` reads `MediaQuery.disableAnimations` OR the app reduced-motion preference; widget tests cover the render with animations disabled — this is the on-device feel check.) |
 | **PASS** | |
 | **FAIL** | |
 | **NOTES** | |
 
-## Scroll-smoothness / blur-rendering notes (subjective — no measured baseline exists)
+## Scroll-smoothness notes (subjective — no measured baseline exists)
 
 While doing checks 5, 8, 9 and 10, note once per screen:
 
-| Screen | Full glass scroll feel (smooth / occasional hitch / laggy) | Reduced-blur scroll feel | Blur looks right? (Y/N + note) |
+| Screen | Surface scroll feel (smooth / occasional hitch / laggy) | Reduced-motion scroll feel | Surfaces look right? (Y/N + note) |
 | --- | --- | --- | --- |
 | Student dashboard | | | |
 | Faculty dashboard | | | |
@@ -445,8 +466,7 @@ While doing checks 5, 8, 9 and 10, note once per screen:
 | Settings | | | |
 
 No frame times or FPS have ever been measured for this app — do not report
-numbers. If scrolling feels laggy in full glass but smooth in reduced blur
-on the same phone, that is a useful finding: say so in words.
+numbers.
 
 ## Summary (fill in at the end)
 
@@ -473,5 +493,6 @@ List of devices attached
 ```
 
 Repo state at last update (2026-12-09): `~/workspace/student-os`, branch
-`master`, HEAD `16b4fe7`, tree clean. No `lib/` file was modified to
-produce this checklist. Phase 2 not started.
+`master`, HEAD `647338e` (Phase 1.8 wave 4; checklist rewritten for the
+surface redesign — glass checks replaced, Phase 1.7 device-acceptance
+FAILURE noted). Phase 2 not started.
