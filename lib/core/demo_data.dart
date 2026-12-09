@@ -267,6 +267,17 @@ class DemoData {
     DemoMark(subject: 'Mathematics IV', score: 41, total: 50),
   ];
 
+  /// Announcement categories, in first-appearance order. The
+  /// notifications screen groups by these tags, and Settings offers one
+  /// on/off preference per tag.
+  static List<String> get notificationTags {
+    final tags = <String>[];
+    for (final a in announcements) {
+      if (!tags.contains(a.tag)) tags.add(a.tag);
+    }
+    return tags;
+  }
+
   // --- Tasks (seed) ---------------------------------------------------------
   static List<DemoTaskItem> seedTasks() => const [
     DemoTaskItem(id: 't1', title: 'Revise binary trees', done: false),
