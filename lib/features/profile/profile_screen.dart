@@ -44,8 +44,7 @@ class ProfileScreen extends ConsumerWidget {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: () =>
-              Navigator.of(context, rootNavigator: true).pop(true),
+          onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
           child: const Text('Sign out'),
         ),
       ],

@@ -141,8 +141,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             backgroundColor: Theme.of(context).colorScheme.error,
             foregroundColor: Theme.of(context).colorScheme.onError,
           ),
-          onPressed: () =>
-              Navigator.of(context, rootNavigator: true).pop(true),
+          onPressed: () => Navigator.of(context, rootNavigator: true).pop(true),
           child: const Text('Delete'),
         ),
       ],
