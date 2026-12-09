@@ -108,6 +108,7 @@ Future<void> pumpApp15(
   double? textScaleFactor,
   bool deviceFont = false,
   bool advancePastLoaders = true,
+  bool disableAnimations = false,
 }) async {
   if (logicalSize != null) {
     tester.view.physicalSize = Size(
@@ -147,6 +148,12 @@ Future<void> pumpApp15(
       data: base.copyWith(textScaler: TextScaler.linear(textScaleFactor)),
       child: app,
     );
+  }
+  // Reduced motion: MediaQuery.disableAnimations true — entrance
+  // animations must skip to their final state (see motion.dart).
+  if (disableAnimations) {
+    final base = MediaQueryData.fromView(tester.view);
+    app = MediaQuery(data: base.copyWith(disableAnimations: true), child: app);
   }
   if (deviceFont) {
     await _loadDeviceFont();

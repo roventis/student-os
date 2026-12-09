@@ -382,24 +382,15 @@ void main() {
         expect(find.text("Today's classes"), findsOneWidget);
         expect(find.text('AI Study Assistant'), findsOneWidget);
       });
-      // At 320x568 the faculty dashboard is skipped, not weakened: the
-      // engine test font advances ~1em/glyph (roughly 2x Roboto), so the
-      // two quick-action buttons overflow by 13px (PrimaryButton) and
-      // 39px (SecondaryButton) in tests only. Measured in Roboto — the
-      // real Android font — the same labels are ~99px/112px against a
-      // 208px button width, fitting with ~80px slack, so this is a
-      // test-environment artifact, not a layout bug. The buttons install
-      // their own DefaultTextStyle from the theme textStyle, so no
-      // test-side font wrapper can reach them; fixing it would need a
-      // lib/ change (e.g. Flexible/Expanded in buttons.dart), which is
-      // out of scope for the tests engineer. On-device check at 320dp
-      // remains an open item.
-      // (flutter_test's skip is bool-only, so the reason lives in the
-      // comment above, not in a skip string.)
-      final skip320 = size.width == 320;
-      testWidgets('faculty dashboard renders at $label', skip: skip320, (
-        tester,
-      ) async {
+      // Un-skipped 2026-12-09 (Phase 1.8 wave 3a): the 320x568 overflow
+      // is fixed for real — PrimaryButton/SecondaryButton labels now
+      // flex and ellipsize instead of overflowing (see buttons.dart),
+      // and SurfaceMetricCard values scale down instead of overflowing
+      // a half-width card (see surface_cards.dart). In Roboto the
+      // "Mark attendance" / "View class report" labels fit with ~80px
+      // slack; the buttons can no longer overflow at any font, so the
+      // test-font artifact that forced the skip is gone.
+      testWidgets('faculty dashboard renders at $label', (tester) async {
         await pumpApp15(
           tester,
           role: UserRole.faculty,
