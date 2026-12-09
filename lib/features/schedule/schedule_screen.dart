@@ -5,9 +5,9 @@ import '../../core/demo_data.dart';
 import '../../core/models/demo_models.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
-import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
+import '../../shared/widgets/glass/glass.dart';
 import '../../shared/widgets/states.dart';
 
 /// Timetable with a Daily / Weekly toggle. Daily shows today's classes;
@@ -19,6 +19,9 @@ import '../../shared/widgets/states.dart';
 /// legible in light and dark themes. The "Now" class is worked out from
 /// the device clock against the demo times; the current weekday is
 /// highlighted in the weekly view.
+///
+/// Both views render frosted glass timeline panels; the current class
+/// gets a primary leading edge and a "Now" badge.
 class ScheduleScreen extends StatefulWidget {
   const ScheduleScreen({super.key});
 
@@ -69,8 +72,11 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final today = _todayDay;
+    // Inside the app shell: transparent so the shell's glass background
+    // shows through the frosted panels.
     return Scaffold(
-      appBar: AppBar(
+      backgroundColor: Colors.transparent,
+      appBar: GlassAppBar(
         title: const Text('Schedule'),
         actions: [
           IconButton(
@@ -130,7 +136,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                     child: Text('Today', style: AppTypography.sectionTitle),
                   ),
                 ),
-                StatusBadge(
+                GlassStatusBadge(
                   tone: nowClass > 0 ? BadgeTone.info : BadgeTone.neutral,
                   label: nowClass > 0
                       ? 'Class in session'
@@ -143,7 +149,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
         final cls = classes[index - 1];
         return Padding(
           padding: const EdgeInsets.only(bottom: AppTokens.space12),
-          child: TimetableItem(
+          child: _GlassTimetableItem(
             startTime: cls.start,
             endTime: cls.end,
             subject: cls.subject,
@@ -159,7 +165,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
 
   /// Weekly view uses compact single-line rows (time, subject, room) so
   /// several days fit on screen at once; the daily view above is the
-  /// full [TimetableItem] timeline. Both use [subjectColor].
+  /// full glass timeline row. Both use [subjectColor].
   Widget _weeklyView(ThemeData theme, String? today) {
     return ListView.builder(
       itemCount: DemoData.weekDays.length,
@@ -189,7 +195,10 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   ),
                   if (isToday) ...[
                     const SizedBox(width: AppTokens.space8),
-                    const StatusBadge(tone: BadgeTone.info, label: 'Today'),
+                    const GlassStatusBadge(
+                      tone: BadgeTone.info,
+                      label: 'Today',
+                    ),
                   ],
                 ],
               ),
@@ -207,11 +216,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                   final isCurrent = isToday && _isNow(cls);
                   return Padding(
                     padding: const EdgeInsets.only(bottom: AppTokens.space8),
-                    child: AppCard(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: AppTokens.space12,
-                        vertical: AppTokens.space12,
-                      ),
+                    child: GlassPanel(
                       semanticLabel: isCurrent
                           ? 'Now: ${cls.subject}, ${cls.start} to '
                                 '${cls.end}, ${cls.faculty}, ${cls.room}'
@@ -230,7 +235,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                           const SizedBox(width: AppTokens.space12),
                           Text(
                             '${cls.start} – ${cls.end}',
-                            style: AppTypography.label.copyWith(color: accent),
+                            style: AppTypography.label,
                           ),
                           const SizedBox(width: AppTokens.space12),
                           Expanded(
@@ -242,7 +247,7 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
                           ),
                           if (isCurrent) ...[
                             const SizedBox(width: AppTokens.space8),
-                            const StatusBadge(
+                            const GlassStatusBadge(
                               tone: BadgeTone.info,
                               label: 'Now',
                             ),
@@ -256,6 +261,112 @@ class _ScheduleScreenState extends State<ScheduleScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+/// One timetable row on frosted glass: time block, subject, faculty and
+/// room. The [isCurrent] class gets a primary leading edge and a "Now"
+/// badge; [accent] is the screen's subject colour.
+class _GlassTimetableItem extends StatelessWidget {
+  const _GlassTimetableItem({
+    required this.startTime,
+    required this.endTime,
+    required this.subject,
+    required this.faculty,
+    required this.room,
+    this.isCurrent = false,
+    this.accent,
+  });
+
+  final String startTime;
+  final String endTime;
+  final String subject;
+  final String faculty;
+  final String room;
+  final bool isCurrent;
+
+  /// Subject colour from the owning screen's single subject→colour map.
+  final Color? accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final accentColor = accent ?? theme.colorScheme.primary;
+    return GlassPanel(
+      semanticLabel: isCurrent
+          ? 'Now: $subject, $startTime to $endTime, $faculty, $room'
+          : '$subject, $startTime to $endTime, $faculty, $room',
+      child: Row(
+        children: [
+          if (isCurrent)
+            Container(
+              width: 4,
+              height: 48,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary,
+                borderRadius: BorderRadius.circular(AppTokens.radiusFull),
+              ),
+            ),
+          if (isCurrent) const SizedBox(width: AppTokens.space12),
+          SizedBox(
+            width: 56,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Time in onSurface: the subject colour lives on the dot
+                // (and the "Now" edge) — primary body text on glass would
+                // fall below 4.5:1 in dark mode (see DESIGN_SYSTEM §1e).
+                Text(startTime, style: AppTypography.label),
+                Text(
+                  endTime,
+                  style: AppTypography.caption.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: AppTokens.space12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    if (accent != null) ...[
+                      Container(
+                        width: 8,
+                        height: 8,
+                        decoration: BoxDecoration(
+                          color: accentColor,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: AppTokens.space8),
+                    ],
+                    Expanded(
+                      child: Text(subject, style: AppTypography.cardTitle),
+                    ),
+                    if (isCurrent)
+                      const GlassStatusBadge(
+                        tone: BadgeTone.info,
+                        label: 'Now',
+                      ),
+                  ],
+                ),
+                const SizedBox(height: AppTokens.space4),
+                Text(
+                  '$faculty · $room',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

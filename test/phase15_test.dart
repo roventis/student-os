@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:student_os/core/models/user_role.dart';
 import 'package:student_os/core/providers/theme_provider.dart';
 import 'package:student_os/core/services/prefs_service.dart';
-import 'package:student_os/shared/widgets/app_card.dart';
+import 'package:student_os/shared/widgets/glass/glass.dart';
 import 'package:student_os/shared/widgets/states.dart';
 
 import 'phase15_helpers.dart';
@@ -154,7 +154,7 @@ void main() {
 
       final cardFinder = find.ancestor(
         of: find.text('Phase 1.5 test task'),
-        matching: find.byType(AppCard),
+        matching: find.byType(GlassPanel),
       );
       final checkboxFinder = find.descendant(
         of: cardFinder,
@@ -202,9 +202,9 @@ void main() {
     testWidgets('deleting all tasks shows the empty state', (tester) async {
       await pumpApp15(tester);
       await tapNav(tester, 2);
-      // Delete the done task FIRST: deleting the two pending tasks first
-      // leaves only the done task, which shows the "All done!" state and
-      // hides the list — with it, the done task's own delete button.
+      // Phase 1.6: the "All done!" state no longer hides the list, so
+      // delete order no longer matters — the done task stays deletable
+      // with its own delete button even when it is the only task left.
       await tester.tap(find.byTooltip('Delete task').last);
       await tester.pumpAndSettle();
       expect(find.text('Delete task?'), findsOneWidget);
@@ -448,6 +448,34 @@ void main() {
 
       // Reset so no later test in this file can observe the stored value.
       await PrefsService.remove('student_os.theme_mode');
+    });
+
+    testWidgets('switching glass mode persists across a fresh pump', (
+      tester,
+    ) async {
+      // Same SharedPreferences mock setup as the theme test above.
+      SharedPreferences.setMockInitialValues({});
+      await PrefsService.init();
+
+      await pumpApp15(tester);
+      await tapNav(tester, 4);
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reduced blur'));
+      await tester.pumpAndSettle();
+      expect(find.text('Glass set to Reduced blur'), findsOneWidget);
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getString('student_os.glass_mode'), 'reduced');
+
+      // Fresh pump with the real glass provider (no override) reads the
+      // stored choice back — the settings screen still renders, now in
+      // reduced mode.
+      await pumpApp15(tester, themeMode: null);
+      expect(find.text('Glass effect'), findsOneWidget);
+
+      // Reset so no later test in this file can observe the stored value.
+      await PrefsService.remove('student_os.glass_mode');
     });
   });
 }

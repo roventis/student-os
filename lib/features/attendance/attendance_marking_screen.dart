@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import '../../core/demo_data.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
-import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
+import '../../shared/widgets/glass/glass.dart';
 import '../../shared/widgets/states.dart';
 
 /// Fast attendance marking for faculty (Phase 4 scope, local-only in
@@ -14,7 +14,9 @@ import '../../shared/widgets/states.dart';
 /// official attendance is never overwritten by stale offline data.
 ///
 /// One-handed marking: big Present/Absent segmented toggles, a live
-/// present count, and Mark-all shortcuts above the list.
+/// present count, and Mark-all shortcuts above the list. Class and student
+/// rows are frosted glass panels; the Save button stays pinned while the
+/// (short) student list scrolls above it.
 class AttendanceMarkingScreen extends StatefulWidget {
   const AttendanceMarkingScreen({super.key});
 
@@ -48,10 +50,11 @@ class _AttendanceMarkingScreenState extends State<AttendanceMarkingScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Mark attendance')),
-      // Save stays pinned and reachable while the (short) student list
-      // scrolls above it.
+    // Standalone route (outside the app shell), so the screen owns its
+    // glass scaffold and background. Save stays pinned and reachable
+    // while the (short) student list scrolls above it.
+    return GlassScaffold(
+      appBar: const GlassAppBar(title: Text('Mark attendance')),
       bottomNavigationBar: _selectedClass == null
           ? null
           : SafeArea(
@@ -99,7 +102,7 @@ class _AttendanceMarkingScreenState extends State<AttendanceMarkingScreen> {
                 final isSelected = _selectedClass == cls.subject;
                 return Padding(
                   padding: const EdgeInsets.only(bottom: AppTokens.space8),
-                  child: AppCard(
+                  child: GlassPanel(
                     onTap: () => setState(() {
                       _selectedClass = cls.subject;
                     }),
@@ -126,7 +129,10 @@ class _AttendanceMarkingScreenState extends State<AttendanceMarkingScreen> {
                         ),
                         const SizedBox(width: AppTokens.space12),
                         if (isSelected)
-                          StatusBadge(tone: BadgeTone.info, label: 'Selected')
+                          const GlassStatusBadge(
+                            tone: BadgeTone.info,
+                            label: 'Selected',
+                          )
                         else
                           RadioGroup<String>(
                             groupValue: _selectedClass,
@@ -153,7 +159,7 @@ class _AttendanceMarkingScreenState extends State<AttendanceMarkingScreen> {
                         ),
                       ),
                     ),
-                    StatusBadge(
+                    GlassStatusBadge(
                       tone: BadgeTone.success,
                       label: '$_presentCount present',
                     ),
@@ -186,8 +192,7 @@ class _AttendanceMarkingScreenState extends State<AttendanceMarkingScreen> {
                   final isPresent = _present[student.admissionNo] ?? true;
                   return Padding(
                     padding: const EdgeInsets.only(bottom: AppTokens.space8),
-                    child: AppCard(
-                      padding: const EdgeInsets.all(AppTokens.space12),
+                    child: GlassPanel(
                       semanticLabel:
                           '${student.name}, ${student.admissionNo}, '
                           '${isPresent ? 'present' : 'absent'}',

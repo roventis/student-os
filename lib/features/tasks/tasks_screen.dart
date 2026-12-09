@@ -5,22 +5,26 @@ import '../../core/models/demo_models.dart';
 import '../../core/providers/tasks_provider.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
-import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/dialogs.dart';
+import '../../shared/widgets/glass/glass.dart';
 import '../../shared/widgets/states.dart';
 
 /// Personal task manager (Phase 7 scope, local-only in Phase 1).
-/// Add with validation, toggle done, delete with confirmation. When every
-/// task is done — or the list is empty — an empty state is shown.
+/// Add with validation, toggle done, delete with confirmation.
 ///
-/// Phase 1.5: every row shows a priority and a due date, and the list can
-/// be filtered by status and priority from the filter sheet. Priorities
-/// and due dates are demo metadata derived from the seeded tasks (see
-/// [_priorityFor] / [_dueFor]); tasks added in the app are Medium priority
-/// with no due date until the task model gains those fields in a later
-/// phase. Filtering never hides the add / toggle / delete operations.
+/// Phase 1.6: rows are frosted glass panels with priority and due-date
+/// indicators; the filter sheet and the delete/add dialogs are glass
+/// overlays. Priorities and due dates are demo metadata derived from
+/// the seeded tasks (see [_priorityFor] / [_dueFor]); tasks added in
+/// the app are Medium priority with no due date until the task model
+/// gains those fields in a later phase. Filtering never hides the add /
+/// toggle / delete operations.
+///
+/// Phase 1.6 FIX: when every task is done, the "All done!" celebration
+/// is a header above the list — the completed tasks stay visible and
+/// manageable (toggle back, delete) instead of being hidden behind an
+/// empty state.
 class TasksScreen extends ConsumerStatefulWidget {
   const TasksScreen({super.key});
 
@@ -100,9 +104,11 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
   _PriorityFilter _priority = _PriorityFilter.all;
 
   Future<void> _showAddDialog(BuildContext context, WidgetRef ref) async {
-    final title = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) => const _AddTaskDialog(),
+    final title = await GlassDialog.show<String>(
+      context,
+      title: const Text('Add a task'),
+      content: const _AddTaskForm(),
+      semanticLabel: 'Add a task',
     );
     if (title != null) {
       ref.read(tasksProvider.notifier).add(title);
@@ -115,12 +121,31 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     String id,
     String title,
   ) async {
-    final confirmed = await ConfirmDialog.show(
+    final confirmed = await GlassDialog.show<bool>(
       context,
-      title: 'Delete task?',
-      message: '"$title" will be removed from your list.',
-      confirmLabel: 'Delete',
-      isDestructive: true,
+      title: const Text('Delete task?'),
+      content: Text('"$title" will be removed from your list.'),
+      semanticLabel: 'Delete task?',
+      actions: [
+        TextButton(
+          // The dialog lives on the root navigator (showDialog's
+          // useRootNavigator default); the screen sits under go_router's
+          // branch navigator, so a plain Navigator.of(context).pop()
+          // would pop the page, not the dialog.
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.error,
+            foregroundColor: Theme.of(context).colorScheme.onError,
+          ),
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop(true),
+          child: const Text('Delete'),
+        ),
+      ],
     );
     if (confirmed == true) {
       ref.read(tasksProvider.notifier).remove(id);
@@ -132,7 +157,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
       _status,
       _priority,
     ));
-    await showFilterBottomSheet<void>(
+    await showGlassBottomSheet<void>(
       context,
       title: 'Filter tasks',
       onApply: () {
@@ -203,7 +228,6 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
   @override
   Widget build(BuildContext context) {
     final tasks = ref.watch(tasksProvider);
-    final theme = Theme.of(context);
     final allDone = tasks.isNotEmpty && tasks.every((t) => t.done);
     final pendingCount = tasks.where((t) => !t.done).length;
     final doneCount = tasks.length - pendingCount;
@@ -224,12 +248,15 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
       };
       return matchesStatus && matchesPriority;
     }).toList();
+    // Inside the app shell: transparent so the shell's glass background
+    // shows through the frosted panels.
     return Scaffold(
-      appBar: AppBar(title: const Text('Tasks')),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _showAddDialog(context, ref),
+      backgroundColor: Colors.transparent,
+      appBar: const GlassAppBar(title: Text('Tasks')),
+      floatingActionButton: GlassFloatingActionButton(
+        icon: Icons.add,
         tooltip: 'Add task',
-        child: const Icon(Icons.add),
+        onPressed: () => _showAddDialog(context, ref),
       ),
       body: ResponsiveBody(
         child: Column(
@@ -270,20 +297,6 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                   onAction: () => _showAddDialog(context, ref),
                 ),
               )
-            else if (_status == _StatusFilter.all &&
-                _priority == _PriorityFilter.all &&
-                allDone)
-              Expanded(
-                child: EmptyState(
-                  icon: Icons.celebration_outlined,
-                  title: 'All done!',
-                  message:
-                      'Every task is complete. Add a new one when '
-                      'you are ready.',
-                  actionLabel: 'Add a task',
-                  onAction: () => _showAddDialog(context, ref),
-                ),
-              )
             else if (filtered.isEmpty)
               Expanded(
                 child: EmptyState(
@@ -300,114 +313,30 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             else
               Expanded(
                 child: ListView.builder(
-                  itemCount: filtered.length,
+                  itemCount: filtered.length + (allDone ? 1 : 0),
                   itemBuilder: (context, index) {
-                    final task = filtered[index];
+                    // Phase 1.6 fix: "All done!" is a celebration header
+                    // above the list, not a replacement for it — the
+                    // completed tasks stay toggleable and deletable.
+                    if (allDone && index == 0) {
+                      return const Padding(
+                        padding: EdgeInsets.only(bottom: AppTokens.space12),
+                        child: _AllDoneBanner(),
+                      );
+                    }
+                    final task = filtered[index - (allDone ? 1 : 0)];
                     final priority = _priorityFor(task);
                     final due = _dueFor(task);
-                    return Dismissible(
-                      key: ValueKey(task.id),
-                      direction: DismissDirection.endToStart,
-                      background: Container(
-                        alignment: Alignment.centerRight,
-                        padding: const EdgeInsets.only(
-                          right: AppTokens.space20,
-                        ),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.error,
-                          borderRadius: BorderRadius.circular(
-                            AppTokens.radiusM,
-                          ),
-                        ),
-                        child: Icon(
-                          Icons.delete,
-                          color: theme.colorScheme.onError,
-                        ),
-                      ),
-                      confirmDismiss: (_) async {
-                        await _confirmDelete(context, ref, task.id, task.title);
-                        return false;
-                      },
-                      child: AppCard(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: AppTokens.space8,
-                          vertical: AppTokens.space8,
-                        ),
-                        semanticLabel:
-                            '${task.title}, ${due ?? 'no due date'}, '
-                            '${_priorityLabel(priority)} priority, '
-                            '${task.done ? 'done' : 'pending'}',
-                        child: Row(
-                          children: [
-                            Checkbox(
-                              value: task.done,
-                              onChanged: (_) => ref
-                                  .read(tasksProvider.notifier)
-                                  .toggle(task.id),
-                              semanticLabel: task.done
-                                  ? 'Mark ${task.title} as not done'
-                                  : 'Mark ${task.title} as done',
-                            ),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    task.title,
-                                    style: AppTypography.cardTitle.copyWith(
-                                      decoration: task.done
-                                          ? TextDecoration.lineThrough
-                                          : null,
-                                      color: task.done
-                                          ? theme.colorScheme.onSurfaceVariant
-                                          : null,
-                                    ),
-                                  ),
-                                  const SizedBox(height: AppTokens.space4),
-                                  Row(
-                                    children: [
-                                      Icon(
-                                        Icons.event_outlined,
-                                        size: 14,
-                                        color:
-                                            theme.colorScheme.onSurfaceVariant,
-                                      ),
-                                      const SizedBox(width: AppTokens.space4),
-                                      Expanded(
-                                        child: Text(
-                                          due == null
-                                              ? 'No due date'
-                                              : 'Due $due',
-                                          style: AppTypography.bodySmall
-                                              .copyWith(
-                                                color: theme
-                                                    .colorScheme
-                                                    .onSurfaceVariant,
-                                              ),
-                                        ),
-                                      ),
-                                      StatusBadge(
-                                        tone: _toneFor(priority),
-                                        label: _priorityLabel(priority),
-                                        icon: _iconFor(priority),
-                                      ),
-                                    ],
-                                  ),
-                                ],
-                              ),
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete_outline),
-                              tooltip: 'Delete task',
-                              onPressed: () => _confirmDelete(
-                                context,
-                                ref,
-                                task.id,
-                                task.title,
-                              ),
-                            ),
-                          ],
-                        ),
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: AppTokens.space12),
+                      child: _TaskRow(
+                        task: task,
+                        priority: priority,
+                        due: due,
+                        onToggle: () =>
+                            ref.read(tasksProvider.notifier).toggle(task.id),
+                        onDelete: () =>
+                            _confirmDelete(context, ref, task.id, task.title),
                       ),
                     );
                   },
@@ -420,19 +349,179 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
   }
 }
 
-/// Add-task dialog. Owns its [TextEditingController] and disposes it in its
-/// own [State.dispose] — disposing it from the caller right after
-/// `showDialog` returns breaks the field while the pop animation runs.
-class _AddTaskDialog extends StatefulWidget {
-  const _AddTaskDialog();
+/// Celebration header shown above the list when every task is done.
+/// The list itself stays visible below it, so completed tasks remain
+/// manageable.
+class _AllDoneBanner extends StatelessWidget {
+  const _AllDoneBanner();
 
   @override
-  State<_AddTaskDialog> createState() => _AddTaskDialogState();
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return GlassCard(
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primaryContainer,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.celebration_outlined,
+              color: theme.colorScheme.primary,
+              semanticLabel: 'All done',
+            ),
+          ),
+          const SizedBox(width: AppTokens.space12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('All done!', style: AppTypography.cardTitle),
+                const SizedBox(height: AppTokens.space4),
+                Text(
+                  'Every task is complete. Add a new one when you are '
+                  'ready.',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-class _AddTaskDialogState extends State<_AddTaskDialog> {
+/// One task row: checkbox, title, due date + priority badge, delete.
+/// The whole row is a frosted glass panel; swipe-to-delete (end to
+/// start) still works and asks for confirmation first.
+class _TaskRow extends StatelessWidget {
+  const _TaskRow({
+    required this.task,
+    required this.priority,
+    required this.due,
+    required this.onToggle,
+    required this.onDelete,
+  });
+
+  final DemoTaskItem task;
+  final AssignmentPriority priority;
+  final String? due;
+  final VoidCallback onToggle;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Dismissible(
+      key: ValueKey(task.id),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: AppTokens.space20),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.error,
+          borderRadius: BorderRadius.circular(AppTokens.radiusM),
+        ),
+        child: Icon(Icons.delete, color: theme.colorScheme.onError),
+      ),
+      confirmDismiss: (_) async {
+        onDelete();
+        return false;
+      },
+      child: GlassPanel(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppTokens.space8,
+          vertical: AppTokens.space8,
+        ),
+        semanticLabel:
+            '${task.title}, ${due ?? 'no due date'}, '
+            '${_priorityLabel(priority)} priority, '
+            '${task.done ? 'done' : 'pending'}',
+        child: Row(
+          children: [
+            Checkbox(
+              value: task.done,
+              onChanged: (_) => onToggle(),
+              semanticLabel: task.done
+                  ? 'Mark ${task.title} as not done'
+                  : 'Mark ${task.title} as done',
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    task.title,
+                    style: AppTypography.cardTitle.copyWith(
+                      decoration: task.done ? TextDecoration.lineThrough : null,
+                      color: task.done
+                          ? theme.colorScheme.onSurfaceVariant
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(height: AppTokens.space4),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.event_outlined,
+                        size: 14,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: AppTokens.space4),
+                      Expanded(
+                        child: Text(
+                          due == null ? 'No due date' : 'Due $due',
+                          style: AppTypography.bodySmall.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                      GlassStatusBadge(
+                        tone: _toneFor(priority),
+                        label: _priorityLabel(priority),
+                        icon: _iconFor(priority),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              tooltip: 'Delete task',
+              onPressed: onDelete,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Add-task form shown inside the glass dialog. Owns its
+/// [TextEditingController] and disposes it in its own [State.dispose] —
+/// disposing it from the caller right after `showDialog` returns breaks
+/// the field while the pop animation runs.
+///
+/// Validation is local: an empty name shows "Enter a task name" under
+/// the field and keeps the dialog open; a valid name pops the trimmed
+/// title back to the caller.
+class _AddTaskForm extends StatefulWidget {
+  const _AddTaskForm();
+
+  @override
+  State<_AddTaskForm> createState() => _AddTaskFormState();
+}
+
+class _AddTaskFormState extends State<_AddTaskForm> {
   final _controller = TextEditingController();
-  final _formKey = GlobalKey<FormState>();
+  String? _error;
 
   @override
   void dispose() {
@@ -440,39 +529,43 @@ class _AddTaskDialogState extends State<_AddTaskDialog> {
     super.dispose();
   }
 
+  void _submit() {
+    final text = _controller.text.trim();
+    if (text.isEmpty) {
+      setState(() => _error = 'Enter a task name');
+      return;
+    }
+    Navigator.of(context).pop(text);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Add a task'),
-      content: Form(
-        key: _formKey,
-        child: TextFormField(
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        GlassInputField(
           controller: _controller,
+          label: 'Task',
+          hint: 'e.g. Revise chapter 5',
+          errorText: _error,
+          textInputAction: TextInputAction.done,
           autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Task',
-            hintText: 'e.g. Revise chapter 5',
-          ),
-          validator: (value) {
-            if (value == null || value.trim().isEmpty) {
-              return 'Enter a task name';
-            }
-            return null;
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
           },
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () {
-            if (_formKey.currentState?.validate() ?? false) {
-              Navigator.of(context).pop(_controller.text.trim());
-            }
-          },
-          child: const Text('Add'),
+        const SizedBox(height: AppTokens.space16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            const SizedBox(width: AppTokens.space8),
+            FilledButton(onPressed: _submit, child: const Text('Add')),
+          ],
         ),
       ],
     );
