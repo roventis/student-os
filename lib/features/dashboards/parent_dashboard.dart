@@ -6,11 +6,10 @@ import '../../core/demo_data.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../core/utils/academic_calc.dart';
-import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/metric_card.dart';
-import '../../shared/widgets/page_header.dart';
+import '../../shared/widgets/glass/glass.dart';
+import 'dashboard_widgets.dart';
 
 /// Parent dashboard: reassuring, clear and simple. Only the linked student
 /// ([DemoData.studentName]) — no unrelated records. Linked-student profile,
@@ -31,12 +30,15 @@ class ParentDashboard extends StatelessWidget {
       attended: DemoData.attendanceAttended,
       total: DemoData.attendanceTotal,
     );
+    final marksSummary = DemoData.linkedStudentMarks
+        .map((m) => '${m.subject} ${m.score} out of ${m.total}')
+        .join(', ');
 
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PageHeader(
+          GlassDashboardHeader(
             eyebrow: 'Parent',
             title: 'Good morning, Parent',
             subtitle: 'Linked student · ${DemoData.institutionName}',
@@ -49,53 +51,24 @@ class ParentDashboard extends StatelessWidget {
           const SizedBox(height: AppTokens.space16),
           const DemoBanner(),
           const SizedBox(height: AppTokens.space16),
-          AppCard(
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: theme.colorScheme.primaryContainer,
-                  child: Text(
-                    'AS',
-                    style: AppTypography.cardTitle.copyWith(
-                      color: theme.colorScheme.onPrimaryContainer,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: AppTokens.space16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        DemoData.studentName,
-                        style: AppTypography.cardTitle,
-                      ),
-                      const SizedBox(height: AppTokens.space4),
-                      Text(
-                        'B.Tech CSE · Section A',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                      Text(
-                        'Admission no. RIT-2024-011',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const StatusBadge(tone: BadgeTone.success, label: 'On track'),
-              ],
+          GlassProfileCard(
+            name: DemoData.studentName,
+            initials: 'AS',
+            subtitle: 'B.Tech CSE · Section A\nAdmission no. RIT-2024-011',
+            trailing: const GlassStatusBadge(
+              tone: BadgeTone.success,
+              label: 'On track',
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
+          GlassCard(
+            semanticLabel:
+                'Attendance ${pct.toStringAsFixed(0)} percent, '
+                '${DemoData.attendanceAttended} of '
+                '${DemoData.attendanceTotal} classes attended',
             child: Row(
               children: [
-                AnimatedProgressRing(
+                GlassProgressIndicator.circular(
                   value: pct / 100,
                   semanticLabel: 'Attendance',
                 ),
@@ -117,7 +90,7 @@ class ParentDashboard extends StatelessWidget {
                       Text(
                         'Above the 75% minimum — no action needed',
                         style: AppTypography.bodySmall.copyWith(
-                          color: theme.colorScheme.primary,
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -130,33 +103,33 @@ class ParentDashboard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: StatCard(
-                  label: 'Attendance',
-                  value: '${pct.toStringAsFixed(0)}%',
+                child: GlassStatTile(
                   icon: Icons.how_to_reg_outlined,
-                  subtext:
+                  label: 'Attendance',
+                  value:
                       '${DemoData.attendanceAttended}/'
-                      '${DemoData.attendanceTotal} classes',
+                      '${DemoData.attendanceTotal}',
+                  subtext: 'classes attended',
                 ),
               ),
               const SizedBox(width: AppTokens.space12),
               Expanded(
-                child: StatCard(
+                child: GlassStatTile(
+                  icon: Icons.payments_outlined,
                   label: 'Fee balance',
                   value: inr.format(DemoData.parentFeeBalance),
-                  icon: Icons.payments_outlined,
                   subtext: 'Due 15 Dec 2026',
                 ),
               ),
             ],
           ),
           const SizedBox(height: AppTokens.space24),
-          const SectionHeader(title: "Today's classes"),
+          const GlassSectionHeader(title: "Today's classes"),
           const SizedBox(height: AppTokens.space12),
           for (var i = 0; i < DemoData.todaysClasses.length; i++)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: TimetableItem(
+              child: GlassTimetableRow(
                 startTime: DemoData.todaysClasses[i].start,
                 endTime: DemoData.todaysClasses[i].end,
                 subject: DemoData.todaysClasses[i].subject,
@@ -166,50 +139,36 @@ class ParentDashboard extends StatelessWidget {
               ),
             ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Upcoming exams'),
+          const GlassSectionHeader(title: 'Upcoming exams'),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(AppTokens.radiusS),
+          const GlassExamCountdownCard(),
+          const SizedBox(height: AppTokens.space12),
+          const GlassSectionHeader(title: 'Recent marks'),
+          const SizedBox(height: AppTokens.space12),
+          GlassChartContainer(
+            title: 'Marks by subject',
+            subtitle: 'Marks out of 50 · Internal assessment 1 (demo data)',
+            child: GlassBarChart(
+              maxValue: 50,
+              semanticSummary: 'Recent marks, marks out of 50: $marksSummary.',
+              bars: [
+                for (final mark in DemoData.linkedStudentMarks)
+                  GlassBarData(
+                    label: mark.subject,
+                    value: mark.score.toDouble(),
+                    displayValue: '${mark.score}/50',
                   ),
-                  child: Icon(
-                    Icons.hourglass_top,
-                    color: theme.colorScheme.onPrimaryContainer,
-                  ),
-                ),
-                const SizedBox(width: AppTokens.space12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(DemoData.examName, style: AppTypography.cardTitle),
-                      const SizedBox(height: AppTokens.space4),
-                      Text(
-                        '${DemoData.examCountdownDays} days to go · '
-                        'Mid-term timetable published 08 Dec 2026',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
               ],
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Recent marks'),
-          const SizedBox(height: AppTokens.space12),
           for (final mark in DemoData.linkedStudentMarks)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: AppCard(
+              child: GlassPanel(
+                semanticLabel:
+                    '${mark.subject}: ${mark.score} out of ${mark.total}, '
+                    'grade ${letterGrade(mark.score / mark.total * 100)}',
                 child: Row(
                   children: [
                     Expanded(
@@ -220,16 +179,16 @@ class ParentDashboard extends StatelessWidget {
                       style: AppTypography.label,
                     ),
                     const SizedBox(width: AppTokens.space8),
-                    Chip(
-                      label: Text(letterGrade(mark.score / mark.total * 100)),
-                      visualDensity: VisualDensity.compact,
+                    GlassStatusBadge(
+                      tone: BadgeTone.neutral,
+                      label: letterGrade(mark.score / mark.total * 100),
                     ),
                   ],
                 ),
               ),
             ),
           const SizedBox(height: AppTokens.space12),
-          SectionHeader(
+          GlassSectionHeader(
             title: 'Announcements',
             actionLabel: 'All',
             onAction: () => context.push('/notifications'),
@@ -238,7 +197,7 @@ class ParentDashboard extends StatelessWidget {
           for (final announcement in DemoData.announcements)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: AnnouncementCard(
+              child: GlassAnnouncementRow(
                 title: announcement.title,
                 body: announcement.body,
                 date: announcement.date,

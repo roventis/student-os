@@ -4,10 +4,10 @@ import 'package:go_router/go_router.dart';
 import '../../core/demo_data.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
-import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/page_header.dart';
+import '../../shared/widgets/glass/glass.dart';
+import 'dashboard_widgets.dart';
 
 /// HOD dashboard: department scope — department overview, faculty
 /// assignments, class performance, subject attendance, pending approvals
@@ -31,12 +31,26 @@ class HodDashboard extends StatelessWidget {
     for (final cls in DemoData.weeklyTimetable) {
       subjects.add(cls.subject.replaceAll(' Lab', ''));
     }
+    // Sessions per week per faculty, derived from the demo timetable.
+    final loadByFaculty = <String, int>{};
+    for (final cls in DemoData.weeklyTimetable) {
+      loadByFaculty[cls.faculty] = (loadByFaculty[cls.faculty] ?? 0) + 1;
+    }
+    String shortName(String name) =>
+        name.replaceFirst('Dr. ', '').replaceFirst('Prof. ', '');
+    final loadSummary = loadByFaculty.entries
+        .map((e) => '${e.key}: ${e.value} sessions per week')
+        .join(', ');
+    final maxLoad = loadByFaculty.values.fold<int>(
+      1,
+      (max, v) => v > max ? v : max,
+    );
 
     return SingleChildScrollView(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PageHeader(
+          GlassDashboardHeader(
             eyebrow: 'Head of Department',
             title: 'Good morning, Head of Department',
             subtitle: 'Computer Science Department',
@@ -52,7 +66,7 @@ class HodDashboard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: StatCard(
+                child: GlassMetricCard(
                   label: 'Subjects',
                   value: '${subjects.length}',
                   icon: Icons.book_outlined,
@@ -61,7 +75,7 @@ class HodDashboard extends StatelessWidget {
               ),
               const SizedBox(width: AppTokens.space12),
               Expanded(
-                child: StatCard(
+                child: GlassMetricCard(
                   label: 'Faculty',
                   value: '${byFaculty.length}',
                   icon: Icons.group_outlined,
@@ -74,7 +88,7 @@ class HodDashboard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: StatCard(
+                child: GlassMetricCard(
                   label: 'Students in Section A',
                   value: '${DemoData.classStudents.length}',
                   icon: Icons.school_outlined,
@@ -83,7 +97,7 @@ class HodDashboard extends StatelessWidget {
               ),
               const SizedBox(width: AppTokens.space12),
               Expanded(
-                child: StatCard(
+                child: GlassMetricCard(
                   label: 'Class average',
                   value: '${DemoData.classAverage.toStringAsFixed(1)}%',
                   icon: Icons.bar_chart_outlined,
@@ -93,20 +107,22 @@ class HodDashboard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppTokens.space24),
-          const SectionHeader(title: 'Faculty assignments'),
+          const GlassSectionHeader(title: 'Faculty assignments'),
           const SizedBox(height: AppTokens.space12),
           for (final entry in byFaculty.entries)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: FacultyCard(
+              child: GlassPersonRow(
                 name: entry.key,
-                department: entry.value.join(' · '),
+                // Dedupe: a faculty teaches the same subject on several
+                // days; list each subject once, in timetable order.
+                detail: entry.value.toSet().join(' · '),
               ),
             ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Class performance'),
+          const GlassSectionHeader(title: 'Class performance'),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
+          GlassCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -120,21 +136,15 @@ class HodDashboard extends StatelessWidget {
                     ),
                     Text(
                       'Avg ${DemoData.classAverage.toStringAsFixed(1)}%',
-                      style: AppTypography.metricSmall.copyWith(
-                        color: theme.colorScheme.primary,
-                      ),
+                      style: AppTypography.metricSmall,
                     ),
                   ],
                 ),
                 const SizedBox(height: AppTokens.space12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-                  child: LinearProgressIndicator(
-                    value: DemoData.classAverage / 100,
-                    minHeight: 8,
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                    color: theme.colorScheme.primary,
-                  ),
+                GlassProgressIndicator(
+                  value: DemoData.classAverage / 100,
+                  semanticLabel:
+                      'Class average ${DemoData.classAverage.toStringAsFixed(1)} percent',
                 ),
                 const SizedBox(height: AppTokens.space8),
                 Text(
@@ -148,9 +158,26 @@ class HodDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Subject attendance'),
+          GlassChartContainer(
+            title: 'Faculty teaching load',
+            subtitle: 'Sessions per week · derived from the demo timetable',
+            child: GlassBarChart(
+              maxValue: maxLoad.toDouble(),
+              semanticSummary: 'Faculty teaching load: $loadSummary.',
+              bars: [
+                for (final entry in loadByFaculty.entries)
+                  GlassBarData(
+                    label: shortName(entry.key),
+                    value: entry.value.toDouble(),
+                    displayValue: '${entry.value}',
+                  ),
+              ],
+            ),
+          ),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
+          const GlassSectionHeader(title: 'Subject attendance'),
+          const SizedBox(height: AppTokens.space12),
+          GlassCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -164,21 +191,16 @@ class HodDashboard extends StatelessWidget {
                     ),
                     Text(
                       '${DemoData.institutionAttendance.toStringAsFixed(1)}%',
-                      style: AppTypography.metricSmall.copyWith(
-                        color: theme.colorScheme.primary,
-                      ),
+                      style: AppTypography.metricSmall,
                     ),
                   ],
                 ),
                 const SizedBox(height: AppTokens.space12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-                  child: LinearProgressIndicator(
-                    value: DemoData.institutionAttendance / 100,
-                    minHeight: 8,
-                    backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                    color: theme.colorScheme.primary,
-                  ),
+                GlassProgressIndicator(
+                  value: DemoData.institutionAttendance / 100,
+                  semanticLabel:
+                      'Institution attendance today '
+                      '${DemoData.institutionAttendance.toStringAsFixed(1)} percent',
                 ),
                 const SizedBox(height: AppTokens.space8),
                 Text(
@@ -193,16 +215,15 @@ class HodDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Pending approvals'),
+          const GlassSectionHeader(title: 'Pending approvals'),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
+          GlassCard(
             child: Column(
               children: [
                 _ApprovalRow(
                   icon: Icons.event_busy_outlined,
                   title: 'Faculty leave requests',
                   detail: '2 requests awaiting approval',
-                  tone: BadgeTone.warning,
                   badge: 'Pending',
                 ),
                 const Divider(height: AppTokens.space24),
@@ -210,50 +231,16 @@ class HodDashboard extends StatelessWidget {
                   icon: Icons.meeting_room_outlined,
                   title: 'Mid-term hall allocation',
                   detail: 'Pending for 6 rooms',
-                  tone: BadgeTone.warning,
                   badge: 'Pending',
                 ),
               ],
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Examination preparation'),
+          const GlassSectionHeader(title: 'Examination preparation'),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(AppTokens.radiusS),
-                  ),
-                  child: Icon(
-                    Icons.hourglass_top,
-                    color: theme.colorScheme.onPrimaryContainer,
-                  ),
-                ),
-                const SizedBox(width: AppTokens.space12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(DemoData.examName, style: AppTypography.cardTitle),
-                      const SizedBox(height: AppTokens.space4),
-                      Text(
-                        '${DemoData.examCountdownDays} days to go · '
-                        'Mid-term timetable published 08 Dec 2026 · '
-                        'Hall allocation pending for 6 rooms',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
+          const GlassExamCountdownCard(
+            note: 'Hall allocation pending for 6 rooms',
           ),
         ],
       ),
@@ -266,14 +253,12 @@ class _ApprovalRow extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.detail,
-    required this.tone,
     required this.badge,
   });
 
   final IconData icon;
   final String title;
   final String detail;
-  final BadgeTone tone;
   final String badge;
 
   @override
@@ -281,7 +266,7 @@ class _ApprovalRow extends StatelessWidget {
     final theme = Theme.of(context);
     return Row(
       children: [
-        Icon(icon, color: theme.colorScheme.primary),
+        GlassIconChip(icon: icon),
         const SizedBox(width: AppTokens.space12),
         Expanded(
           child: Column(
@@ -298,7 +283,7 @@ class _ApprovalRow extends StatelessWidget {
             ],
           ),
         ),
-        StatusBadge(tone: tone, label: badge),
+        const GlassStatusBadge(tone: BadgeTone.warning, label: 'Pending'),
       ],
     );
   }

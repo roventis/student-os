@@ -5,11 +5,11 @@ import 'package:intl/intl.dart';
 import '../../core/demo_data.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
-import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/page_header.dart';
+import '../../shared/widgets/glass/glass.dart';
 import '../../shared/widgets/states.dart';
+import 'dashboard_widgets.dart';
 
 /// Principal dashboard: leadership overview — institution-wide academic
 /// summary, attendance overview, faculty activity, performance snapshot,
@@ -32,7 +32,7 @@ class PrincipalDashboard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PageHeader(
+          GlassDashboardHeader(
             eyebrow: 'Principal',
             title: 'Good morning, Principal',
             subtitle: '${DemoData.institutionName} · Academic oversight',
@@ -48,7 +48,7 @@ class PrincipalDashboard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: StatCard(
+                child: GlassMetricCard(
                   label: 'Total students',
                   value: NumberFormat.decimalPattern(
                     'en_IN',
@@ -59,7 +59,7 @@ class PrincipalDashboard extends StatelessWidget {
               ),
               const SizedBox(width: AppTokens.space12),
               Expanded(
-                child: StatCard(
+                child: GlassMetricCard(
                   label: 'Faculty',
                   value: '${DemoData.totalFaculty}',
                   icon: Icons.group_outlined,
@@ -72,7 +72,7 @@ class PrincipalDashboard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: StatCard(
+                child: GlassMetricCard(
                   label: 'Attendance today',
                   value:
                       '${DemoData.institutionAttendance.toStringAsFixed(1)}%',
@@ -82,7 +82,7 @@ class PrincipalDashboard extends StatelessWidget {
               ),
               const SizedBox(width: AppTokens.space12),
               Expanded(
-                child: StatCard(
+                child: GlassMetricCard(
                   label: 'Fee collection',
                   value: '${DemoData.feeCollectedPercent.toStringAsFixed(0)}%',
                   icon: Icons.payments_outlined,
@@ -94,33 +94,23 @@ class PrincipalDashboard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppTokens.space24),
-          const SectionHeader(title: 'Pending institutional actions'),
+          const GlassSectionHeader(title: 'Pending institutional actions'),
           const SizedBox(height: AppTokens.space12),
           for (final alert in DemoData.academicAlerts)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: AppCard(
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.warning_amber_outlined,
-                      color: theme.colorScheme.tertiary,
-                    ),
-                    const SizedBox(width: AppTokens.space12),
-                    Expanded(child: Text(alert, style: AppTypography.body)),
-                    const SizedBox(width: AppTokens.space8),
-                    const StatusBadge(
-                      tone: BadgeTone.warning,
-                      label: 'Action needed',
-                    ),
-                  ],
+              child: GlassAlertRow(
+                text: alert,
+                trailing: const GlassStatusBadge(
+                  tone: BadgeTone.warning,
+                  label: 'Action needed',
                 ),
               ),
             ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Faculty activity'),
+          const GlassSectionHeader(title: 'Faculty activity'),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
+          GlassCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -132,7 +122,7 @@ class PrincipalDashboard extends StatelessWidget {
                         style: AppTypography.cardTitle,
                       ),
                     ),
-                    const StatusBadge(
+                    const GlassStatusBadge(
                       tone: BadgeTone.warning,
                       label: '2 leave requests',
                     ),
@@ -151,26 +141,62 @@ class PrincipalDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Performance trends'),
+          const GlassSectionHeader(title: 'Performance trends'),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
+          GlassChartContainer(
+            title: 'Performance snapshot',
+            subtitle:
+                'Percentage (%) · current snapshot from demo data, not a '
+                'trend',
+            child: GlassBarChart(
+              maxValue: 100,
+              semanticSummary:
+                  'Performance snapshot, in percent: institution attendance '
+                  '${DemoData.institutionAttendance.toStringAsFixed(1)}, '
+                  'class average '
+                  '${DemoData.classAverage.toStringAsFixed(1)}, fee '
+                  'collection '
+                  '${DemoData.feeCollectedPercent.toStringAsFixed(0)}.',
+              bars: [
+                GlassBarData(
+                  label: 'Attendance',
+                  value: DemoData.institutionAttendance,
+                  displayValue:
+                      '${DemoData.institutionAttendance.toStringAsFixed(1)}%',
+                ),
+                GlassBarData(
+                  label: 'Class avg.',
+                  value: DemoData.classAverage,
+                  displayValue: '${DemoData.classAverage.toStringAsFixed(1)}%',
+                ),
+                GlassBarData(
+                  label: 'Fees',
+                  value: DemoData.feeCollectedPercent,
+                  displayValue:
+                      '${DemoData.feeCollectedPercent.toStringAsFixed(0)}%',
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppTokens.space12),
+          GlassCard(
             child: Column(
               children: [
-                _SummaryBar(
+                GlassSummaryBar(
                   label: 'Institution attendance',
                   value:
                       '${DemoData.institutionAttendance.toStringAsFixed(1)}%',
                   progress: DemoData.institutionAttendance / 100,
                 ),
                 const SizedBox(height: AppTokens.space16),
-                _SummaryBar(
+                GlassSummaryBar(
                   label: 'Class average · Section A (demo class)',
                   value: '${DemoData.classAverage.toStringAsFixed(1)}%',
                   progress: DemoData.classAverage / 100,
                 ),
                 const SizedBox(height: AppTokens.space16),
-                _SummaryBar(
-                  label: 'Fee collection',
+                GlassSummaryBar(
+                  label: 'Fees collected',
                   value: '${DemoData.feeCollectedPercent.toStringAsFixed(0)}%',
                   progress: DemoData.feeCollectedPercent / 100,
                 ),
@@ -186,9 +212,9 @@ class PrincipalDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Department comparison'),
+          const GlassSectionHeader(title: 'Department comparison'),
           const SizedBox(height: AppTokens.space12),
-          const AppCard(
+          const GlassCard(
             child: EmptyState(
               icon: Icons.bar_chart_outlined,
               title: 'Department comparison not available in demo',
@@ -199,7 +225,7 @@ class PrincipalDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          SectionHeader(
+          GlassSectionHeader(
             title: 'Announcements',
             actionLabel: 'All',
             onAction: () => context.push('/notifications'),
@@ -208,7 +234,7 @@ class PrincipalDashboard extends StatelessWidget {
           for (final announcement in DemoData.announcements)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: AnnouncementCard(
+              child: GlassAnnouncementRow(
                 title: announcement.title,
                 body: announcement.body,
                 date: announcement.date,
@@ -218,50 +244,6 @@ class PrincipalDashboard extends StatelessWidget {
             ),
         ],
       ),
-    );
-  }
-}
-
-/// Label + value + LinearProgressIndicator summary row. No chart package.
-class _SummaryBar extends StatelessWidget {
-  const _SummaryBar({
-    required this.label,
-    required this.value,
-    required this.progress,
-  });
-
-  final String label;
-  final String value;
-  final double progress;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(child: Text(label, style: AppTypography.cardTitle)),
-            Text(
-              value,
-              style: AppTypography.label.copyWith(
-                color: theme.colorScheme.primary,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppTokens.space8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-          child: LinearProgressIndicator(
-            value: progress.clamp(0.0, 1.0),
-            minHeight: 8,
-            backgroundColor: theme.colorScheme.surfaceContainerHighest,
-            color: theme.colorScheme.primary,
-          ),
-        ),
-      ],
     );
   }
 }

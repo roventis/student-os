@@ -5,10 +5,10 @@ import 'package:intl/intl.dart';
 import '../../core/demo_data.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
-import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/page_header.dart';
+import '../../shared/widgets/glass/glass.dart';
+import 'dashboard_widgets.dart';
 
 /// Super admin dashboard: platform-management concept only. Institution
 /// overview, platform-health placeholder, institution onboarding overview,
@@ -31,7 +31,7 @@ class SuperAdminDashboard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PageHeader(
+          GlassDashboardHeader(
             eyebrow: 'Super Admin',
             title: 'Good morning, Super Admin',
             subtitle: 'Platform overview · All institutions',
@@ -47,7 +47,7 @@ class SuperAdminDashboard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: StatCard(
+                child: GlassMetricCard(
                   label: 'Institutions',
                   value: '1',
                   icon: Icons.domain_outlined,
@@ -56,7 +56,7 @@ class SuperAdminDashboard extends StatelessWidget {
               ),
               const SizedBox(width: AppTokens.space12),
               Expanded(
-                child: StatCard(
+                child: GlassMetricCard(
                   label: 'Total users',
                   value: NumberFormat.decimalPattern(
                     'en_IN',
@@ -71,7 +71,7 @@ class SuperAdminDashboard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: StatCard(
+                child: GlassMetricCard(
                   label: 'Total students',
                   value: NumberFormat.decimalPattern(
                     'en_IN',
@@ -82,7 +82,7 @@ class SuperAdminDashboard extends StatelessWidget {
               ),
               const SizedBox(width: AppTokens.space12),
               Expanded(
-                child: StatCard(
+                child: GlassMetricCard(
                   label: 'Faculty',
                   value: '${DemoData.totalFaculty}',
                   icon: Icons.badge_outlined,
@@ -92,17 +92,20 @@ class SuperAdminDashboard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppTokens.space24),
-          const SectionHeader(title: 'Platform health'),
+          const GlassSectionHeader(title: 'Platform health'),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
+          GlassCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Row(
                   children: [
-                    StatusBadge(tone: BadgeTone.info, label: 'Not connected'),
+                    GlassStatusBadge(
+                      tone: BadgeTone.info,
+                      label: 'Not connected',
+                    ),
                     SizedBox(width: AppTokens.space8),
-                    StatusBadge(
+                    GlassStatusBadge(
                       tone: BadgeTone.neutral,
                       label: 'Demo placeholder',
                     ),
@@ -122,9 +125,9 @@ class SuperAdminDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Institution onboarding'),
+          const GlassSectionHeader(title: 'Institution onboarding'),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
+          GlassCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -157,9 +160,34 @@ class SuperAdminDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'User management'),
+          GlassChartContainer(
+            title: 'Demo users by role',
+            subtitle: 'Users (count) · demo institution',
+            child: GlassBarChart(
+              maxValue: DemoData.totalStudents.toDouble(),
+              semanticSummary:
+                  'Demo users by role: ${DemoData.totalStudents} students, '
+                  '${DemoData.totalFaculty} faculty.',
+              bars: [
+                GlassBarData(
+                  label: 'Students',
+                  value: DemoData.totalStudents.toDouble(),
+                  displayValue: NumberFormat.decimalPattern(
+                    'en_IN',
+                  ).format(DemoData.totalStudents),
+                ),
+                GlassBarData(
+                  label: 'Faculty',
+                  value: DemoData.totalFaculty.toDouble(),
+                  displayValue: '${DemoData.totalFaculty}',
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
+          const GlassSectionHeader(title: 'User management'),
+          const SizedBox(height: AppTokens.space12),
+          GlassCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -189,7 +217,31 @@ class SuperAdminDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          SectionHeader(
+          const GlassSectionHeader(title: 'Platform configuration'),
+          const SizedBox(height: AppTokens.space12),
+          GlassCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const GlassStatusBadge(
+                  tone: BadgeTone.info,
+                  label: 'Backend not connected yet',
+                ),
+                const SizedBox(height: AppTokens.space12),
+                Text(
+                  'Platform configuration (roles, permissions, feature '
+                  'flags) arrives with the Phase 2 backend. Nothing here '
+                  'changes a live system — there is none connected in '
+                  'Phase 1.',
+                  style: AppTypography.body.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppTokens.space12),
+          GlassSectionHeader(
             title: 'System announcements',
             actionLabel: 'All',
             onAction: () => context.push('/notifications'),
@@ -198,7 +250,7 @@ class SuperAdminDashboard extends StatelessWidget {
           for (final announcement in DemoData.announcements)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: AnnouncementCard(
+              child: GlassAnnouncementRow(
                 title: announcement.title,
                 body: announcement.body,
                 date: announcement.date,

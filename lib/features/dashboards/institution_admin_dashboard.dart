@@ -5,14 +5,12 @@ import 'package:intl/intl.dart';
 import '../../core/demo_data.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
-import '../../shared/widgets/app_card.dart';
-import '../../shared/widgets/buttons.dart';
-import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/page_header.dart';
+import '../../shared/widgets/glass/glass.dart';
+import 'dashboard_widgets.dart';
 
 /// Institution admin dashboard: people and money at a glance — student and
-/// faculty totals, attendance and fee-collection summary bars, department
+/// faculty totals, attendance and fee-collection charts, department
 /// summary, academic calendar, academic alerts, announcements and quick
 /// navigation.
 ///
@@ -31,7 +29,7 @@ class InstitutionAdminDashboard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          PageHeader(
+          GlassDashboardHeader(
             eyebrow: 'Institution Admin',
             title: 'Good morning, Institution Admin',
             subtitle: '${DemoData.institutionName} · ${DemoData.academicYear}',
@@ -47,7 +45,7 @@ class InstitutionAdminDashboard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: StatCard(
+                child: GlassMetricCard(
                   label: 'Total students',
                   value: NumberFormat.decimalPattern(
                     'en_IN',
@@ -58,7 +56,7 @@ class InstitutionAdminDashboard extends StatelessWidget {
               ),
               const SizedBox(width: AppTokens.space12),
               Expanded(
-                child: StatCard(
+                child: GlassMetricCard(
                   label: 'Faculty',
                   value: '${DemoData.totalFaculty}',
                   icon: Icons.group_outlined,
@@ -71,7 +69,7 @@ class InstitutionAdminDashboard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: StatCard(
+                child: GlassMetricCard(
                   label: 'Attendance today',
                   value:
                       '${DemoData.institutionAttendance.toStringAsFixed(1)}%',
@@ -81,7 +79,7 @@ class InstitutionAdminDashboard extends StatelessWidget {
               ),
               const SizedBox(width: AppTokens.space12),
               Expanded(
-                child: StatCard(
+                child: GlassMetricCard(
                   label: 'Fee collection',
                   value: '${DemoData.feeCollectedPercent.toStringAsFixed(0)}%',
                   icon: Icons.payments_outlined,
@@ -93,19 +91,51 @@ class InstitutionAdminDashboard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppTokens.space24),
-          const SectionHeader(title: 'Institution overview'),
+          const GlassSectionHeader(title: 'Institution overview'),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
+          GlassChartContainer(
+            title: 'Attendance analytics',
+            subtitle:
+                'Percentage (%) · today vs the 90% goal and the 75% minimum '
+                '(demo data)',
+            child: GlassBarChart(
+              maxValue: 100,
+              semanticSummary:
+                  'Attendance analytics, in percent: today '
+                  '${DemoData.institutionAttendance.toStringAsFixed(1)}, '
+                  'goal 90, minimum 75.',
+              bars: [
+                GlassBarData(
+                  label: 'Today',
+                  value: DemoData.institutionAttendance,
+                  displayValue:
+                      '${DemoData.institutionAttendance.toStringAsFixed(1)}%',
+                ),
+                const GlassBarData(
+                  label: 'Goal',
+                  value: 90,
+                  displayValue: '90%',
+                ),
+                const GlassBarData(
+                  label: 'Minimum',
+                  value: 75,
+                  displayValue: '75%',
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppTokens.space12),
+          GlassCard(
             child: Column(
               children: [
-                _SummaryBar(
-                  label: 'Attendance today',
+                GlassSummaryBar(
+                  label: 'Attendance',
                   value:
                       '${DemoData.institutionAttendance.toStringAsFixed(1)}%',
                   progress: DemoData.institutionAttendance / 100,
                 ),
                 const SizedBox(height: AppTokens.space16),
-                _SummaryBar(
+                GlassSummaryBar(
                   label: 'Fees collected',
                   value:
                       '${DemoData.feeCollectedPercent.toStringAsFixed(0)}% · '
@@ -117,9 +147,9 @@ class InstitutionAdminDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Departments'),
+          const GlassSectionHeader(title: 'Departments'),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
+          GlassCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -133,9 +163,7 @@ class InstitutionAdminDashboard extends StatelessWidget {
                     ),
                     Text(
                       '${DemoData.totalFaculty} faculty',
-                      style: AppTypography.label.copyWith(
-                        color: theme.colorScheme.primary,
-                      ),
+                      style: AppTypography.label,
                     ),
                   ],
                 ),
@@ -152,9 +180,9 @@ class InstitutionAdminDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Academic calendar'),
+          const GlassSectionHeader(title: 'Academic calendar'),
           const SizedBox(height: AppTokens.space12),
-          AppCard(
+          GlassCard(
             child: Column(
               children: [
                 _CalendarRow(
@@ -179,26 +207,15 @@ class InstitutionAdminDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Academic alerts'),
+          const GlassSectionHeader(title: 'Academic alerts'),
           const SizedBox(height: AppTokens.space12),
           for (final alert in DemoData.academicAlerts)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: AppCard(
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.warning_amber_outlined,
-                      color: theme.colorScheme.tertiary,
-                    ),
-                    const SizedBox(width: AppTokens.space12),
-                    Expanded(child: Text(alert, style: AppTypography.body)),
-                  ],
-                ),
-              ),
+              child: GlassAlertRow(text: alert),
             ),
           const SizedBox(height: AppTokens.space12),
-          SectionHeader(
+          GlassSectionHeader(
             title: 'Announcements',
             actionLabel: 'All',
             onAction: () => context.push('/notifications'),
@@ -207,7 +224,7 @@ class InstitutionAdminDashboard extends StatelessWidget {
           for (final announcement in DemoData.announcements)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: AnnouncementCard(
+              child: GlassAnnouncementRow(
                 title: announcement.title,
                 body: announcement.body,
                 date: announcement.date,
@@ -216,73 +233,25 @@ class InstitutionAdminDashboard extends StatelessWidget {
               ),
             ),
           const SizedBox(height: AppTokens.space12),
-          const SectionHeader(title: 'Quick navigation'),
+          const GlassSectionHeader(title: 'Quick navigation'),
           const SizedBox(height: AppTokens.space12),
           Row(
             children: [
-              Expanded(
-                child: SecondaryButton(
-                  label: 'Notifications',
-                  icon: Icons.notifications_outlined,
-                  onPressed: () => context.push('/notifications'),
-                ),
+              GlassQuickActionTile(
+                icon: Icons.notifications_outlined,
+                label: 'Notifications',
+                onTap: () => context.push('/notifications'),
               ),
               const SizedBox(width: AppTokens.space12),
-              Expanded(
-                child: SecondaryButton(
-                  label: 'Schedule',
-                  icon: Icons.calendar_today_outlined,
-                  onPressed: () => context.go('/schedule'),
-                ),
+              GlassQuickActionTile(
+                icon: Icons.calendar_today_outlined,
+                label: 'Schedule',
+                onTap: () => context.go('/schedule'),
               ),
             ],
           ),
         ],
       ),
-    );
-  }
-}
-
-/// Label + value + LinearProgressIndicator summary row. No chart package.
-class _SummaryBar extends StatelessWidget {
-  const _SummaryBar({
-    required this.label,
-    required this.value,
-    required this.progress,
-  });
-
-  final String label;
-  final String value;
-  final double progress;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(child: Text(label, style: AppTypography.cardTitle)),
-            Text(
-              value,
-              style: AppTypography.label.copyWith(
-                color: theme.colorScheme.primary,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: AppTokens.space8),
-        ClipRRect(
-          borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-          child: LinearProgressIndicator(
-            value: progress.clamp(0.0, 1.0),
-            minHeight: 8,
-            backgroundColor: theme.colorScheme.surfaceContainerHighest,
-            color: theme.colorScheme.primary,
-          ),
-        ),
-      ],
     );
   }
 }
@@ -303,7 +272,7 @@ class _CalendarRow extends StatelessWidget {
     final theme = Theme.of(context);
     return Row(
       children: [
-        Icon(icon, color: theme.colorScheme.primary),
+        GlassIconChip(icon: icon),
         const SizedBox(width: AppTokens.space12),
         Expanded(
           child: Column(
