@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../shared/widgets/demo_banner.dart';
+import '../../shared/widgets/glass/glass.dart';
 
 /// AI Study Assistant — Phase 1 placeholder chat.
 ///
@@ -12,7 +13,9 @@ import '../../shared/widgets/demo_banner.dart';
 /// official records get a refusal that points at the real record screens.
 ///
 /// The canned-reply logic below is unchanged from Phase 1 — only the
-/// presentation changed (bubbles, suggestion chips, typing indicator).
+/// presentation changed (glass bubbles, suggestion chips, typing
+/// indicator, frosted input bar). The demo-only status is shown
+/// prominently at the top and repeated under the input.
 class AiAssistantScreen extends StatefulWidget {
   const AiAssistantScreen({super.key});
 
@@ -129,8 +132,11 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Inside the app shell: transparent so the shell's glass background
+    // shows through the frosted bubbles and input bar.
     return Scaffold(
-      appBar: AppBar(title: const Text('AI Study Assistant')),
+      backgroundColor: Colors.transparent,
+      appBar: const GlassAppBar(title: Text('AI Study Assistant')),
       body: ResponsiveBody(
         padding: const EdgeInsets.fromLTRB(
           AppTokens.space16,
@@ -140,18 +146,19 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         ),
         child: Column(
           children: [
-            Container(
-              width: double.infinity,
+            // Demo-only indicator: frosted strip with an error-coloured
+            // edge and icon — the demo status is never shown by colour
+            // alone, and the text stays onSurface for AA contrast.
+            GlassSurface(
+              variant: GlassVariant.secondary,
+              borderColor: theme.colorScheme.error,
               padding: const EdgeInsets.all(AppTokens.space12),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.errorContainer,
-                borderRadius: BorderRadius.circular(AppTokens.radiusM),
-              ),
               child: Row(
                 children: [
                   Icon(
                     Icons.info_outline,
-                    color: theme.colorScheme.onErrorContainer,
+                    color: theme.colorScheme.error,
+                    semanticLabel: 'Demo only',
                   ),
                   const SizedBox(width: AppTokens.space8),
                   Expanded(
@@ -159,7 +166,6 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                       'AI backend not connected in Phase 1 — answers are '
                       'local demo responses, not live AI.',
                       style: AppTypography.bodySmall.copyWith(
-                        color: theme.colorScheme.onErrorContainer,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -178,7 +184,10 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                   if (_typing && index == _messages.length) {
                     return const Align(
                       alignment: Alignment.centerLeft,
-                      child: _TypingIndicator(),
+                      child: Padding(
+                        padding: EdgeInsets.only(bottom: AppTokens.space8),
+                        child: _TypingIndicator(),
+                      ),
                     );
                   }
                   final message = _messages[index];
@@ -216,13 +225,26 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    decoration: const InputDecoration(
-                      hintText: 'Ask a study question…',
+                  child: GlassSurface(
+                    variant: GlassVariant.secondary,
+                    padding: EdgeInsets.zero,
+                    borderRadius: BorderRadius.circular(AppTokens.radiusInput),
+                    child: TextField(
+                      controller: _controller,
+                      decoration: InputDecoration(
+                        hintText: 'Ask a study question…',
+                        hintStyle: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        border: InputBorder.none,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: AppTokens.space16,
+                          vertical: AppTokens.space12,
+                        ),
+                      ),
+                      textInputAction: TextInputAction.send,
+                      onSubmitted: (_) => _send(),
                     ),
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => _send(),
                   ),
                 ),
                 const SizedBox(width: AppTokens.space8),
@@ -251,60 +273,69 @@ class _MessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final bubble = Container(
-      constraints: const BoxConstraints(maxWidth: 480),
-      margin: const EdgeInsets.only(bottom: AppTokens.space8),
-      padding: const EdgeInsets.symmetric(
-        horizontal: AppTokens.space12,
-        vertical: AppTokens.space12,
-      ),
-      decoration: BoxDecoration(
-        color: fromUser
-            ? theme.colorScheme.primary
-            : theme.colorScheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(
-            fromUser ? AppTokens.radiusM : AppTokens.radiusS,
-          ),
-          topRight: Radius.circular(
-            fromUser ? AppTokens.radiusS : AppTokens.radiusM,
-          ),
-          bottomLeft: const Radius.circular(AppTokens.radiusM),
-          bottomRight: const Radius.circular(AppTokens.radiusM),
-        ),
-      ),
-      child: Text(
-        text,
-        style: AppTypography.body.copyWith(
-          color: fromUser
-              ? theme.colorScheme.onPrimary
-              : theme.colorScheme.onSurface,
-        ),
-      ),
-    );
     if (fromUser) {
-      return Align(alignment: Alignment.centerRight, child: bubble);
-    }
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Container(
-          width: 32,
-          height: 32,
-          decoration: BoxDecoration(
-            color: theme.colorScheme.primaryContainer,
-            shape: BoxShape.circle,
+      // User messages keep the opaque primary fill (a solid bubble, not
+      // a glass surface) so the onPrimary text keeps its full contrast.
+      return Align(
+        alignment: Alignment.centerRight,
+        child: Container(
+          constraints: const BoxConstraints(maxWidth: 480),
+          margin: const EdgeInsets.only(bottom: AppTokens.space8),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppTokens.space12,
+            vertical: AppTokens.space12,
           ),
-          child: Icon(
-            Icons.auto_awesome_outlined,
-            size: 18,
+          decoration: BoxDecoration(
             color: theme.colorScheme.primary,
-            semanticLabel: 'Assistant',
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(AppTokens.radiusM),
+              topRight: Radius.circular(AppTokens.radiusS),
+              bottomLeft: Radius.circular(AppTokens.radiusM),
+              bottomRight: Radius.circular(AppTokens.radiusM),
+            ),
+          ),
+          child: Text(
+            text,
+            style: AppTypography.body.copyWith(
+              color: theme.colorScheme.onPrimary,
+            ),
           ),
         ),
-        const SizedBox(width: AppTokens.space8),
-        Flexible(child: bubble),
-      ],
+      );
+    }
+    // Assistant messages are frosted glass panels with the assistant
+    // avatar chip beside them.
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppTokens.space8),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primaryContainer,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.auto_awesome_outlined,
+              size: 18,
+              color: theme.colorScheme.primary,
+              semanticLabel: 'Assistant',
+            ),
+          ),
+          const SizedBox(width: AppTokens.space8),
+          Flexible(
+            child: GlassPanel(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppTokens.space12,
+                vertical: AppTokens.space12,
+              ),
+              child: Text(text, style: AppTypography.body),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -342,15 +373,10 @@ class _TypingIndicatorState extends State<_TypingIndicator>
     final theme = Theme.of(context);
     return Semantics(
       label: 'Assistant is typing',
-      child: Container(
-        margin: const EdgeInsets.only(bottom: AppTokens.space8),
+      child: GlassPanel(
         padding: const EdgeInsets.symmetric(
           horizontal: AppTokens.space16,
           vertical: AppTokens.space12,
-        ),
-        decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(AppTokens.radiusM),
         ),
         child: AnimatedBuilder(
           animation: _controller,

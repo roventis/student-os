@@ -10,22 +10,45 @@ import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../core/utils/academic_calc.dart';
 import '../../shared/widgets/app_card.dart';
+import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/dialogs.dart';
+import '../../shared/widgets/glass/glass.dart';
 
 /// Profile tab: who is signed in (demo), role, institution, and actions:
 /// switch role, settings, sign out (back to onboarding).
+///
+/// The identity header is a frosted glass profile card; the role is
+/// shown as an info badge (primary body text on glass would fall below
+/// 4.5:1 in dark mode — see DESIGN_SYSTEM §1e). Account and academic
+/// details sit on glass cards.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   Future<void> _signOut(BuildContext context, WidgetRef ref) async {
-    final confirmed = await ConfirmDialog.show(
+    final confirmed = await GlassDialog.show<bool>(
       context,
-      title: 'Sign out?',
-      message:
-          'You will return to onboarding. Your demo role choice will be '
-          'cleared.',
-      confirmLabel: 'Sign out',
+      title: const Text('Sign out?'),
+      content: const Text(
+        'You will return to onboarding. Your demo role choice will be '
+        'cleared.',
+      ),
+      semanticLabel: 'Sign out?',
+      actions: [
+        TextButton(
+          // The dialog lives on the root navigator (showDialog's
+          // useRootNavigator default); the screen sits under go_router's
+          // branch navigator, so a plain Navigator.of(context).pop()
+          // would pop the page, not the dialog.
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop(true),
+          child: const Text('Sign out'),
+        ),
+      ],
     );
     if (confirmed == true) {
       await ref.read(roleProvider.notifier).clear();
@@ -43,8 +66,11 @@ class ProfileScreen extends ConsumerWidget {
         : role == UserRole.parent
         ? 'Parent of ${DemoData.studentName}'
         : DemoData.studentName;
+    // Inside the app shell: transparent so the shell's glass background
+    // shows through the frosted panels.
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
+      backgroundColor: Colors.transparent,
+      appBar: const GlassAppBar(title: Text('Profile')),
       body: ResponsiveBody(
         child: SingleChildScrollView(
           child: Column(
@@ -52,49 +78,21 @@ class ProfileScreen extends ConsumerWidget {
             children: [
               const DemoBanner(),
               const SizedBox(height: AppTokens.space16),
-              AppCard(
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 28,
-                      backgroundColor: theme.colorScheme.primaryContainer,
-                      child: Text(
-                        name.characters.first,
-                        style: AppTypography.pageTitle.copyWith(
-                          color: theme.colorScheme.primary,
-                        ),
+              GlassProfileCard(
+                name: name,
+                initials: name.characters.first,
+                subtitle: DemoData.institutionName,
+                trailing: role == null
+                    ? null
+                    : GlassStatusBadge(
+                        tone: BadgeTone.info,
+                        label: role.displayName,
                       ),
-                    ),
-                    const SizedBox(width: AppTokens.space16),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(name, style: AppTypography.sectionTitle),
-                          const SizedBox(height: AppTokens.space4),
-                          Text(
-                            role?.displayName ?? 'No role selected',
-                            style: AppTypography.label.copyWith(
-                              color: theme.colorScheme.primary,
-                            ),
-                          ),
-                          const SizedBox(height: AppTokens.space4),
-                          Text(
-                            DemoData.institutionName,
-                            style: AppTypography.bodySmall.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
               ),
               const SizedBox(height: AppTokens.space16),
               SectionHeader(title: 'Account'),
               const SizedBox(height: AppTokens.space8),
-              AppCard(
+              GlassCard(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppTokens.space16,
                   vertical: AppTokens.space8,
@@ -127,7 +125,7 @@ class ProfileScreen extends ConsumerWidget {
               const SizedBox(height: AppTokens.space16),
               SectionHeader(title: 'Academic information'),
               const SizedBox(height: AppTokens.space8),
-              AppCard(
+              GlassCard(
                 child: Column(
                   children: [
                     _InfoRow(

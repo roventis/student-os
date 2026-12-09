@@ -7,8 +7,8 @@ import '../../core/providers/tasks_provider.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../shared/widgets/app_card.dart';
-import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
+import '../../shared/widgets/glass/glass.dart';
 import '../../shared/widgets/states.dart';
 
 /// Notifications / announcements screen.
@@ -20,7 +20,8 @@ import '../../shared/widgets/states.dart';
 ///
 /// Read/unread is display-only in Phase 1: there is no mark-read
 /// behaviour yet, so every announcement renders with its unread dot and
-/// semibold title. Tapping a row does nothing.
+/// semibold title. Tapping a row does nothing — the tiles carry no
+/// decorative action.
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
@@ -65,8 +66,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final offline = ref.watch(offlineProvider);
-    return Scaffold(
-      appBar: AppBar(
+    // Standalone route (outside the app shell), so the screen owns its
+    // glass scaffold and background.
+    return GlassScaffold(
+      appBar: GlassAppBar(
         title: const Text('Notifications'),
         actions: [
           IconButton(
@@ -140,7 +143,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         rows.add(
           Padding(
             padding: const EdgeInsets.only(bottom: AppTokens.space12),
-            child: NotificationItem(
+            child: GlassNotificationTile(
               title: a.title,
               body: a.body,
               timestamp: a.date,
