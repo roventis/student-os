@@ -18,8 +18,13 @@ Parent).
 
 > **Status: Phase 1 (Mobile Foundation & Design System) — complete.**
 > **Phase 1.5 (premium mobile UI/UX) — complete** (UI rebuilt, 94 tests:
-> 91 passed, 3 skipped for documented reasons, 0 failed; `flutter
-> analyze` clean). The app builds and runs with clearly-labelled
+> 92 passed, 2 skipped for documented reasons, 0 failed; `flutter
+> analyze` clean).
+> **Phase 1.6 (glassmorphic UI/UX) — complete** (whole UI rebuilt on
+> frosted glass, 214 tests: 211 passed, 2 skipped, 1 known
+> time-dependent failure — the Phase 1.5 schedule golden fails while a
+> demo class is in session, 09:00–12:30, and passes outside those hours;
+> `flutter analyze` clean). The app builds and runs with clearly-labelled
 > **demo data**. There is no backend yet: no login, no real records, no
 > sync. See [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) for what
 > each phase adds.
@@ -66,14 +71,35 @@ no new dependencies, version unchanged (`0.1.0+1`).
 | **Dashboards** | All 7 roles got distinct dashboards with their own sections (Principal leadership overview, HOD department overview, Super Admin platform overview — each now tested on its own strings) |
 | **Motion & states** | Micro 140ms / press 160ms / card 240ms / screen 280ms / onboarding 350ms, stagger 40ms, 480ms budget; home skeleton → content, offline error + Retry, empty tasks state |
 | **Responsive** | Student + faculty dashboards at 320×568 / 360×640 / 393×852 / 412×915 / 480×800; text scaling 1.3× without overflow |
-| **Quality** | 94 automated tests (43 Phase 1 + 51 new): 91 passed, 3 skipped for documented reasons, 0 failed; `flutter analyze` clean |
+| **Quality** | 94 automated tests (43 Phase 1 + 51 new): 92 passed, 2 skipped for documented reasons, 0 failed; `flutter analyze` clean |
 
 Screenshots (golden-test renders of the actual widgets at 360×800, not
 device screenshots): [docs/phases/phase-1.5/screenshots/](docs/phases/phase-1.5/screenshots/).
 Full write-up: [docs/phases/phase-1.5-report.md](docs/phases/phase-1.5-report.md).
-Known limitation: the Parent dashboard fee-balance card overflows by
-~18px at 360dp on a real device — a lib/ fix is still open (see the
-report).
+Note: the report's §6 table says 91 passed / 3 skipped; the true Phase 1.5
+numbers are 92 passed / 2 skipped (see the Phase 1.6 report §1). The Parent
+dashboard fee-balance overflow listed there as still open is resolved — the
+fix landed during Phase 1.5 integration and is verified in Phase 1.6.
+
+## ✨ What's new in Phase 1.6 (glassmorphic UI/UX)
+
+The whole UI was rebuilt on frosted glass — same screens and flows, new
+surface treatment everywhere. No backend, no new dependencies, version
+unchanged (`0.1.0+1`).
+
+| Area | Details |
+|---|---|
+| **Glass system** | Three variants only (primary σ20, secondary σ12, floating σ24) in `lib/shared/widgets/glass/`; `GlassMode` full/reduced persisted as `student_os.glass_mode`; reduced mode renders the same layout with opaque fills and zero `BackdropFilter` |
+| **Components** | Glass cards/panels, metric cards with progress rings, chart containers, status badges, notification tiles, profile cards, glass app bar + navigation bar, glass dialogs/sheets, glass search/input fields, glass FAB |
+| **Dashboards** | All 7 roles rebuilt on glass, keeping their distinct sections; institution-admin test-font artifact resolved (renders clean at 360×800 light + dark); parent fee-balance overflow fixed (₹18,500.00 renders in full) |
+| **Performance** | BackdropFilter contract: one scoped blur per surface, inside a `RepaintBoundary`, never nested, never full-screen — enforced by tests; no frame times measured on device yet (no device on this VM) |
+| **Accessibility** | Glass contrast verified numerically (WCAG 2.2 AA, see the report §5); text scaling 1.3× without overflow; semantics labels on icon-only controls; no live TalkBack pass yet |
+| **Quality** | 214 automated tests (127 before + 87 new): 211 passed, 2 skipped, 1 known time-dependent failure — the Phase 1.5 schedule golden fails while a demo class is in session (09:00–12:30) and passes outside those hours; `flutter analyze` clean |
+
+Screenshots (golden-test renders of the actual widgets at 360×800, not
+device screenshots): [docs/phases/phase-1.6/screenshots/](docs/phases/phase-1.6/screenshots/).
+Before/after comparisons against Phase 1.5 in the same folder. Full
+write-up: [docs/phases/phase-1.6-report.md](docs/phases/phase-1.6-report.md).
 
 ## 🛠 Tech stack
 

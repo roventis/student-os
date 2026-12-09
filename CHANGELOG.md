@@ -34,6 +34,42 @@ UI-only transformation; no backend, no new dependencies.
   overflow in the wide engine test font, not in Roboto — see
   `docs/phases/phase-1.5-report.md`.
 
+### Phase 1.6 — Glassmorphic UI/UX redesign (2026-12-09, version unchanged)
+
+UI-only transformation; no backend, no new dependencies.
+
+- Whole app rebuilt on frosted glass (`lib/shared/widgets/glass/`): three
+  variants only — primary (blur σ20), secondary (σ12), floating (σ24) —
+  with `GlassMode` full/reduced persisted as `student_os.glass_mode`;
+  reduced mode renders the same layout with opaque fills and zero
+  `BackdropFilter`. Settings gains a Glass effect switcher.
+- All 7 role dashboards rebuilt on glass with their distinct sections;
+  glass app bar + navigation bar, dialogs/sheets, search/input fields,
+  FAB, status badges, notification tiles, profile cards, metric cards
+  with progress rings, chart containers.
+- BackdropFilter contract (one scoped blur per surface, inside a
+  `RepaintBoundary`, never nested, never full-screen) enforced by tests.
+  Glass contrast verified numerically (WCAG 2.2 AA).
+- Tests: 87 new (58 widget tests + 7 component goldens + 22 screenshot
+  captures); suite is now 214 tests — 211 passed, 2 skipped, 1 known
+  time-dependent failure (the Phase 1.5 schedule golden fails while a demo
+  class is in session, 09:00–12:30, and passes outside those hours — see
+  `docs/phases/phase-1.6-report.md` §9). Golden renders at 360×800 in
+  `docs/phases/phase-1.6/screenshots/` (test renders, not device
+  screenshots), plus 7 before/after comparisons against Phase 1.5.
+- Resolved: Parent dashboard "Fee balance" StatCard overflow — the fix
+  landed during Phase 1.5 integration (scale-down `FittedBox`) and is
+  verified fixed in 1.6 ("₹18,500.00" renders in full at 360×800).
+  Institution Admin dashboard test-font artifact resolved by the redesign
+  (renders clean at 360×800 light + dark, now covered by permanent
+  screenshot tests).
+- Known issues (open): schedule golden is time-dependent (report §9);
+  no on-device verification, no TalkBack live check, no measured frame
+  times; attendance capture is at 480×800 (test-font workaround).
+- Correction: Phase 1.5's true numbers are 94 tests — 92 passed, 2 skipped,
+  0 failed (the Phase 1.5 report's §6 table says 91/3; the report itself
+  is not edited — see the Phase 1.6 report §1).
+
 ### Added (release infrastructure — 2026-12-08)
 - GitHub Actions release workflow (`.github/workflows/release-apk.yml`):
   version tags (`v*`) build a release APK and publish it to GitHub
