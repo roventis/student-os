@@ -63,6 +63,47 @@ build timestamps): the APKs were unpacked and compared — identical file
 lists and identical SHA-256 for every inner file. Same app, same code;
 the local `dist/android/` copy is this final build.
 
+## Final verified build (emulator QA era, 2026-12-09)
+
+| Field | Value |
+|---|---|
+| CI run | [#48330511203](https://github.com/roventis/student-os/actions/runs/48330511203) — **success** |
+| Source commit | `16b4fe7` — "docs: emulator QA report + first green run (#48326381633)" |
+| Branch | `master` |
+| Workflow | Android debug APK (push event) |
+| Build timestamp | 2026-12-09T14:58:53Z (run created) |
+| Build environment | GitHub Actions `ubuntu-latest`, Temurin JDK 17, Flutter 3.35.7 |
+| Filename | `app-debug.apk` inside artifact `StudentOS-0.1.0-debug` (local copy `dist/android/StudentOS-0.1.0-final-debug.apk`) |
+| Package | `com.roventis.student_os` |
+| Version | 0.1.0 (versionCode 1) |
+| Size | 151,845,412 bytes |
+| SHA-256 | `27757bb212a64e15fa59030412cbea5440c73c986a5edcf5bf8a606a7c58c438` |
+| Artifact | `StudentOS-0.1.0-debug`, 75,876,253 bytes zipped, expires 2027-01-08T15:04:42Z |
+| Artifact URL | https://github.com/roventis/student-os/actions/runs/48330511203 (Artifacts section) |
+
+Verification: the artifact was downloaded with `gh run download`, its
+SHA-256 was calculated over the extracted `.apk` (not copied from any
+report), and `aapt2 dump badging` confirms package, versionCode 1 /
+versionName 0.1.0, and launchable `MainActivity`.
+
+Note: this build is 1,498,647 bytes larger than the Phase 1.7 build
+(150,346,765 bytes) although `lib/`, assets, and Android configuration
+are unchanged since `6cc0e76` (verified by `git diff`). The growth is
+explained in `docs/phases/emulator-qa-report.md` §5: adding the
+`integration_test` dev dependency registers it as an Android plugin, so
+its Android-side code is compiled into the debug APK's dex
+(`classes10.dex` grew 3,940,192 → 7,644,004 bytes); the Dart app itself
+(`kernel_blob.bin`, `libflutter.so`) is unchanged. The emulator-QA run
+#48326381633 on commit `bce54a4` produced a build of exactly the same
+size (151,845,412 bytes, SHA-256 `66e79fa5…5445`); the two APKs were
+unpacked and compared — identical file lists and identical SHA-256 for
+every inner file, so the APK-level hash difference is embedded build
+timestamps only. Caution: the local `dist/android/` copy of the Phase 1.7
+APK (`StudentOS-0.1.0-glassmorphic-debug.apk`) was overwritten during
+emulator QA verification and now holds the emulator-run build (SHA-256
+`66e79fa5…5445`) — the 1.7 build itself remains available only as CI
+artifact #48280224995.
+
 ## Previous builds
 
 | Phase | Run | Commit | Size | SHA-256 |
@@ -70,6 +111,7 @@ the local `dist/android/` copy is this final build.
 | 1.6 glassmorphic | [#48270283387](https://github.com/roventis/student-os/actions/runs/48270283387) | `07d6466` | 150,346,809 | `91f67038f8b4039d505b5a2064bfd47be677a129ac96ac116d1f8846ec3f07d0` |
 | 1.5 UI-refined | [#48181991004](https://github.com/roventis/student-os/actions/runs/48181991004) | `0132f71` | 150,292,693 | `7545b05ac3c3b4ad70a097ef41a5f184f13b4924d4a9e990610c69df19c754e6` |
 | 1.0 debug | [#48158676245](https://github.com/roventis/student-os/actions/runs/48158676245) | `8a73ef9` | 150,173,461 | `b3fbe0ebe66a7d8266719ebbfe485ffae07c39cf5f0e31c10c353757b6f118db` |
+| Emulator QA era (final) | [#48330511203](https://github.com/roventis/student-os/actions/runs/48330511203) | `16b4fe7` | 151,845,412 | `27757bb212a64e15fa59030412cbea5440c73c986a5edcf5bf8a606a7c58c438` |
 
 ## Release APKs (separate workflow)
 

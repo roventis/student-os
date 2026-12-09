@@ -43,26 +43,40 @@ only** (see "What is already verified without a device"). This checklist is
 for the **owner to run on a physical Android phone** with the CI-built APK.
 
 - **APK:** CI-built debug APK, package `com.roventis.student_os`, version `0.1.0`
-  (glassmorphic build; Phase 1.7 adds no behavioural `lib/` change — two
-  whitespace-only formatting fixes and a CI workflow step only). Install
-  the APK fresh; do not sideload over an older install for checks 1–4.
-  - **Exact build to install:** CI run
-    [#48280224995](https://github.com/roventis/student-os/actions/runs/48280224995),
-    commit `38dac10`, artifact `StudentOS-0.1.0-debug` (expires
-    2027-01-08). File `StudentOS-0.1.0-glassmorphic-debug.apk`,
-    150,346,765 bytes, SHA-256
-    `31e9e1dfc9d948c5c5e54ef8ac8eceef846870964aa7130308ea8b2400aa984d`
+  (glassmorphic build; no `lib/` change since Phase 1.7 — emulator QA added
+  only test code and dev dependencies). Install the APK fresh; do not
+  sideload over an older install for checks 1–4.
+  - **Exact build to install (final, verified 2026-12-09):** CI run
+    [#48330511203](https://github.com/roventis/student-os/actions/runs/48330511203),
+    commit `16b4fe7`, artifact `StudentOS-0.1.0-debug` (expires
+    2027-01-08T15:04:42Z). File inside the artifact ZIP is `app-debug.apk`,
+    151,845,412 bytes, SHA-256
+    `27757bb212a64e15fa59030412cbea5440c73c986a5edcf5bf8a606a7c58c438`
     — verify the hash after downloading; if it does not match, stop and
-    report it. (An earlier green run, #48278877715 on commit `f5831f9`,
+    report it. (The emulator-QA run #48326381633 on commit `bce54a4`
     produced the same app with SHA-256
-    `1fcec1aa…f081e` — the two builds differ only by zip metadata; inner
-    files verified identical.)
+    `66e79fa5ca54e0c37f7b57c74443b5385db0b42fdabd67dfa9ce4ba20f1b5445` —
+    the two builds were unpacked and compared: identical file lists and
+    identical SHA-256 for every inner file; the APK-level hashes differ
+    only by embedded build timestamps. An older Phase 1.7 build,
+    run #48280224995, SHA-256 `31e9e1df…aa984d`, is superseded.)
 - **Phone needed:** any Android phone. If you can, repeat the core checks on
   a second phone with a different screen width (see "Screen-width matrix").
 - **No performance numbers exist yet.** No frame times, FPS, or blur timings
   have ever been measured. Where this checklist asks about smoothness, record
   only what you observe (smooth / occasional stutter / visibly laggy) — do not
   invent numbers.
+
+## Getting the APK onto your phone
+
+1. On your computer, open the run: https://github.com/roventis/student-os/actions/runs/48330511203 (sign in to GitHub if asked — the repo is public, no special access needed).
+2. Scroll to **Artifacts** and download `StudentOS-0.1.0-debug` (75,876,253 bytes, ZIP).
+3. Extract the ZIP — it contains one file, `app-debug.apk`.
+4. Verify it before installing: the file must be 151,845,412 bytes and its SHA-256 must be `27757bb212a64e15fa59030412cbea5440c73c986a5edcf5bf8a606a7c58c438`. (On Windows: `certutil -hashfile app-debug.apk SHA256`. On Mac: `shasum -a 256 app-debug.apk`.) If it does not match, do not install it — report it.
+5. Transfer `app-debug.apk` to your phone (USB cable, Google Drive, WhatsApp to yourself, or any file transfer you trust).
+6. On the phone, tap the APK file. Android will ask to allow installing apps from that source (browser / file manager / Drive) — allow it **for this install only** if it offers the choice.
+7. Tap **Install**, then **Open**. This is a **debug build**, not a production release — it is for testing only.
+8. Work through the 20 checks below, then report back: device model + Android version, widths and text scales tested, PASS/FAIL counts, and for every FAIL a screenshot + what you did + what you saw. Never share Google passwords, GitHub credentials, or private keys.
 
 ## How to record results
 
@@ -458,6 +472,6 @@ List of devices attached
 (empty — no emulator, no physical device attached to the VM)
 ```
 
-Repo state at checklist authoring: `~/workspace/student-os`, branch
-`master`, HEAD `07d6466`, tree clean. No `lib/` or `test/` file was modified
-to produce this checklist; nothing was committed. Phase 2 not started.
+Repo state at last update (2026-12-09): `~/workspace/student-os`, branch
+`master`, HEAD `16b4fe7`, tree clean. No `lib/` file was modified to
+produce this checklist. Phase 2 not started.
