@@ -33,18 +33,13 @@ void main() {
     );
   }
 
-  // Skipped: test-font artifact at 360x800 (see the faculty 320 note in
-  // phase15_test.dart). The two SecondaryButtons ('Notifications',
-  // 'Schedule') overflow by 85px/20px in the engine test font, whose
-  // glyphs advance ~1em. Measured in Roboto the labels are 78.6px/56.1px,
-  // so the button contents are ~104.6px/~82.1px against ~110px available
-  // — the layout fits on a real device. The golden PNG rendered in the
-  // test font shows the overflow stripes, so it is not shipped as a
-  // screenshot. (flutter_test's skip is bool-only; the reason lives in
-  // this comment, not in a skip string.)
-  testWidgets('screenshot: institution admin dashboard', skip: true, (
-    tester,
-  ) async {
+  // Un-skipped 2026-12-09 (Phase 1.7): Phase 1.6 replaced the overflowing
+  // SecondaryButtons ('Notifications', 'Schedule') with
+  // GlassQuickActionTiles (caption label, maxLines 1 + ellipsis).
+  // Replicated in Phase 1.7 — pumps with zero exceptions in both the
+  // engine test font and the Roboto fixtures — so the old skip (test-font
+  // overflow of 85px/20px) is stale. Golden generated fresh here.
+  testWidgets('screenshot: institution admin dashboard', (tester) async {
     await pumpPhone(tester, role: UserRole.institutionAdmin);
     await capture(tester, 'institution_admin_dashboard_light');
   });
