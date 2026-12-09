@@ -209,7 +209,15 @@ class _AttendanceMarkingScreenState extends State<AttendanceMarkingScreen> {
                   ],
                 ),
                 const SizedBox(height: AppTokens.space8),
-                Row(
+                // Wave 4: a Row overflowed here by ~340px at 320dp /
+                // 1.5x text ("Mark all:" + two TextButtons, none flexed)
+                // — and by ~75px in Roboto at the same size, so this
+                // is a real overflow, not a test-font artifact. A Wrap
+                // lets the buttons flow under the label when narrow.
+                Wrap(
+                  spacing: AppTokens.space8,
+                  runSpacing: AppTokens.space4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       'Mark all:',
@@ -264,9 +272,21 @@ class _AttendanceMarkingScreenState extends State<AttendanceMarkingScreen> {
                       semanticLabel:
                           '${student.name}, ${student.admissionNo}, '
                           '${isPresent ? 'present' : 'absent'}',
-                      child: Row(
-                        children: [
-                          CircleAvatar(
+                      // Wave 4: the Present/Absent SegmentedButton is
+                      // too wide to sit beside the name at 320dp / 1.5x
+                      // text (overflowed by 159px; the Phase 1.6 audit
+                      // already recorded a 44-48px test-font overflow at
+                      // 360dp). Below 300dp of panel width, or whenever
+                      // text is scaled past 1.2x, the control goes
+                      // vertical under the name instead of beside it.
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final scaled = MediaQuery.textScalerOf(
+                            context,
+                          ).scale(1.0);
+                          final narrow =
+                              constraints.maxWidth < 300 || scaled > 1.2;
+                          final avatar = CircleAvatar(
                             radius: 20,
                             backgroundColor: theme.colorScheme.primaryContainer,
                             child: Text(
@@ -275,9 +295,8 @@ class _AttendanceMarkingScreenState extends State<AttendanceMarkingScreen> {
                                 color: theme.colorScheme.onPrimaryContainer,
                               ),
                             ),
-                          ),
-                          const SizedBox(width: AppTokens.space12),
-                          Expanded(
+                          );
+                          final nameColumn = Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -294,9 +313,9 @@ class _AttendanceMarkingScreenState extends State<AttendanceMarkingScreen> {
                                 ),
                               ],
                             ),
-                          ),
-                          const SizedBox(width: AppTokens.space8),
-                          SegmentedButton<bool>(
+                          );
+                          final segmented = SegmentedButton<bool>(
+                            direction: narrow ? Axis.vertical : Axis.horizontal,
                             segments: const [
                               ButtonSegment(
                                 value: true,
@@ -313,8 +332,36 @@ class _AttendanceMarkingScreenState extends State<AttendanceMarkingScreen> {
                                 _present[student.admissionNo] = selection.first;
                               });
                             },
-                          ),
-                        ],
+                          );
+                          if (!narrow) {
+                            return Row(
+                              children: [
+                                avatar,
+                                const SizedBox(width: AppTokens.space12),
+                                nameColumn,
+                                const SizedBox(width: AppTokens.space8),
+                                segmented,
+                              ],
+                            );
+                          }
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  avatar,
+                                  const SizedBox(width: AppTokens.space12),
+                                  nameColumn,
+                                ],
+                              ),
+                              const SizedBox(height: AppTokens.space8),
+                              SizedBox(
+                                width: double.infinity,
+                                child: segmented,
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ),
                   );
@@ -337,13 +384,14 @@ class _AttendanceMarkingScreenState extends State<AttendanceMarkingScreen> {
                   ),
                 const SizedBox(height: AppTokens.space16),
               ] else
-                const SizedBox(
-                  height: 240,
-                  child: EmptyState(
-                    icon: Icons.event_available_outlined,
-                    title: 'No class selected',
-                    message: 'Select a class above to mark attendance.',
-                  ),
+                // Wave 4: the fixed 240px box clipped the empty state
+                // at 320dp / 1.5x text (its Column overflowed by 164px
+                // in the test font, and is borderline even in Roboto).
+                // The screen scrolls, so the state sizes naturally now.
+                const EmptyState(
+                  icon: Icons.event_available_outlined,
+                  title: 'No class selected',
+                  message: 'Select a class above to mark attendance.',
                 ),
             ],
           ),

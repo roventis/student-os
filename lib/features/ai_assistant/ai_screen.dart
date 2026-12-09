@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
-import '../../shared/widgets/demo_banner.dart';
+import '../../shared/widgets/demo_banner.dart'; // ResponsiveBody only.
 import '../../shared/widgets/motion.dart';
 import '../../shared/widgets/surface/surface.dart';
 
@@ -209,8 +209,15 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                   const SizedBox(width: AppTokens.space8),
                   Expanded(
                     child: Text(
-                      'AI backend not connected in Phase 1 — answers are '
-                      'local demo responses, not live AI.',
+                      // Wave 4: kept short on purpose — the full sentence
+                      // ("…answers are local demo responses, not live AI")
+                      // made this strip 296px tall at 320dp / 1.5x text
+                      // and overflowed the screen's fixed column by 308px
+                      // in the test font (and ~40px in Roboto). The
+                      // meaning is unchanged, and the asserted prefix
+                      // ("AI backend not connected in Phase 1") is kept.
+                      'AI backend not connected in Phase 1 — demo answers '
+                      'only.',
                       style: AppTypography.bodySmall.copyWith(
                         fontWeight: FontWeight.w600,
                       ),
@@ -219,9 +226,11 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: AppTokens.space12),
-            const DemoBanner(),
-            const SizedBox(height: AppTokens.space12),
+            // Wave 4: NO generic DemoBanner here. The error-edged strip
+            // above is this screen's demo indicator (same signal, more
+            // specific); a second banner cost ~55-75px of the screen's
+            // fixed column and overflowed it at 320dp / 1.5x text.
+            // See design-system §D.24 for the recorded exception.
             Expanded(
               child: ListView.builder(
                 controller: _scrollController,
@@ -501,8 +510,11 @@ class _AiDisclaimer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Text(
-      'Demo responses only. The assistant never states grades, attendance, '
-      'exam dates or fees.',
+      // Wave 4: one short line — the longer form ("…never states
+      // grades, attendance, exam dates or fees") wrapped to 7 lines at
+      // 320dp / 1.5x text and helped overflow the fixed column. The
+      // strip above already carries the full demo explanation.
+      'Demo responses only.',
       style: Theme.of(context).textTheme.bodySmall?.copyWith(
         color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),

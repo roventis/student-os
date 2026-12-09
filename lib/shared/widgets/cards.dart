@@ -103,7 +103,19 @@ class StatusBadge extends StatelessWidget {
           children: [
             Icon(icon ?? tone.icon, size: 14, color: color),
             const SizedBox(width: AppTokens.space4),
-            Text(label, style: AppTypography.caption.copyWith(color: color)),
+            // Wave 4: the label must shrink instead of overflowing its
+            // parent (a "High priority" badge overflowed by 28px at
+            // 320dp / 1.5x text inside the assignment row's Wrap).
+            // Short labels are unaffected — Flexible only caps the
+            // width when the parent runs out of room.
+            Flexible(
+              child: Text(
+                label,
+                style: AppTypography.caption.copyWith(color: color),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
       ),

@@ -280,37 +280,85 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
                                 '${cls.end}, ${cls.faculty}, ${cls.room}'
                           : '${cls.subject}, ${cls.start} to ${cls.end}, '
                                 '${cls.faculty}, ${cls.room}',
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 8,
-                            height: 8,
-                            decoration: BoxDecoration(
-                              color: accent,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: AppTokens.space12),
-                          Text(
-                            '${cls.start} – ${cls.end}',
-                            style: AppTypography.label,
-                          ),
-                          const SizedBox(width: AppTokens.space12),
-                          Expanded(
+                      // Wave 4: below 300dp of panel width AND scaled-up
+                      // text, the side-by-side time ("09:00 – 10:00") +
+                      // subject row overflows by ~27px at 320dp / 1.5x
+                      // text (the time text has no flex). The time moves
+                      // above the subject instead — same pattern as the
+                      // wave-3b assignment-row fix. At 1.0x/1.3x the row
+                      // keeps its designed side-by-side layout.
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final scaled = MediaQuery.textScalerOf(
+                            context,
+                          ).scale(1.0);
+                          final timeText = Flexible(
                             child: Text(
-                              '${cls.subject} · ${cls.room}',
-                              style: AppTypography.body,
+                              '${cls.start} – ${cls.end}',
+                              style: AppTypography.label,
+                              maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
-                          ),
-                          if (isCurrent) ...[
-                            const SizedBox(width: AppTokens.space8),
-                            const SurfaceStatusBadge(
-                              tone: BadgeTone.info,
-                              label: 'Now',
-                            ),
-                          ],
-                        ],
+                          );
+                          final subjectText = Text(
+                            '${cls.subject} · ${cls.room}',
+                            style: AppTypography.body,
+                            overflow: TextOverflow.ellipsis,
+                          );
+                          if (constraints.maxWidth >= 300 || scaled <= 1.3) {
+                            return Row(
+                              children: [
+                                Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: accent,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: AppTokens.space12),
+                                timeText,
+                                const SizedBox(width: AppTokens.space12),
+                                Expanded(child: subjectText),
+                                if (isCurrent) ...[
+                                  const SizedBox(width: AppTokens.space8),
+                                  const SurfaceStatusBadge(
+                                    tone: BadgeTone.info,
+                                    label: 'Now',
+                                  ),
+                                ],
+                              ],
+                            );
+                          }
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      color: accent,
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                  const SizedBox(width: AppTokens.space12),
+                                  timeText,
+                                  if (isCurrent) ...[
+                                    const SizedBox(width: AppTokens.space8),
+                                    const SurfaceStatusBadge(
+                                      tone: BadgeTone.info,
+                                      label: 'Now',
+                                    ),
+                                  ],
+                                ],
+                              ),
+                              const SizedBox(height: AppTokens.space4),
+                              subjectText,
+                            ],
+                          );
+                        },
                       ),
                     ),
                   );

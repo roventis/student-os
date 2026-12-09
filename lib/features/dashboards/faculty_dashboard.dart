@@ -274,9 +274,7 @@ class FacultyDashboard extends ConsumerWidget {
                 due: 'Due ${assignment.due}',
                 status: 'Pending review',
                 statusTone: BadgeTone.warning,
-                priorityLabel: assignment.due == 'Tomorrow'
-                    ? 'High priority'
-                    : 'Medium priority',
+                priorityLabel: assignment.due == 'Tomorrow' ? 'High' : 'Medium',
                 priorityTone: assignment.due == 'Tomorrow'
                     ? BadgeTone.warning
                     : BadgeTone.neutral,
@@ -309,9 +307,19 @@ class FacultyDashboard extends ConsumerWidget {
                         style: AppTypography.cardTitle,
                       ),
                     ),
-                    Text(
-                      'Avg ${DemoData.classAverage.toStringAsFixed(1)}%',
-                      style: AppTypography.metricSmall,
+                    // Wave 4: the metric shrinks instead of overflowing
+                    // (it overflowed by 18px at 320dp / 1.5x text) —
+                    // the same FittedBox-scaleDown rule the metric
+                    // cards already follow (design-system §D.11).
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          'Avg ${DemoData.classAverage.toStringAsFixed(1)}%',
+                          style: AppTypography.metricSmall,
+                        ),
+                      ),
                     ),
                   ],
                 ),
