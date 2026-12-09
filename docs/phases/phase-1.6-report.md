@@ -411,3 +411,22 @@ the 1.5 golden already pins the screen deterministically.
 - `docs/phases/phase-1.6-report.md` (new, this file)
 - `README.md` (Phase 1.6 section + corrected Phase 1.5 numbers)
 - `CHANGELOG.md` (Phase 1.6 entry)
+
+## Correction (2026-12-09, Phase 1.7) — appended, original text untouched
+
+- **Institution-admin screenshot skip removed.** The 2 skips recorded in
+  this report (faculty dashboard at 320×568; institution-admin dashboard
+  screenshot) are no longer both current. Phase 1.7 verified by
+  replication that the institution-admin dashboard pumps with zero
+  exceptions in both the engine test font and the Roboto fixtures (Phase
+  1.6 replaced the overflowing `SecondaryButton`s with
+  `GlassQuickActionTile`s), removed the skip, and generated the golden
+  fresh (`test/goldens/institution_admin_dashboard_light.png`). Suite is
+  now **214 tests — 213 passed, 1 skipped, 0 failed**. The remaining
+  skip (faculty dashboard at 320×568) is still a justified test-font
+  artifact — see `TESTING.md`.
+- **CHANGELOG correction applied in Phase 1.7.** The note in §1 above
+  saying the CHANGELOG's Phase 1.5 entry ("91 passed, 3 skipped") was
+  left untouched is now superseded: Phase 1.7 corrected the CHANGELOG's
+  stale counts in place with a dated note (living document, not a
+  historical test report). The Phase 1.5 report itself remains unedited.

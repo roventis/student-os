@@ -3,7 +3,59 @@
 All notable changes to this project. Format follows Keep a Changelog.
 Versions are `0.1.0+1` (Phase 1) until the first backend-backed release.
 
+> **Corrections (2026-12-09, Phase 1.7):** the Phase 1.5 entry below
+> said 91 passed / 3 skipped — the true numbers are **92 passed, 2
+> skipped** (its report's §6 table was stale; see the Phase 1.6 report
+> §1). The Phase 1.6 entry said 211 passed / 2 skipped / 1 known
+> time-dependent failure — the true numbers are **212 passed, 2 skipped,
+> 0 failed**; the schedule-golden flake was fixed properly in `07d6466`
+> (injectable `scheduleNowProvider`), so it is not a known failure. Both
+> lines are corrected in place; the phase reports themselves are left
+> untouched as history.
+
 ## [0.1.0+1] — 2026-12-08 — Phase 1: Mobile Foundation & Design System
+
+### Phase 1.7 — Android Release Integration + GitHub Publication (2026-12-09, version unchanged)
+
+Publication/integration phase; no UI redesign, no backend, no new
+dependencies. Corrects the brief's wrong premise: Phase 1.6 was already
+fully pushed — local and remote were identical at `07d6466`, so this
+phase verifies publication and publishes the new 1.7 work.
+
+- CI now enforces formatting: `dart format --set-exit-if-changed lib test`
+  added to `.github/workflows/android-debug-apk.yml` (was the one missing
+  required step). Two files had drifted out of format (mechanical
+  line-joins only, no behaviour change).
+- Stale test skip removed: the institution-admin dashboard screenshot skip
+  (Phase 1.5 test-font overflow) is obsolete — Phase 1.6 replaced the
+  buttons with `GlassQuickActionTile`s; the dashboard pumps with zero
+  exceptions in both font modes (verified by replication). Golden
+  generated fresh. Suite is now **214 tests — 213 passed, 1 skipped,
+  0 failed** (remaining skip: faculty dashboard at 320dp, test-font
+  artifact only — see `TESTING.md`).
+- Test audit: full suite run for real with per-file counts; Phase 1.5
+  baseline discrepancy resolved (94 tests = 92 passed / 2 skipped);
+  Roboto-fixture mechanism corrected (fixtures work via engine-side
+  `FontLoader` + theme merge, not the `DefaultTextStyle` wrapper; button
+  labels are the one exception).
+- Docs: new `TESTING.md` (suite layout, golden policy, skips, baselines);
+  `docs/phases/phase-1.7-report.md`; `docs/release/android-debug-build.md`;
+  owner device-verification checklist
+  (`docs/phases/phase-1.7/device-verification.md`) — device QA is NOT
+  TESTED (no emulator/device on this VM) and TalkBack is NOT TESTED;
+  `docs/skills/phase-1.7-skill-audit.md`; README gallery (glass
+  screenshots + before/after) and corrected test counts; roadmap updated
+  (Phases 1.5/1.6/1.7 marked complete; Stage 10 mandatory GitHub-update
+  rule recorded as permanent).
+- Discoverability (organic only, nothing posted): traffic baseline via
+  GitHub API (29 views / 1 unique, 21 clones / 13 unique, all 2026-12-08;
+  0 stars/forks/watchers); social-preview artwork (1280×640) prepared —
+  setting it is a manual owner step (no API exists); 17.5 s showcase clip
+  built with ffmpeg from the golden renders; release announcement +
+  share copy drafted for owner approval. See
+  `docs/project-growth/github-discoverability.md`.
+- Known open items: on-device verification, TalkBack live check, measured
+  frame times — all pending owner action on a physical phone.
 
 ### Phase 1.5 — Premium mobile UI/UX (2026-12-08, version unchanged)
 
@@ -24,7 +76,7 @@ UI-only transformation; no backend, no new dependencies.
   file paths, and usage rules. Contrast ratios recomputed and verified
   (WCAG 2.2 AA).
 - Tests: 51 new (35 widget tests + 5 goldens + 11 screenshot captures);
-  suite is now 94 tests — 91 passed, 3 skipped for documented reasons,
+  suite is now 94 tests — 92 passed, 2 skipped for documented reasons,
   0 failed. Golden renders at 360×800 in
   `docs/phases/phase-1.5/screenshots/` (test renders, not device
   screenshots).
@@ -51,10 +103,8 @@ UI-only transformation; no backend, no new dependencies.
   `RepaintBoundary`, never nested, never full-screen) enforced by tests.
   Glass contrast verified numerically (WCAG 2.2 AA).
 - Tests: 87 new (58 widget tests + 7 component goldens + 22 screenshot
-  captures); suite is now 214 tests — 211 passed, 2 skipped, 1 known
-  time-dependent failure (the Phase 1.5 schedule golden fails while a demo
-  class is in session, 09:00–12:30, and passes outside those hours — see
-  `docs/phases/phase-1.6-report.md` §9). Golden renders at 360×800 in
+  captures); suite is now 214 tests — 212 passed, 2 skipped for
+  documented reasons, 0 failed. Golden renders at 360×800 in
   `docs/phases/phase-1.6/screenshots/` (test renders, not device
   screenshots), plus 7 before/after comparisons against Phase 1.5.
 - Resolved: Parent dashboard "Fee balance" StatCard overflow — the fix
@@ -63,9 +113,11 @@ UI-only transformation; no backend, no new dependencies.
   Institution Admin dashboard test-font artifact resolved by the redesign
   (renders clean at 360×800 light + dark, now covered by permanent
   screenshot tests).
-- Known issues (open): schedule golden is time-dependent (report §9);
-  no on-device verification, no TalkBack live check, no measured frame
-  times; attendance capture is at 480×800 (test-font workaround).
+- Known issues (open): no on-device verification, no TalkBack live check,
+  no measured frame times; attendance capture is at 480×800 (test-font
+  workaround). (The schedule-golden flake listed here before was fixed in
+  `07d6466` via injectable `scheduleNowProvider` — see the correction note
+  at the top of this file.)
 - Correction: Phase 1.5's true numbers are 94 tests — 92 passed, 2 skipped,
   0 failed (the Phase 1.5 report's §6 table says 91/3; the report itself
   is not edited — see the Phase 1.6 report §1).

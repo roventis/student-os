@@ -20,6 +20,50 @@ meets its acceptance criteria (build + tests + docs + review).
 - 43 tests passing, `flutter analyze` clean, debug APK built.
 - Report: `docs/phases/phase-1-report.md`.
 
+## Phase 1.5 — Premium Mobile UI/UX ✅ COMPLETE (2026-12-08)
+
+- Whole UI rebuilt on a shared component system (tokens, typography,
+  spacing, radii, motion); 7 genuinely distinct role dashboards; all
+  screens redesigned; reduced-motion support; contrast verified (WCAG 2.2
+  AA).
+- 94 tests — 92 passed, 2 skipped (documented test-font artifacts),
+  0 failed; `flutter analyze` clean; debug APK built via CI.
+- Report: `docs/phases/phase-1.5-report.md`. Skill audit:
+  `docs/skills/phase-1.5-skill-audit.md`.
+
+## Phase 1.6 — Glassmorphic UI/UX Redesign ✅ COMPLETE (2026-12-09)
+
+- Whole UI rebuilt on frosted glass (3 variants, σ20/σ12/σ24); dark glass
+  showcase + separately designed light glass; reduced-blur/opaque fallback
+  with persisted `GlassMode`; Flutter-native charts; All-done task quirk
+  fixed; schedule-golden flake fixed via injectable `scheduleNowProvider`.
+- 214 tests — 212 passed, 2 skipped, 0 failed; `flutter analyze` clean;
+  debug APK built via CI.
+- Report: `docs/phases/phase-1.6-report.md`. Skill audit:
+  `docs/skills/phase-1.6-skill-audit.md`.
+
+## Phase 1.7 — Android Release Integration + GitHub Publication ✅ COMPLETE (2026-12-09)
+
+- Phase 1.6 verified published (local == remote at `07d6466`); CI now
+  enforces `dart format`; stale institution-admin test skip removed
+  (suite 214 tests — 213 passed, 1 skipped, 0 failed); test audit with
+  resolved baselines; owner device-verification checklist (device QA NOT
+  TESTED — no device on the build VM); discoverability baseline + prepared
+  assets (social preview, showcase clip, announcement, share copy).
+- Report: `docs/phases/phase-1.7-report.md`. Skill audit:
+  `docs/skills/phase-1.7-skill-audit.md`.
+
+## Permanent rule — GitHub update at the end of every phase (Stage 10)
+
+At the end of each phase: update source, docs, README/CHANGELOG where
+necessary, DEVELOPMENT_ROADMAP, screenshots, tests, and the phase report;
+run formatting, analysis and tests; build the APK through CI; commit;
+push to GitHub; verify the pushed commit, GitHub Actions, and the
+artifact/download link; report remaining issues. **No phase is fully
+published if its changes exist only locally.** If a push or CI run fails:
+diagnose, do not claim publication, preserve local work, report the exact
+blocker. Never force-push. This rule is permanent for Student OS.
+
 ## Phase 2 — Authentication & User Management (NEXT)
 
 - FastAPI + PostgreSQL backend, Alembic migrations, JWT + refresh rotation.

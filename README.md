@@ -21,13 +21,18 @@ Parent).
 > 92 passed, 2 skipped for documented reasons, 0 failed; `flutter
 > analyze` clean).
 > **Phase 1.6 (glassmorphic UI/UX) — complete** (whole UI rebuilt on
-> frosted glass, 214 tests: 211 passed, 2 skipped, 1 known
-> time-dependent failure — the Phase 1.5 schedule golden fails while a
-> demo class is in session, 09:00–12:30, and passes outside those hours;
-> `flutter analyze` clean). The app builds and runs with clearly-labelled
-> **demo data**. There is no backend yet: no login, no real records, no
-> sync. See [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) for what
-> each phase adds.
+> frosted glass, 214 tests: 212 passed, 2 skipped for documented
+> reasons, 0 failed; `flutter analyze` clean). The time-dependent
+> schedule-golden flake noted in earlier docs was fixed properly in
+> `07d6466` (injectable `scheduleNowProvider`).
+> **Phase 1.7 (release integration + GitHub publication) — complete**
+> (Phase 1.6 published to GitHub, CI now enforces formatting, stale
+> institution-admin test skip removed — suite is now 214 tests: 213
+> passed, 1 skipped, 0 failed; `flutter analyze` clean). The app builds
+> and runs with clearly-labelled **demo data**. There is no backend yet:
+> no login, no real records, no sync. See
+> [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) for what each phase
+> adds.
 
 ## 📥 Download
 
@@ -39,8 +44,31 @@ Get the latest APK from [**GitHub Releases**](https://github.com/roventis/studen
 3. Check the SHA-256 in the release notes against your download.
 
 Every push to `master` also builds a debug APK automatically (Actions →
-Android debug APK → Artifacts). Screenshots will be added after the first
-on-device run.
+Android debug APK → Artifacts, 30-day retention). The debug APK is a
+development artifact, not production-ready. Screenshots below are
+golden-test renders of the actual widgets at 360×800 — not device
+screenshots; true on-device screenshots are still to be captured (see
+[docs/phases/phase-1.7/device-verification.md](docs/phases/phase-1.7/device-verification.md)).
+
+## 🖼 Glass UI gallery (Phase 1.6)
+
+Student dashboard, dark glass:
+
+![Student dashboard — dark glass](docs/phases/phase-1.6/screenshots/student_dashboard_dark.png)
+
+Student dashboard, light glass:
+
+![Student dashboard — light glass](docs/phases/phase-1.6/screenshots/student_dashboard_light.png)
+
+Before (Phase 1.5) vs after (Phase 1.6):
+
+![Student dashboard — before/after](docs/phases/phase-1.6/screenshots/comparison_student_dashboard_light.png)
+
+All 7 role dashboards in light and dark, plus all screens and 7
+before/after comparisons:
+[docs/phases/phase-1.6/screenshots/](docs/phases/phase-1.6/screenshots/).
+Phase 1.5 renders:
+[docs/phases/phase-1.5/screenshots/](docs/phases/phase-1.5/screenshots/).
 
 ## ✨ What's inside (Phase 1)
 
@@ -56,7 +84,7 @@ on-device run.
 | **Profile & Settings** | Theme (System / Light / Dark), offline simulation toggle, about |
 | **Notifications** | Loading skeleton, error state with Retry, announcement list |
 | **Design** | Material 3, explicit light + dark themes, 8pt grid, 48dp touch targets, responsive (single column < 600dp, centred 720dp max width above) |
-| **Quality** | 43 automated tests, all passing; `flutter analyze` clean |
+| **Quality** | 214 automated tests (213 passed, 1 skipped for a documented reason, 0 failed); `flutter analyze` clean; see [TESTING.md](TESTING.md) |
 
 ## ✨ What's new in Phase 1.5 (premium mobile UI/UX)
 
@@ -94,7 +122,7 @@ unchanged (`0.1.0+1`).
 | **Dashboards** | All 7 roles rebuilt on glass, keeping their distinct sections; institution-admin test-font artifact resolved (renders clean at 360×800 light + dark); parent fee-balance overflow fixed (₹18,500.00 renders in full) |
 | **Performance** | BackdropFilter contract: one scoped blur per surface, inside a `RepaintBoundary`, never nested, never full-screen — enforced by tests; no frame times measured on device yet (no device on this VM) |
 | **Accessibility** | Glass contrast verified numerically (WCAG 2.2 AA, see the report §5); text scaling 1.3× without overflow; semantics labels on icon-only controls; no live TalkBack pass yet |
-| **Quality** | 214 automated tests (127 before + 87 new): 211 passed, 2 skipped, 1 known time-dependent failure — the Phase 1.5 schedule golden fails while a demo class is in session (09:00–12:30) and passes outside those hours; `flutter analyze` clean |
+| **Quality** | 214 automated tests: 212 passed, 2 skipped for documented reasons, 0 failed; `flutter analyze` clean. (The schedule-golden flake mentioned in earlier docs was fixed properly in `07d6466` — injectable `scheduleNowProvider` — it is not a known failure.) |
 
 Screenshots (golden-test renders of the actual widgets at 360×800, not
 device screenshots): [docs/phases/phase-1.6/screenshots/](docs/phases/phase-1.6/screenshots/).
@@ -120,13 +148,18 @@ export JAVA_HOME=/usr/lib/jvm/java-17-openjdk-amd64
 
 flutter pub get
 flutter analyze        # must report: No issues found
-flutter test           # 43 tests, all passing
-flutter build apk --debug
+flutter test           # 214 tests: 213 passed, 1 skipped, 0 failed
+flutter build apk --debug   # works in GitHub Actions; see below
 ```
 
 Prefer not to build locally? Every push to `master` produces a debug APK
 in GitHub Actions, and version tags (`git tag v0.2.0 && git push origin v0.2.0`)
 publish a release APK to the [Releases page](https://github.com/roventis/student-os/releases).
+
+Note: `flutter build apk` does **not** run on the dev VM (JVM loopback TCP
+is broken there — see [docs/phases/phase-1-report.md](docs/phases/phase-1-report.md)
+§9). GitHub Actions is the build host; the workflow also enforces
+`dart format`, `flutter analyze`, and the full test suite on every push.
 
 ## 🗂 Project layout
 
@@ -145,11 +178,24 @@ lib/
                             # ai_assistant, attendance, profile, notifications
   shared/widgets/           # AppCard, StatCard, SectionHeader, states,
                             # DemoBanner, OfflineBanner, ResponsiveBody
-test/                       # academic_calc, theme/demo-data, app widget tests
+    glass/                  # GlassScaffold, GlassSurface, GlassCard,
+                            # metric/chart/badge/tiles, dialogs, sheets
+test/                       # academic_calc, theme/demo-data, app widget tests,
+                            # phase15/phase16 widget + golden + screenshot tests,
+                            # glass component + contrast tests (see TESTING.md)
 docs/
   skills/skill-audit.md
+  skills/phase-1.5-skill-audit.md
+  skills/phase-1.6-skill-audit.md
+  skills/phase-1.7-skill-audit.md
   phases/phase-0-report.md
   phases/phase-1-report.md
+  phases/phase-1.5-report.md
+  phases/phase-1.6-report.md
+  phases/phase-1.7-report.md
+  phases/phase-1.7/device-verification.md
+  project-growth/github-discoverability.md
+  release/android-debug-build.md
 .github/workflows/
   android-debug-apk.yml     # debug APK on every push to master
   release-apk.yml           # release APK attached to GitHub Releases on v* tags
@@ -164,10 +210,17 @@ docs/
 - [API_CONTRACTS.md](API_CONTRACTS.md) — planned `/api/v1` endpoints
 - [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) — Phases 0–12
 - [CHANGELOG.md](CHANGELOG.md) — what changed, per version
+- [TESTING.md](TESTING.md) — how to run the suite, golden policy, skips
 - [CONTRIBUTING.md](CONTRIBUTING.md) — how to contribute
+- [docs/phases/phase-1.7/device-verification.md](docs/phases/phase-1.7/device-verification.md) — owner checklist for physical-phone testing
+- [docs/project-growth/github-discoverability.md](docs/project-growth/github-discoverability.md) — organic growth strategy + traffic baseline
 
 ## 🗺 Roadmap
 
+- **Phase 1.7 (complete):** release integration + GitHub publication —
+  Phase 1.6 published, CI enforces formatting, stale test skip removed,
+  docs + discoverability prepared (see
+  [docs/phases/phase-1.7-report.md](docs/phases/phase-1.7-report.md)).
 - **Phase 2 (next):** FastAPI + PostgreSQL backend, JWT auth, server-side RBAC, real login replacing the role picker
 - **Later phases:** local database + sync, fees & payments, exams & results, timetable management, AI tutor on a real model, notifications, Play Store readiness
 
