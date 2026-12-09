@@ -139,12 +139,25 @@ class _AppShell extends ConsumerWidget {
     // extendBody stays FALSE: with it true, the body (and nested
     // screens' FABs / bottom input rows) extends under the nav bar and
     // the bar covers their taps.
+    //
+    // Wave 3a — system areas: the shell has no AppBar, so nothing
+    // insets the body for the status bar; without the SafeArea below,
+    // the dashboard header renders underneath it on a real device.
+    // Top only: the bottom is the navigation bar's job — the
+    // framework NavigationBar applies its own bottom SafeArea, so the
+    // bar clears the gesture navigation area without the body needing
+    // bottom padding. Left/right insets stay with the content (the
+    // dashboards' 16dp gutters), not the shell.
     return SurfaceScaffold(
-      body: Column(
-        children: [
-          if (offline) const OfflineBanner(),
-          Expanded(child: navigationShell),
-        ],
+      body: SafeArea(
+        top: true,
+        bottom: false,
+        child: Column(
+          children: [
+            if (offline) const OfflineBanner(),
+            Expanded(child: navigationShell),
+          ],
+        ),
       ),
       bottomNavigationBar: SurfaceNavigationBar(
         selectedIndex: navigationShell.currentIndex,

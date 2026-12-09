@@ -44,7 +44,15 @@ class PrimaryButton extends StatelessWidget {
             Icon(icon, size: 18),
           if (isLoading || icon != null)
             const SizedBox(width: AppTokens.space8),
-          Text(label),
+          // Phase 1.8 wave 3a: the label flexes and ellipsizes instead
+          // of overflowing the button's bounds. That is the real fix
+          // for the 320dp faculty-dashboard overflow (the engine test
+          // font advances ~1em/glyph; in Roboto the same labels fit
+          // with ~80px slack, and a button must never overflow at any
+          // font — it truncates). The icon keeps its fixed size.
+          Flexible(
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
         ],
       ),
     );
@@ -90,7 +98,12 @@ class SecondaryButton extends StatelessWidget {
             Icon(icon, size: 18),
           if (isLoading || icon != null)
             const SizedBox(width: AppTokens.space8),
-          Text(label),
+          // Phase 1.8 wave 3a: same flex-and-ellipsize fix as
+          // [PrimaryButton] — see the note there. This is the other
+          // half of the 320dp faculty-dashboard overflow.
+          Flexible(
+            child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
         ],
       ),
     );

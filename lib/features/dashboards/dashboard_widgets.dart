@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:student_os/core/demo_data.dart';
+import 'package:student_os/core/providers/schedule_provider.dart';
 import 'package:student_os/core/theme/tokens.dart';
 import 'package:student_os/core/theme/typography.dart';
 import 'package:student_os/shared/widgets/cards.dart';
@@ -131,6 +135,89 @@ class SurfaceDashboardHeader extends StatelessWidget {
           trailing!,
         ],
       ],
+    );
+  }
+}
+
+/// The one dashboard header for all seven roles (Phase 1.8 wave 3a).
+///
+/// Before this, every dashboard built its own header: the student
+/// dashboard had a large hero card (radius 32, the one oversized banner
+/// on the screen) while the other six used [SurfaceDashboardHeader]
+/// directly, so the header, the greeting, the date and the actions were
+/// inconsistent across roles — one of the device-verdict complaints.
+///
+/// Every dashboard now renders the same structure, in the same order:
+/// eyebrow (role) + greeting title (semantics header) + a subtitle of
+/// "date · context", with the same trailing actions on the right: a
+/// notifications button (tooltip "Notifications") and an avatar button
+/// (tooltip "Open profile"). The date comes from
+/// [scheduleNowProvider] — the device clock in production, the fixed
+/// Wednesday 2026-12-09 08:33 in tests — so the header is deterministic
+/// in goldens and honest on a device.
+///
+/// The greeting text itself is static ("Good morning, …"): time-of-day
+/// greetings would make the goldens depend on the wall clock. The
+/// [contextLine] is the role's existing subtitle (e.g. "B.Tech CSE ·
+/// Section A"), unchanged.
+class DashboardHeader extends ConsumerWidget {
+  const DashboardHeader({
+    super.key,
+    required this.eyebrow,
+    required this.title,
+    required this.contextLine,
+    this.avatarInitials,
+  });
+
+  final String eyebrow;
+  final String title;
+  final String contextLine;
+
+  /// Avatar initials (e.g. "AS"); when null the avatar shows a person
+  /// icon instead. Every role gets the avatar — it is part of the
+  /// shared header system, not a per-role extra.
+  final String? avatarInitials;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final now = ref.watch(scheduleNowProvider);
+    final date = DateFormat('EEEE, d MMMM yyyy').format(now);
+    return SurfaceDashboardHeader(
+      eyebrow: eyebrow,
+      title: title,
+      subtitle: '$date · $contextLine',
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          IconButton(
+            icon: const Icon(Icons.notifications_outlined),
+            tooltip: 'Notifications',
+            onPressed: () => context.push('/notifications'),
+          ),
+          const SizedBox(width: AppTokens.space8),
+          IconButton(
+            icon: CircleAvatar(
+              radius: 20,
+              backgroundColor: theme.colorScheme.primary,
+              child: avatarInitials == null
+                  ? Icon(
+                      Icons.person,
+                      size: 24,
+                      color: theme.colorScheme.onPrimary,
+                    )
+                  : Text(
+                      avatarInitials!,
+                      style: AppTypography.cardTitle.copyWith(
+                        color: theme.colorScheme.onPrimary,
+                      ),
+                    ),
+            ),
+            tooltip: 'Open profile',
+            onPressed: () => context.go('/profile'),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -134,10 +134,19 @@ class SurfaceMetricCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppTokens.space12),
-          Text(
-            value,
-            style: AppTypography.metric.copyWith(
-              color: theme.colorScheme.onSurface,
+          // Phase 1.8 wave 3a: scale the value down instead of
+          // overflowing a half-width card at 320dp ("2,840" in the
+          // engine test font, "₹18,500.00" in Roboto). Same treatment
+          // SurfaceStatTile already has; a metric card must never
+          // overflow at any width or text scale.
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              style: AppTypography.metric.copyWith(
+                color: theme.colorScheme.onSurface,
+              ),
             ),
           ),
           const SizedBox(height: AppTokens.space4),
