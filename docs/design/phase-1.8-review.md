@@ -159,29 +159,59 @@ non-scrollable by design.
 
 ---
 
-## Pass 2 — Genuine emulator screenshots (PENDING — filled in once the run lands)
+## Pass 2 — Genuine emulator screenshots (2026-12-09, run 48403544702, HEAD 647338e)
 
-**Run:** (to be recorded)
-**Artifact:** (to be recorded)
-**Profile:** Pixel 6, 1080×2400, API 36 (workflow default)
+**Run:** https://github.com/roventis/student-os/actions/runs/48403544702
+— success, 20:57:19 → 21:06:30 UTC (9m11s), commit
+`647338e9f70cdf7918bf61dbb9be67d008eb99ad`.
+**Artifact:** `emulator-qa-evidence` (2,542,416 bytes ZIP, expires
+2027-01-08T21:06:27Z), downloaded and inspected stop by stop.
+**Profile:** Pixel 6, 1080×2400, 420dpi, API 36 (Android 16),
+x86_64, SwiftShader. **Integration suite on the run:** 28
+`testWidgets` + 12-stop walk, all passing; logcat 0 FATAL
+EXCEPTION. The full per-stop record (including the 11 side-by-side
+pairs) is `docs/design/phase-1.8-before-after-review.md` §3.
 
-### Stops to inspect (12)
+### Stops inspected (13 — 12 stops + launch)
 
 Onboarding, role picker, student dashboard dark, student dashboard
 light, faculty dashboard, institution admin dashboard, attendance,
 schedule, tasks, search, AI assistant, settings — plus the real
 launch capture (`launch.png`).
 
-### What to check per stop
+### What was checked per stop
 
 Full-screen composition, header height, content margins,
 typography, section spacing, bottom navigation, system bars, icon
-alignment, card proportions, scrolling. Anything found goes in the
-table below with its fix (or its known-limitation entry).
+alignment, card proportions, scrolling.
+
+### Defects found in pass 2: none
 
 | Stop | Finding | Fix / disposition |
 | --- | --- | --- |
-| — | (pending) | — |
+| Onboarding | No defect. Large empty band between body text and the page indicator. | Deliberately left (O2-7): vertical spread by design. |
+| Role picker | No defect. Student card cut mid-card at the fold. | Not a defect: list scrolls; normal below-fold cut. |
+| Student dashboard light | No defect. Greeting wraps to 2 lines ("Good morning, / Aarav") at 411dp. | Deliberately left (O2-1): clean wrap, by design. |
+| Student dashboard dark | No defect. Contrast good throughout (midnight navy, soft-white text, violet accents). | — |
+| Faculty dashboard | No defect. Subtitle wraps to 3 lines ("Wednesday, 9 December 2026 · / Computer Science · 2026–27 · / Semester 4"). | Deliberately left (O2-2): clean wrap, by design. |
+| Institution admin dashboard | No defect. 2×2 metric grid clean; "₹4.86Cr of ₹7.15Cr" fits. | — |
+| Attendance | No defect. Wrapped Mark-all row, search, chips, student row, pinned Save all render. Student name truncates to "Aarav Shar…" with ellipsis at 411dp. | Deliberately left (O2-3): deliberate `Flexible` + ellipsis; admission no. stays visible. |
+| Schedule | No defect. Last subject chip ("Database System…") clipped at the right viewport edge. | Deliberately left (O2-6): horizontal scroll view by design; the clip is the scroll affordance. |
+| Tasks | No defect. Completed task struck through; FAB clear of the nav bar. | — |
+| Search | No defect. Faint DEMO banner visible at the very bottom edge. | Deliberately left (O2-5): partially visible element below the fold / mid-scroll capture, not a layout defect. |
+| AI assistant | No defect. Short strip, greeting bubble, scrollable chips, input + send, one-line disclaimer. Third chip clipped at the right edge. | O2-6 (same scroll affordance). |
+| Settings | No defect. Appearance + Display sections; **no "Glass effect" section** — confirms the correct build. | — |
+| Launch (`launch.png`) | System dialog "Quickstep isn't responding — Close app / Wait" over the dimmed onboarding screen. | **Not an app defect (O2-4):** Quickstep is the system launcher (`com.android.launcher3`); `qa-info.txt` also records `mCurrentFocus=... Application Not Responding: com.android.launcher3`. The emulator's launcher ANR'd at launch; the app launched behind it and the walk recovered — all 12 stops captured, 0 app FATAL EXCEPTIONs. Environment issue, recorded honestly. The capture also shows the status bar (9:06, wifi/signal/battery) and the 3-button system nav rendering correctly. |
+
+### Why there is no pass-2 re-capture loop
+
+No defect was found, so there was nothing to fix and re-capture:
+a second emulator run would reproduce the identical screens (the
+only commits after 647338e are docs-only, and the emulator-QA
+workflow's path filter does not trigger on docs). The loop ends here
+because the screens are visually acceptable — not because the loop
+was skipped. The next visual iteration is the owner's
+physical-device re-test (review-log pass 3, if he finds anything).
 
 ### Stops the walk does NOT cover (honest gap)
 
@@ -189,5 +219,5 @@ Profile, notifications, notification detail, parent / HOD /
 principal / super-admin dashboards, reduced-motion state, and any
 dark-theme stop other than the student dashboard are not in the
 12-stop walk. They are covered by widget tests + goldens only (see
-the phase report §10). A device re-test (owner) is the only
+the phase report §8). A device re-test (owner) is the only
 coverage for them on real hardware.
