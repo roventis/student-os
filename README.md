@@ -44,6 +44,12 @@ Parent).
 > 246 passed, 0 skipped, 0 failed; `flutter analyze` clean; 22
 > dashboard goldens regenerated and inspected. Non-dashboard screens
 > follow in the next wave.)
+> **Phase 1.8 wave 3b (all remaining screens + advanced features) — complete**
+> (schedule/tasks/attendance/notifications/AI/profile/settings/
+> onboarding rebuilt; global search, dashboard personalization for
+> Student + Faculty, advanced filters; legacy dialogs deleted; 290
+> tests: 290 passed, 0 skipped, 0 failed; `flutter analyze` clean; 32
+> goldens regenerated and inspected. Final QA wave follows.)
 
 ## 📥 Download
 

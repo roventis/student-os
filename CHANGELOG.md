@@ -15,6 +15,50 @@ Versions are `0.1.0+1` (Phase 1) until the first backend-backed release.
 
 ## [Unreleased]
 
+### Changed — Phase 1.8 wave 3b: all remaining screens + advanced features (2026-12-09, version unchanged)
+
+All non-dashboard screens redesigned on the wave-2 surface system
+plus the brief-§7 advanced features (brief §7/§8). Full report:
+`docs/phases/phase-1.8/wave-3b-report.md`.
+
+- Global search (`/search`, from the dashboard header): local demo
+  content only — classes, tasks, announcements, faculty roster —
+  grouped by category, persisted recent searches, suggestion chips,
+  useful empty states; result taps navigate (class → schedule, task
+  → tasks, announcement → detail, person → attendance marking).
+- Dashboard personalization (Student + Faculty only): show/hide and
+  button-reorder sections, density choice, reset — all persisted
+  locally per role, applied from a "Customise dashboard" sheet.
+- Advanced filters: tasks (status + priority + due date, active
+  filter chips, clear completed), schedule (subject chips, both
+  views), attendance (name search + present/absent chips),
+  notifications (category chips).
+- Settings rebuilt: Appearance, Display (density + text size),
+  Accessibility (reduced motion + TalkBack info), Notifications
+  (per-category), Account, Connectivity, About. All preferences
+  local-only; nothing claims a backend sync.
+- Screens rebuilt: schedule, tasks, attendance, notifications (+
+  detail route, opening marks read), AI assistant (clear chat,
+  reduced-motion-aware typing), profile (fee balance card, two
+  initials), onboarding (scrollable pages, Back button). Role picker
+  verified, unchanged.
+- Legacy `dialogs.dart` deleted (`ConfirmDialog` /
+  `FilterBottomSheet` had zero call sites). Root `DESIGN_SYSTEM.md`
+  was verified NOT stale (Wave 2 had rewritten it); only its dialogs
+  rows were updated.
+- Five real defects found by the new tests and fixed: search →
+  shell-branch navigation crashed the Navigator (now `go` for shell
+  destinations), notification detail mutated a provider during build
+  (deferred to post-frame), text-size floor crashed NavigationBar
+  via `TextScaler.clamp` (floor now swaps in a linear scaler only
+  below the floor), assignment-row overflow up to 106px at 320dp/1.5×
+  (short labels + badges stack below 300dp), profile action-row
+  overflow up to 42px at 1.3× (padding-driven rows).
+- Tests: 290 total (290 passed, 0 skipped, 0 failed; was 246). +44
+  new tests in `test/wave3b_test.dart`. 32 goldens regenerated and
+  visually inspected. Integration: notification detail + search
+  tests, 12th screenshot stop (search).
+
 ### Changed — Phase 1.8 wave 3a: app shell + all seven role dashboards redesigned (2026-12-09, version unchanged)
 
 Visual redesign of the shell and dashboards on the wave-2 surface
