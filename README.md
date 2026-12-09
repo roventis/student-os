@@ -50,6 +50,17 @@ Parent).
 > Student + Faculty, advanced filters; legacy dialogs deleted; 290
 > tests: 290 passed, 0 skipped, 0 failed; `flutter analyze` clean; 32
 > goldens regenerated and inspected. Final QA wave follows.)
+> **Phase 1.8 wave 4 (visual QA + responsive audit + publication) — complete**
+> (12 new 320dp/1.5×-text tests found and fixed 7 real responsive
+> defects — AI column overflow, weekly schedule rows, faculty priority
+> badges, attendance Mark-all row, Present/Absent control, empty-state
+> height, class-average metric — plus the stale glassmorphic APK name
+> in the emulator-QA workflow; 302 tests: 302 passed, 0 skipped, 0
+> failed; `flutter analyze` clean; emulator QA re-run on the cloud
+> emulator with a 12-stop screenshot walk; new debug APK verified.
+> Full report: `docs/phases/phase-1.8-ui-redesign-report.md`. Physical
+> device acceptance is still the owner's to run — see
+> `docs/phases/phase-1.7/device-verification.md`.)
 
 ## 📥 Download
 

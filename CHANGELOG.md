@@ -15,6 +15,34 @@ Versions are `0.1.0+1` (Phase 1) until the first backend-backed release.
 
 ## [Unreleased]
 
+### Changed — Phase 1.8 wave 4: visual QA, responsive audit, publication (2026-12-09, version unchanged)
+
+Final QA wave for the Phase 1.8 redesign. Full report:
+`docs/phases/phase-1.8-ui-redesign-report.md`; visual review log:
+`docs/design/phase-1.8-review.md`.
+
+- Responsive audit at 320dp / 1.5× text found and fixed 7 defects:
+  AI assistant column overflow (demo strip + disclaimer shortened,
+  redundant DemoBanner removed from that screen only); weekly schedule
+  rows (time stacks above the subject when narrow + scaled); faculty
+  "High priority" badges shortened to High/Medium and `StatusBadge`
+  hardened with ellipsis; attendance "Mark all" row (Row → Wrap);
+  Present/Absent control goes vertical when narrow or text > 1.2×;
+  "No class selected" empty state no longer forced into a 240px box;
+  faculty class-average metric shrinks instead of overflowing.
+- 12 new tests (`test/wave4_test.dart`): 320dp/1.5× for settings,
+  profile, notifications (dark), AI, schedule weekly, tasks,
+  attendance, onboarding, role picker; 411dp student dashboard;
+  393dp/1.3× dark faculty dashboard; reduced-motion render. Suite is
+  now **302 tests: 302 passed, 0 skipped, 0 failed**.
+- Emulator-QA workflow APK renamed from `*-glassmorphic-debug` to
+  `StudentOS-0.1.0-surface-debug` (the glassmorphic name must not be
+  reused for the surface build).
+- Physical-device acceptance is still pending the owner's re-test
+  (the Phase 1.7 device verdict on visual quality is what this
+  redesign answers); TalkBack and real-device performance are
+  NOT TESTED — no device on the build VM.
+
 ### Changed — Phase 1.8 wave 3b: all remaining screens + advanced features (2026-12-09, version unchanged)
 
 All non-dashboard screens redesigned on the wave-2 surface system

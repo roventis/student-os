@@ -73,6 +73,31 @@ real-device performance measurement — the owner's checklist in
 `TESTING.md` for the integration-test section and the screenshot
 mechanism caveat.
 
+## Phase 1.8 — Complete Professional UI/UX Redesign ("Calm Academic Premium") ✅ COMPLETE (2026-12-09)
+
+- Wave 2: surface design system + glass removal (opaque surfaces,
+  verified contrast, zero `BackdropFilter` enforced by test).
+- Wave 3a: app shell + all seven role dashboards redesigned (246 tests).
+- Wave 3b: all remaining screens rebuilt + global search + dashboard
+  personalization (Student + Faculty) + advanced filters + rebuilt
+  Settings; legacy dialogs deleted (290 tests).
+- Wave 4 (final QA): 12 new 320dp/1.5×-text tests found and fixed 7
+  responsive defects; emulator-QA APK renamed from `*-glassmorphic-*`
+  to `StudentOS-0.1.0-surface-debug`; emulator QA re-run with a 12-stop
+  screenshot walk; debug APK verified (302 tests: 302 passed, 0
+  skipped, 0 failed; `flutter analyze` clean).
+- Reports: `docs/phases/phase-1.8/wave-3a-report.md`,
+  `docs/phases/phase-1.8/wave-3b-report.md`,
+  `docs/phases/phase-1.8-ui-redesign-report.md`; visual review log
+  `docs/design/phase-1.8-review.md`; design system
+  `docs/design/phase-1.8-design-system.md`.
+- Physical-device acceptance is **PENDING OWNER ACTION**: Phase 1.7
+  device acceptance FAILED on visual quality (owner's phone verdict,
+  2026-12-09) and this redesign is the response — the owner must
+  confirm the new version on his phone
+  (`docs/phases/phase-1.7/device-verification.md`). TalkBack and
+  real-device performance remain NOT TESTED.
+
 ## Permanent rule — GitHub update at the end of every phase (Stage 10)
 
 At the end of each phase: update source, docs, README/CHANGELOG where

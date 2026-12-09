@@ -18,9 +18,9 @@ plus the debug APK build on every push to `master`. The debug APK cannot
 be built on the dev VM (JVM loopback TCP is broken there — see
 `docs/phases/phase-1-report.md` §9); GitHub Actions is the build host.
 
-## Suite layout (Phase 1.8 wave 2, 2026-12-09)
+## Suite layout (Phase 1.8 wave 4, 2026-12-09)
 
-**209 tests — 208 passed, 1 skipped, 0 failed.** `flutter analyze` clean.
+**302 tests — 302 passed, 0 skipped, 0 failed.** `flutter analyze` clean.
 
 | File | Tests | What it covers |
 |---|---|---|
@@ -35,6 +35,9 @@ be built on the dev VM (JVM loopback TCP is broken there — see
 | `test/phase16_test.dart` | 52 | Phase 1.8 widget tests: surface dashboards, zero-blur contract, motion, settings (no glass section), accessibility |
 | `test/phase16_goldens_test.dart` | 7 | Surface component goldens (`phase16_surface_*`) |
 | `test/phase16_screenshots_test.dart` | 22 | Surface screenshot captures incl. dark variants |
+| `test/shell_dashboards_test.dart` | 37 | Wave 3a: shell system areas, shared header, all 7 dashboards, 320/430dp, 1.3×/1.5× text, dark, reduced motion |
+| `test/wave3b_test.dart` | 44 | Wave 3b: global search, dashboard personalization, advanced filters, rebuilt settings, responsive matrix |
+| `test/wave4_test.dart` | 12 | Wave 4: 320dp/1.5×-text audit for settings, profile, notifications (dark), AI, schedule weekly, tasks, attendance, onboarding, role picker; 411dp student dashboard; 393dp/1.3× dark faculty dashboard; reduced-motion render |
 
 ## Integration tests (cloud emulator QA, added 2026-12-09)
 
@@ -112,7 +115,7 @@ others:
    (`pidof`), greps `logcat` for `FATAL EXCEPTION` (fails the run if
    found), captures a launch screenshot (`adb screencap`), and records
    `wm size` / `wm density` / Android version in `qa-info.txt`.
-3. **Widget/golden tests** — the existing `test/` suite (209 tests) plus
+3. **Widget/golden tests** — the existing `test/` suite (302 tests) plus
    `dart format` and `flutter analyze`, run in the same job before the
    emulator step.
 
@@ -196,6 +199,16 @@ generated fresh.
   screenshot walk 12 → 11 stops (`reduced_blur_mode` removed). All 47
   goldens regenerated against the surface system (see
   `docs/design/phase-1.8-design-system.md` §G).
+- **Phase 1.8 wave 3a:** 246 tests — **246 passed, 0 skipped, 0 failed**
+  (+37 shell/dashboard tests; the 1 pre-existing skip now passes).
+  22 dashboard goldens regenerated.
+- **Phase 1.8 wave 3b:** 290 tests — **290 passed, 0 skipped, 0 failed**
+  (+44 search/personalization/filter/settings tests). 32 goldens
+  regenerated. Screenshot walk back to 12 stops (search added).
+- **Phase 1.8 wave 4:** 302 tests — **302 passed, 0 skipped, 0 failed**
+  (+12 responsive-audit tests at 320dp/1.5×). 3 goldens regenerated
+  (AI ×2, attendance ×1 — the screens wave 4 changed). Full report:
+  `docs/phases/phase-1.8-ui-redesign-report.md`.
 
 ## What tests do NOT cover
 
