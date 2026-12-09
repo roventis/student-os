@@ -8,7 +8,7 @@ import '../../core/theme/typography.dart';
 import '../../core/utils/academic_calc.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/glass/glass.dart';
+import '../../shared/widgets/surface/surface.dart';
 import 'dashboard_widgets.dart';
 
 /// Parent dashboard: reassuring, clear and simple. Only the linked student
@@ -38,7 +38,7 @@ class ParentDashboard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GlassDashboardHeader(
+          SurfaceDashboardHeader(
             eyebrow: 'Parent',
             title: 'Good morning, Parent',
             subtitle: 'Linked student · ${DemoData.institutionName}',
@@ -51,24 +51,24 @@ class ParentDashboard extends StatelessWidget {
           const SizedBox(height: AppTokens.space16),
           const DemoBanner(),
           const SizedBox(height: AppTokens.space16),
-          GlassProfileCard(
+          SurfaceProfileCard(
             name: DemoData.studentName,
             initials: 'AS',
             subtitle: 'B.Tech CSE · Section A\nAdmission no. RIT-2024-011',
-            trailing: const GlassStatusBadge(
+            trailing: const SurfaceStatusBadge(
               tone: BadgeTone.success,
               label: 'On track',
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          GlassCard(
+          SurfaceCard(
             semanticLabel:
                 'Attendance ${pct.toStringAsFixed(0)} percent, '
                 '${DemoData.attendanceAttended} of '
                 '${DemoData.attendanceTotal} classes attended',
             child: Row(
               children: [
-                GlassProgressIndicator.circular(
+                SurfaceProgressIndicator.circular(
                   value: pct / 100,
                   semanticLabel: 'Attendance',
                 ),
@@ -103,7 +103,7 @@ class ParentDashboard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: GlassStatTile(
+                child: SurfaceStatTile(
                   icon: Icons.how_to_reg_outlined,
                   label: 'Attendance',
                   value:
@@ -114,7 +114,7 @@ class ParentDashboard extends StatelessWidget {
               ),
               const SizedBox(width: AppTokens.space12),
               Expanded(
-                child: GlassStatTile(
+                child: SurfaceStatTile(
                   icon: Icons.payments_outlined,
                   label: 'Fee balance',
                   value: inr.format(DemoData.parentFeeBalance),
@@ -124,12 +124,12 @@ class ParentDashboard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppTokens.space24),
-          const GlassSectionHeader(title: "Today's classes"),
+          const SurfaceSectionHeader(title: "Today's classes"),
           const SizedBox(height: AppTokens.space12),
           for (var i = 0; i < DemoData.todaysClasses.length; i++)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: GlassTimetableRow(
+              child: SurfaceTimetableRow(
                 startTime: DemoData.todaysClasses[i].start,
                 endTime: DemoData.todaysClasses[i].end,
                 subject: DemoData.todaysClasses[i].subject,
@@ -139,21 +139,21 @@ class ParentDashboard extends StatelessWidget {
               ),
             ),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'Upcoming exams'),
+          const SurfaceSectionHeader(title: 'Upcoming exams'),
           const SizedBox(height: AppTokens.space12),
-          const GlassExamCountdownCard(),
+          const SurfaceExamCountdownCard(),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'Recent marks'),
+          const SurfaceSectionHeader(title: 'Recent marks'),
           const SizedBox(height: AppTokens.space12),
-          GlassChartContainer(
+          SurfaceChartContainer(
             title: 'Marks by subject',
             subtitle: 'Marks out of 50 · Internal assessment 1 (demo data)',
-            child: GlassBarChart(
+            child: SurfaceBarChart(
               maxValue: 50,
               semanticSummary: 'Recent marks, marks out of 50: $marksSummary.',
               bars: [
                 for (final mark in DemoData.linkedStudentMarks)
-                  GlassBarData(
+                  SurfaceBarData(
                     label: mark.subject,
                     value: mark.score.toDouble(),
                     displayValue: '${mark.score}/50',
@@ -165,7 +165,7 @@ class ParentDashboard extends StatelessWidget {
           for (final mark in DemoData.linkedStudentMarks)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: GlassPanel(
+              child: SurfacePanel(
                 semanticLabel:
                     '${mark.subject}: ${mark.score} out of ${mark.total}, '
                     'grade ${letterGrade(mark.score / mark.total * 100)}',
@@ -179,7 +179,7 @@ class ParentDashboard extends StatelessWidget {
                       style: AppTypography.label,
                     ),
                     const SizedBox(width: AppTokens.space8),
-                    GlassStatusBadge(
+                    SurfaceStatusBadge(
                       tone: BadgeTone.neutral,
                       label: letterGrade(mark.score / mark.total * 100),
                     ),
@@ -188,7 +188,7 @@ class ParentDashboard extends StatelessWidget {
               ),
             ),
           const SizedBox(height: AppTokens.space12),
-          GlassSectionHeader(
+          SurfaceSectionHeader(
             title: 'Announcements',
             actionLabel: 'All',
             onAction: () => context.push('/notifications'),
@@ -197,7 +197,7 @@ class ParentDashboard extends StatelessWidget {
           for (final announcement in DemoData.announcements)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: GlassAnnouncementRow(
+              child: SurfaceAnnouncementRow(
                 title: announcement.title,
                 body: announcement.body,
                 date: announcement.date,

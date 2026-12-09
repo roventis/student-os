@@ -2,17 +2,18 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/typography.dart';
-import 'glass_surface.dart';
+import 'surface_surface.dart';
 
-/// Glass app bar: a transparent [AppBar] whose background is a floating
-/// glass strip, so content scrolling underneath shows through frosted.
+/// Surface app bar: an [AppBar] on the theme surface colour with a
+/// floating surface strip, so content scrolling underneath stays
+/// separated from the bar by an opaque edge, never by translucency.
 ///
 /// Use it on redesigned screens in place of a plain [AppBar]. The strip
-/// uses the [GlassVariant.floating] recipe (most opaque, most blurred)
-/// with rounded bottom corners; the title and actions use the theme's
-/// `onSurface` colours, which pass AA on the floating fill.
-class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const GlassAppBar({
+/// uses the [SurfaceVariant.floating] recipe (elevated surface, strongest
+/// shadow) with rounded bottom corners; the title and actions use the
+/// theme's `onSurface` colours, which pass AA on the floating fill.
+class SurfaceAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const SurfaceAppBar({
     super.key,
     this.title,
     this.leading,
@@ -33,7 +34,7 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     return AppBar(
-      backgroundColor: Colors.transparent,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: centerTitle,
@@ -44,20 +45,20 @@ class GlassAppBar extends StatelessWidget implements PreferredSizeWidget {
       titleTextStyle: AppTypography.pageTitle.copyWith(
         color: Theme.of(context).colorScheme.onSurface,
       ),
-      flexibleSpace: const _GlassAppBarBackground(),
+      flexibleSpace: const _SurfaceAppBarBackground(),
     );
   }
 }
 
-class _GlassAppBarBackground extends StatelessWidget {
-  const _GlassAppBarBackground();
+class _SurfaceAppBarBackground extends StatelessWidget {
+  const _SurfaceAppBarBackground();
 
   @override
   Widget build(BuildContext context) {
-    // GlassSurface with only the bottom corners rounded, so the strip
-    // reads as a floating sheet edge rather than a full card.
-    return GlassSurface(
-      variant: GlassVariant.floating,
+    // Opaque surface strip with only the bottom corners rounded, so the
+    // strip reads as a floating sheet edge rather than a full card.
+    return SurfaceSurface(
+      variant: SurfaceVariant.floating,
       borderRadius: const BorderRadius.vertical(
         bottom: Radius.circular(AppTokens.radiusL),
       ),
@@ -66,19 +67,19 @@ class _GlassAppBarBackground extends StatelessWidget {
   }
 }
 
-/// Glass navigation bar: the app's bottom navigation on a floating glass
-/// strip, so the current route shows through frosted underneath.
+/// Surface navigation bar: the app's bottom navigation on an opaque
+/// floating surface strip, so the bar is a solid edge above content.
 ///
 /// API mirrors the shell's [NavigationBar] usage: [selectedIndex],
 /// [onDestinationSelected] and [destinations]. The default (full-width)
 /// form is a drop-in replacement for the flat bar in the app shell.
-/// [GlassNavigationBar.floating] renders the same bar as a centred pill
+/// [SurfaceNavigationBar.floating] renders the same bar as a centred pill
 /// with screen margins — for screens that want a floating pill nav.
 ///
-/// The bar itself is one [BackdropFilter] (via [GlassSurface]) — the
-/// destinations inside it contain no further blur.
-class GlassNavigationBar extends StatelessWidget {
-  const GlassNavigationBar({
+/// The bar itself is one opaque [SurfaceSurface] — there is no blur
+/// anywhere in the bar or its destinations.
+class SurfaceNavigationBar extends StatelessWidget {
+  const SurfaceNavigationBar({
     super.key,
     required this.selectedIndex,
     required this.onDestinationSelected,
@@ -87,7 +88,7 @@ class GlassNavigationBar extends StatelessWidget {
   });
 
   /// Centred pill variant with 16dp screen margins.
-  const GlassNavigationBar.floating({
+  const SurfaceNavigationBar.floating({
     super.key,
     required this.selectedIndex,
     required this.onDestinationSelected,
@@ -121,8 +122,8 @@ class GlassNavigationBar extends StatelessWidget {
       destinations: destinations,
     );
 
-    final surface = GlassSurface(
-      variant: GlassVariant.floating,
+    final surface = SurfaceSurface(
+      variant: SurfaceVariant.floating,
       borderRadius: floating
           ? BorderRadius.circular(AppTokens.radiusXL)
           : BorderRadius.zero,
@@ -142,16 +143,16 @@ class GlassNavigationBar extends StatelessWidget {
   }
 }
 
-/// Glass floating action button: a floating-glass circular/rounded
+/// Surface floating action button: a floating-surface circular/rounded
 /// button with an icon and optional label.
 ///
-/// Rendered as a [GlassSurface] ([GlassVariant.floating]) with an
+/// Rendered as a [SurfaceSurface] ([SurfaceVariant.floating]) with an
 /// [InkWell] press state — not a Material [FloatingActionButton] — so
-/// its frosted surface matches the rest of the system. Place it in a
+/// its opaque surface matches the rest of the system. Place it in a
 /// scaffold's `floatingActionButton` slot. Minimum touch target is
 /// 48dp; the icon carries a [tooltip] (which reaches screen readers).
-class GlassFloatingActionButton extends StatelessWidget {
-  const GlassFloatingActionButton({
+class SurfaceFloatingActionButton extends StatelessWidget {
+  const SurfaceFloatingActionButton({
     super.key,
     required this.icon,
     required this.onPressed,
@@ -186,8 +187,8 @@ class GlassFloatingActionButton extends StatelessWidget {
         ],
       ],
     );
-    final button = GlassSurface(
-      variant: GlassVariant.floating,
+    final button = SurfaceSurface(
+      variant: SurfaceVariant.floating,
       padding: EdgeInsets.symmetric(
         horizontal: label == null ? AppTokens.space16 : AppTokens.space20,
         vertical: AppTokens.space16,

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/glass/glass.dart';
+import '../../shared/widgets/surface/surface.dart';
 
 /// AI Study Assistant — Phase 1 placeholder chat.
 ///
@@ -13,8 +13,8 @@ import '../../shared/widgets/glass/glass.dart';
 /// official records get a refusal that points at the real record screens.
 ///
 /// The canned-reply logic below is unchanged from Phase 1 — only the
-/// presentation changed (glass bubbles, suggestion chips, typing
-/// indicator, frosted input bar). The demo-only status is shown
+/// presentation changed (surface bubbles, suggestion chips, typing
+/// indicator, surface input bar). The demo-only status is shown
 /// prominently at the top and repeated under the input.
 class AiAssistantScreen extends StatefulWidget {
   const AiAssistantScreen({super.key});
@@ -132,11 +132,11 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // Inside the app shell: transparent so the shell's glass background
-    // shows through the frosted bubbles and input bar.
+    // Inside the app shell: transparent so the shell's surface background
+    // shows through the surface bubbles and input bar.
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: const GlassAppBar(title: Text('AI Study Assistant')),
+      appBar: const SurfaceAppBar(title: Text('AI Study Assistant')),
       body: ResponsiveBody(
         padding: const EdgeInsets.fromLTRB(
           AppTokens.space16,
@@ -146,11 +146,11 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
         ),
         child: Column(
           children: [
-            // Demo-only indicator: frosted strip with an error-coloured
+            // Demo-only indicator: surface strip with an error-coloured
             // edge and icon — the demo status is never shown by colour
             // alone, and the text stays onSurface for AA contrast.
-            GlassSurface(
-              variant: GlassVariant.secondary,
+            SurfaceSurface(
+              variant: SurfaceVariant.secondary,
               borderColor: theme.colorScheme.error,
               padding: const EdgeInsets.all(AppTokens.space12),
               child: Row(
@@ -225,8 +225,8 @@ class _AiAssistantScreenState extends State<AiAssistantScreen> {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(
-                  child: GlassSurface(
-                    variant: GlassVariant.secondary,
+                  child: SurfaceSurface(
+                    variant: SurfaceVariant.secondary,
                     padding: EdgeInsets.zero,
                     borderRadius: BorderRadius.circular(AppTokens.radiusInput),
                     child: TextField(
@@ -275,7 +275,7 @@ class _MessageBubble extends StatelessWidget {
     final theme = Theme.of(context);
     if (fromUser) {
       // User messages keep the opaque primary fill (a solid bubble, not
-      // a glass surface) so the onPrimary text keeps its full contrast.
+      // a surface surface) so the onPrimary text keeps its full contrast.
       return Align(
         alignment: Alignment.centerRight,
         child: Container(
@@ -303,7 +303,7 @@ class _MessageBubble extends StatelessWidget {
         ),
       );
     }
-    // Assistant messages are frosted glass panels with the assistant
+    // Assistant messages are surface surface panels with the assistant
     // avatar chip beside them.
     return Padding(
       padding: const EdgeInsets.only(bottom: AppTokens.space8),
@@ -326,7 +326,7 @@ class _MessageBubble extends StatelessWidget {
           ),
           const SizedBox(width: AppTokens.space8),
           Flexible(
-            child: GlassPanel(
+            child: SurfacePanel(
               padding: const EdgeInsets.symmetric(
                 horizontal: AppTokens.space12,
                 vertical: AppTokens.space12,
@@ -373,7 +373,7 @@ class _TypingIndicatorState extends State<_TypingIndicator>
     final theme = Theme.of(context);
     return Semantics(
       label: 'Assistant is typing',
-      child: GlassPanel(
+      child: SurfacePanel(
         padding: const EdgeInsets.symmetric(
           horizontal: AppTokens.space16,
           vertical: AppTokens.space12,

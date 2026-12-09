@@ -9,7 +9,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/glass/glass.dart';
+import '../../shared/widgets/surface/surface.dart';
 import '../../shared/widgets/states.dart';
 
 /// Timetable with a Daily / Weekly toggle. Daily shows today's classes;
@@ -26,7 +26,7 @@ import '../../shared/widgets/states.dart';
 /// production, a fixed time in tests, so the "Now" state is
 /// deterministic instead of depending on the wall-clock time.
 ///
-/// Both views render frosted glass timeline panels; the current class
+/// Both views render surface surface timeline panels; the current class
 /// gets a primary leading edge and a "Now" badge.
 class ScheduleScreen extends ConsumerStatefulWidget {
   const ScheduleScreen({super.key});
@@ -78,11 +78,11 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
     final theme = Theme.of(context);
     final now = ref.watch(scheduleNowProvider);
     final today = _todayDay(now);
-    // Inside the app shell: transparent so the shell's glass background
-    // shows through the frosted panels.
+    // Inside the app shell: transparent so the shell's surface background
+    // shows through the surface panels.
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: GlassAppBar(
+      appBar: SurfaceAppBar(
         title: const Text('Schedule'),
         actions: [
           IconButton(
@@ -144,7 +144,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
                     child: Text('Today', style: AppTypography.sectionTitle),
                   ),
                 ),
-                GlassStatusBadge(
+                SurfaceStatusBadge(
                   tone: nowClass > 0 ? BadgeTone.info : BadgeTone.neutral,
                   label: nowClass > 0
                       ? 'Class in session'
@@ -157,7 +157,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
         final cls = classes[index - 1];
         return Padding(
           padding: const EdgeInsets.only(bottom: AppTokens.space12),
-          child: _GlassTimetableItem(
+          child: _SurfaceTimetableItem(
             startTime: cls.start,
             endTime: cls.end,
             subject: cls.subject,
@@ -173,7 +173,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
 
   /// Weekly view uses compact single-line rows (time, subject, room) so
   /// several days fit on screen at once; the daily view above is the
-  /// full glass timeline row. Both use [subjectColor].
+  /// full surface timeline row. Both use [subjectColor].
   Widget _weeklyView(ThemeData theme, String? today, DateTime now) {
     return ListView.builder(
       itemCount: DemoData.weekDays.length,
@@ -203,7 +203,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
                   ),
                   if (isToday) ...[
                     const SizedBox(width: AppTokens.space8),
-                    const GlassStatusBadge(
+                    const SurfaceStatusBadge(
                       tone: BadgeTone.info,
                       label: 'Today',
                     ),
@@ -224,7 +224,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
                   final isCurrent = isToday && _isNow(cls, now);
                   return Padding(
                     padding: const EdgeInsets.only(bottom: AppTokens.space8),
-                    child: GlassPanel(
+                    child: SurfacePanel(
                       semanticLabel: isCurrent
                           ? 'Now: ${cls.subject}, ${cls.start} to '
                                 '${cls.end}, ${cls.faculty}, ${cls.room}'
@@ -255,7 +255,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
                           ),
                           if (isCurrent) ...[
                             const SizedBox(width: AppTokens.space8),
-                            const GlassStatusBadge(
+                            const SurfaceStatusBadge(
                               tone: BadgeTone.info,
                               label: 'Now',
                             ),
@@ -273,11 +273,11 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
   }
 }
 
-/// One timetable row on frosted glass: time block, subject, faculty and
+/// One timetable row on surface surface: time block, subject, faculty and
 /// room. The [isCurrent] class gets a primary leading edge and a "Now"
 /// badge; [accent] is the screen's subject colour.
-class _GlassTimetableItem extends StatelessWidget {
-  const _GlassTimetableItem({
+class _SurfaceTimetableItem extends StatelessWidget {
+  const _SurfaceTimetableItem({
     required this.startTime,
     required this.endTime,
     required this.subject,
@@ -301,7 +301,7 @@ class _GlassTimetableItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final accentColor = accent ?? theme.colorScheme.primary;
-    return GlassPanel(
+    return SurfacePanel(
       semanticLabel: isCurrent
           ? 'Now: $subject, $startTime to $endTime, $faculty, $room'
           : '$subject, $startTime to $endTime, $faculty, $room',
@@ -323,7 +323,7 @@ class _GlassTimetableItem extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Time in onSurface: the subject colour lives on the dot
-                // (and the "Now" edge) — primary body text on glass would
+                // (and the "Now" edge) — primary body text on surface would
                 // fall below 4.5:1 in dark mode (see DESIGN_SYSTEM §1e).
                 Text(startTime, style: AppTypography.label),
                 Text(
@@ -357,7 +357,7 @@ class _GlassTimetableItem extends StatelessWidget {
                       child: Text(subject, style: AppTypography.cardTitle),
                     ),
                     if (isCurrent)
-                      const GlassStatusBadge(
+                      const SurfaceStatusBadge(
                         tone: BadgeTone.info,
                         label: 'Now',
                       ),

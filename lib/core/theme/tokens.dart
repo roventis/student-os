@@ -4,34 +4,36 @@ import 'package:flutter/material.dart';
 ///
 /// Single source of truth for colour, radius, spacing and motion. Widgets
 /// must read from here (or from [Theme.of]) — never hardcode hex values in
-/// screens. See DESIGN_SYSTEM.md for usage rules.
+/// screens. See docs/design/phase-1.8-design-system.md for usage rules.
 ///
 /// Colour roles are defined per brightness so light and dark stay
 /// independently controllable (no seed, no dynamic colour). Every text pair
 /// was verified against WCAG 2.2 AA (normal text 4.5:1, large text 3:1) —
-/// see `test/glass_contrast_test.dart` for the computed ratios, including
-/// text on glass composited over the worst-case orb background. Base
-/// semantic colours (icons/fills) meet the 3:1 non-text threshold; the
-/// `*Text` variants meet 4.5:1 for body text.
+/// see `test/surface_contrast_test.dart` for the computed ratios, measured
+/// on opaque surfaces. Base semantic colours (icons/fills) meet the 3:1
+/// non-text threshold; the `*Text` variants meet 4.5:1 for body text.
 ///
-/// Phase 1.6 is the glassmorphic redesign: dark glass is the showcase
-/// (deep midnight `#080D20`, indigo `#5146D8`, electric violet `#8378FF`,
-/// cool cyan `#54C8E8`); light glass is separately designed (soft ivory
-/// `#F5F3EE` background, white translucent surfaces, fine neutral borders,
-/// dark readable text, restrained indigo/violet highlights) — not an
-/// inversion of dark. Glass material recipes live in [GlassTokens].
+/// Phase 1.8 is the surface-based redesign ("Calm Academic Premium"):
+/// the Phase 1.6 glass system (translucent fills, blur, gradient + orbs)
+/// is removed. Dark is the deep midnight `#080D20` with navy surfaces
+/// `#101A35` and lighter tonal primaries (`#8378FF`); light is separately
+/// designed (soft ivory `#F5F3EE` background, white opaque surfaces, fine
+/// neutral borders, dark readable text, restrained indigo highlights) —
+/// not an inversion of dark. Surface material recipes live in
+/// [SurfaceTokens]; every fill is opaque, so contrast never depends on
+/// what sits behind a card.
 abstract final class AppTokens {
   // --- Brand -----------------------------------------------------------------
-  /// Deepest midnight — dark glass background base.
+  /// Deepest midnight — dark background base.
   static const Color midnightNavy = Color(0xFF0A0F24);
 
-  /// Dark glass scaffold base (deeper than [midnightNavy]).
+  /// Dark scaffold base (deeper than [midnightNavy]).
   static const Color midnightNavyDark = Color(0xFF080D20);
 
-  /// Dark glass surface base (cards sit on this).
+  /// Dark surface base (cards sit on this).
   static const Color darkNavy = Color(0xFF101A35);
 
-  /// Soft ivory — light glass background base.
+  /// Soft ivory — light background base.
   static const Color ivory = Color(0xFFF5F3EE);
 
   static const Color offWhite = Color(0xFFF7F8FA);
@@ -215,6 +217,34 @@ abstract final class AppTokens {
   static const double space40 = 40;
   static const double space48 = 48;
 
+  // --- Spacing: named layout tokens (Phase 1.8 design system) ------------
+  // Each maps to one 8pt-grid step above; screens use the name, never a
+  // raw number, so a spacing change lands everywhere at once.
+  /// Horizontal screen padding (and the page gutter).
+  static const double screenPadding = space16;
+
+  /// Vertical gap between the page header and the first section.
+  static const double headerSpacing = space16;
+
+  /// Vertical gap between sections on a screen.
+  static const double sectionSpacing = space24;
+
+  /// Padding inside a primary card.
+  static const double cardPadding = space16;
+
+  /// Padding inside a secondary panel / list row.
+  static const double panelPadding = space12;
+
+  /// Gap between items in a list of panels/rows.
+  static const double listItemSpacing = space12;
+
+  /// Gap between form fields.
+  static const double formSpacing = space16;
+
+  /// Bottom clearance above the navigation bar (content must never sit
+  /// under it).
+  static const double bottomNavClearance = space16;
+
   // --- Touch targets (mobile-design skill: Android minimum 48dp) -------------------
   static const double minTouchTarget = 48;
 
@@ -223,119 +253,76 @@ abstract final class AppTokens {
   static const double contentMaxWidth = 720;
 }
 
-/// Glass material variants.
+/// Surface material variants.
 ///
 /// The three variants are the whole vocabulary — screens pick one, they
-/// never invent a fourth blur/alpha combination:
+/// never invent a fourth fill/shadow combination:
 ///
-/// * [GlassVariant.primary] — prominent dashboard panels and hero cards:
-///   strongest tint, strongest blur.
-/// * [GlassVariant.secondary] — smaller info cards, tiles, list rows:
-///   lighter tint, lighter blur, so dense content stays calm.
-/// * [GlassVariant.floating] — navigation bars, dialogs, bottom sheets,
-///   floating controls: most opaque and most blurred, because they float
-///   over scrolling content and must stay legible while moving.
-enum GlassVariant { primary, secondary, floating }
-
-/// Glass material tokens — the frosted-glass recipes for [GlassVariant].
+/// * [SurfaceVariant.primary] — prominent dashboard panels and hero cards:
+///   the `surface` fill, a hairline border, a soft shadow.
+/// * [SurfaceVariant.secondary] — smaller info cards, tiles, list rows:
+///   the `surfaceContainer` fill, a hairline border, no shadow, so dense
+///   content stays calm.
+/// * [SurfaceVariant.floating] — navigation bars, dialogs, bottom sheets,
+///   floating controls: the elevated surface fill with the strongest
+///   shadow, because they float over scrolling content and must stay
+///   legible while moving.
 ///
-/// Every value is per brightness: dark glass is a dark-navy tint over the
-/// midnight gradient; light glass is a white tint over the ivory
-/// gradient. The fills are translucent by design; their *effective*
-/// colour (fill composited over the worst-case orb background) is what
-/// the contrast test in `test/glass_contrast_test.dart` measures — text
-/// on glass passes WCAG 2.2 AA (≥4.5:1) even where two decorative orbs
-/// overlap behind the surface.
+/// Every fill is opaque. There is no blur, no translucency, no gradient
+/// and no ambient orb in this system — the Phase 1.6 glass recipes were
+/// deleted with the glass library in Phase 1.8.
+enum SurfaceVariant { primary, secondary, floating }
+
+/// Surface material tokens — the opaque recipes for [SurfaceVariant].
 ///
-/// Performance rules baked into the recipes (see DESIGN_SYSTEM.md):
-/// blur is scoped to one [BackdropFilter] per surface, never nested, and
-/// never applied full-screen. The reduced-blur fallback ([GlassMode])
-/// replaces every recipe with its opaque [fallbackFill] and drops the
-/// filter entirely.
-abstract final class GlassTokens {
-  // --- Blur radii (sigma) -------------------------------------------------------
-  static const double blurPrimary = 20;
-  static const double blurSecondary = 12;
-  static const double blurFloating = 24;
-
-  /// Blur sigma for a variant. Zero in the reduced mode is handled by
-  /// [GlassMaterial] (it skips the filter), not by this token.
-  static double blurSigma(GlassVariant variant) => switch (variant) {
-    GlassVariant.primary => blurPrimary,
-    GlassVariant.secondary => blurSecondary,
-    GlassVariant.floating => blurFloating,
-  };
-
-  // --- Fills --------------------------------------------------------------------
-  /// Dark glass tint base (a deep navy, not pure black, so the glass
-  /// keeps the midnight identity even where the background is plain).
-  static const Color fillDark = Color(0xFF141D38);
-
-  /// Dark floating tint base (slightly lighter/deeper than [fillDark]).
-  static const Color fillFloatingDark = Color(0xFF182242);
-
-  /// Light glass tint is pure white; the ivory background warms it.
-  static const Color fillLight = Color(0xFFFFFFFF);
-
-  /// Translucent fill colour (alpha baked in) for a variant + brightness.
-  static Color fill(GlassVariant variant, Brightness brightness) {
+/// Every value is per brightness: dark surfaces are navy tints on the
+/// midnight background; light surfaces are white (primary/floating) or
+/// warm container greys (secondary) on the ivory background. Because
+/// the fills are opaque, the contrast test in
+/// `test/surface_contrast_test.dart` measures the fill directly — no
+/// compositing over a worst-case background is needed any more.
+abstract final class SurfaceTokens {
+  /// Opaque fill colour for a variant + brightness.
+  static Color fill(SurfaceVariant variant, Brightness brightness) {
     final isLight = brightness == Brightness.light;
     return switch ((variant, isLight)) {
-      (GlassVariant.primary, false) => fillDark.withValues(alpha: 0.62),
-      (GlassVariant.secondary, false) => fillDark.withValues(alpha: 0.45),
-      (GlassVariant.floating, false) => fillFloatingDark.withValues(
-        alpha: 0.72,
-      ),
-      (GlassVariant.primary, true) => fillLight.withValues(alpha: 0.62),
-      (GlassVariant.secondary, true) => fillLight.withValues(alpha: 0.45),
-      (GlassVariant.floating, true) => fillLight.withValues(alpha: 0.78),
+      (SurfaceVariant.primary, false) => AppTokens.surfaceDark,
+      (SurfaceVariant.secondary, false) => AppTokens.surfaceContainerDark,
+      (SurfaceVariant.floating, false) => AppTokens.surfaceElevatedDark,
+      (SurfaceVariant.primary, true) => AppTokens.surfaceLight,
+      (SurfaceVariant.secondary, true) => AppTokens.surfaceContainerLight,
+      (SurfaceVariant.floating, true) => AppTokens.surfaceElevatedLight,
     };
   }
 
-  /// Opaque fallback fill used when blur is reduced ([GlassMode.reduced]):
-  /// the same tint at full opacity, so the layout and the colour story
-  /// survive with zero blur cost.
-  static Color fallbackFill(GlassVariant variant, Brightness brightness) {
-    if (brightness == Brightness.light) return fillLight;
-    return variant == GlassVariant.floating ? fillFloatingDark : fillDark;
-  }
-
-  // --- Borders ------------------------------------------------------------------
-  /// The glass edge: a light-catching hairline. Dark glass uses white at
-  /// low alpha; light glass uses white at high alpha over the ivory
-  /// background (a neutral hairline would read as a flat card edge).
-  static Color border(GlassVariant variant, Brightness brightness) {
+  /// Hairline border for a variant + brightness. Secondary surfaces
+  /// read their edge from the fill step instead of a drawn border in
+  /// light mode (the container grey already separates them); the drawn
+  /// border is kept everywhere so a border-colour override still works.
+  static Color border(SurfaceVariant variant, Brightness brightness) {
     final isLight = brightness == Brightness.light;
-    final alpha = switch ((variant, isLight)) {
-      (GlassVariant.primary, false) => 0.20,
-      (GlassVariant.secondary, false) => 0.14,
-      (GlassVariant.floating, false) => 0.26,
-      (GlassVariant.primary, true) => 0.75,
-      (GlassVariant.secondary, true) => 0.60,
-      (GlassVariant.floating, true) => 0.90,
-    };
-    return Colors.white.withValues(alpha: alpha);
+    return isLight
+        ? AppTokens.outlineVariantLight
+        : AppTokens.outlineVariantDark;
   }
 
-  /// Fallback border (reduced mode): the theme's hairline outline, since
-  /// there is no translucency left for a white edge to catch.
-  static Color fallbackBorder(Brightness brightness) =>
-      brightness == Brightness.light
-      ? AppTokens.outlineVariantLight
-      : AppTokens.outlineVariantDark;
-
-  // --- Shadows ------------------------------------------------------------------
-  /// Soft, restrained drop shadow per variant. Dark glass shadows are
-  /// black; light glass shadows are navy at low alpha (a warm shadow
-  /// would muddy the ivory background).
-  static List<BoxShadow> shadows(GlassVariant variant, Brightness brightness) {
+  /// Soft, restrained drop shadow per variant. Secondary surfaces cast
+  /// no shadow (their container fill separates them); primary casts a
+  /// small one; floating casts the largest. Dark shadows are black;
+  /// light shadows are navy at low alpha (a warm shadow would muddy
+  /// the ivory background).
+  static List<BoxShadow> shadows(
+    SurfaceVariant variant,
+    Brightness brightness,
+  ) {
     final isLight = brightness == Brightness.light;
     final color = isLight ? const Color(0x1A0A0F24) : const Color(0x40000000);
     final (blur, spread, dy) = switch (variant) {
-      GlassVariant.primary => (24.0, 0.0, 8.0),
-      GlassVariant.secondary => (16.0, 0.0, 4.0),
-      GlassVariant.floating => (32.0, 0.0, 12.0),
+      SurfaceVariant.primary => (12.0, 0.0, 4.0),
+      SurfaceVariant.secondary => (0.0, 0.0, 0.0),
+      SurfaceVariant.floating => (24.0, 0.0, 8.0),
     };
+    if (blur == 0) return const [];
     return [
       BoxShadow(
         color: color,
@@ -345,48 +332,10 @@ abstract final class GlassTokens {
       ),
     ];
   }
-
-  // --- Background: gradient + ambient orbs --------------------------------------
-  /// Dark scaffold gradient: deep midnight → dark navy → glass surface.
-  static const List<Color> gradientDark = [
-    Color(0xFF080D20),
-    Color(0xFF0E1730),
-    Color(0xFF101A35),
-  ];
-
-  /// Light scaffold gradient: soft ivory → warm white → white.
-  static const List<Color> gradientLight = [
-    Color(0xFFF5F3EE),
-    Color(0xFFFAF8F3),
-    Color(0xFFFFFFFF),
-  ];
-
-  /// Decorative orb colours (dark). Kept at low alpha so the worst-case
-  /// background behind any glass surface stays dark enough for AA text —
-  /// see the contrast test. Positions are set by [GlassBackground].
-  static const Color orbIndigoDark = Color(0xFF5146D8);
-  static const double orbIndigoAlphaDark = 0.32;
-  static const Color orbVioletDark = Color(0xFF8378FF);
-  static const double orbVioletAlphaDark = 0.26;
-  static const Color orbCyanDark = Color(0xFF54C8E8);
-  static const double orbCyanAlphaDark = 0.22;
-
-  /// Decorative orb colours (light). Subtle by design: light glass is
-  /// already bright, so orbs are whispers, not washes.
-  static const Color orbIndigoLight = Color(0xFF5146D8);
-  static const double orbIndigoAlphaLight = 0.12;
-  static const Color orbVioletLight = Color(0xFF8378FF);
-  static const double orbVioletAlphaLight = 0.10;
-  static const Color orbCyanLight = Color(0xFF54C8E8);
-  static const double orbCyanAlphaLight = 0.10;
-
-  /// Orb diameter (logical px) — large enough to read as ambient light,
-  /// small enough that no orb covers a whole screen.
-  static const double orbDiameter = 320;
 }
 
 /// Motion tokens — single reconciled palette (Phase 1.5 skill audit §8),
-/// extended in Phase 1.6 with [hero].
+/// extended in Phase 1.6 with [hero], kept unchanged in Phase 1.8.
 ///
 /// Durations: micro-feedback 140ms, press 160ms, card 240ms, screen 280ms,
 /// onboarding/hero 350–400ms, stagger step 40ms. The stagger total budget
@@ -401,7 +350,7 @@ abstract final class AppMotion {
   static const Duration screen = Duration(milliseconds: 280);
   static const Duration onboarding = Duration(milliseconds: 350);
 
-  /// Hero moments (350–450ms band): large glass entrances, onboarding
+  /// Hero moments (350–450ms band): large surface entrances, onboarding
   /// hero, dashboard header reveals.
   static const Duration hero = Duration(milliseconds: 400);
 

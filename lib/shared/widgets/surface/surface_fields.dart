@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/tokens.dart';
-import 'glass_surface.dart';
+import 'surface_surface.dart';
 
-/// Shared decoration for glass text fields: the [GlassSurface] provides
-/// the frosted fill and border, so the [TextField] itself renders
+/// Shared decoration for surface text fields: the [SurfaceSurface] provides
+/// the opaque fill and border, so the [TextField] itself renders
 /// borderless with a transparent fill. An [errorText] switches the
 /// surface border to the theme error colour (never colour alone — the
 /// error text is also shown).
-InputDecoration _glassDecoration({
+InputDecoration _surfaceDecoration({
   required BuildContext context,
   String? hintText,
   String? labelText,
@@ -45,11 +45,11 @@ InputDecoration _glassDecoration({
   );
 }
 
-/// Glass search field: a frosted search input with a search prefix icon
+/// Surface search field: a search input with a search prefix icon
 /// and a clear button that appears only while there is text. Mirrors the
 /// [SearchField] API (same parameter names and meanings).
-class GlassSearchField extends StatefulWidget {
-  const GlassSearchField({
+class SurfaceSearchField extends StatefulWidget {
+  const SurfaceSearchField({
     super.key,
     this.controller,
     this.onChanged,
@@ -65,10 +65,10 @@ class GlassSearchField extends StatefulWidget {
   final bool autofocus;
 
   @override
-  State<GlassSearchField> createState() => _GlassSearchFieldState();
+  State<SurfaceSearchField> createState() => _SurfaceSearchFieldState();
 }
 
-class _GlassSearchFieldState extends State<GlassSearchField> {
+class _SurfaceSearchFieldState extends State<SurfaceSearchField> {
   late final TextEditingController _controller;
   late final bool _ownsController;
 
@@ -90,8 +90,8 @@ class _GlassSearchFieldState extends State<GlassSearchField> {
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: _controller,
       builder: (context, value, _) {
-        return GlassSurface(
-          variant: GlassVariant.secondary,
+        return SurfaceSurface(
+          variant: SurfaceVariant.secondary,
           padding: EdgeInsets.zero,
           borderRadius: BorderRadius.circular(AppTokens.radiusInput),
           child: TextField(
@@ -100,7 +100,7 @@ class _GlassSearchFieldState extends State<GlassSearchField> {
             onSubmitted: widget.onSubmitted,
             autofocus: widget.autofocus,
             textInputAction: TextInputAction.search,
-            decoration: _glassDecoration(
+            decoration: _surfaceDecoration(
               context: context,
               hintText: widget.hintText,
               prefixIcon: const Icon(Icons.search),
@@ -122,12 +122,12 @@ class _GlassSearchFieldState extends State<GlassSearchField> {
   }
 }
 
-/// Glass text field: a frosted labelled input. Mirrors the [AppTextField]
+/// Surface text field: a labelled input. Mirrors the [AppTextField]
 /// API (same parameter names and meanings). The field's border is the
-/// glass edge; when [errorText] is set the edge turns into the theme
+/// surface edge; when [errorText] is set the edge turns into the theme
 /// error colour and the error text is shown below the input.
-class GlassInputField extends StatelessWidget {
-  const GlassInputField({
+class SurfaceInputField extends StatelessWidget {
+  const SurfaceInputField({
     super.key,
     this.controller,
     this.label,
@@ -157,14 +157,14 @@ class GlassInputField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return GlassSurface(
-      variant: GlassVariant.secondary,
+    return SurfaceSurface(
+      variant: SurfaceVariant.secondary,
       padding: EdgeInsets.zero,
       borderRadius: BorderRadius.circular(AppTokens.radiusInput),
       borderColor: errorText == null ? null : theme.colorScheme.error,
       child: TextFormField(
         controller: controller,
-        decoration: _glassDecoration(
+        decoration: _surfaceDecoration(
           context: context,
           labelText: label,
           hintText: hint,

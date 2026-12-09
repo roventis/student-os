@@ -6,7 +6,7 @@ import '../../core/demo_data.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/glass/glass.dart';
+import '../../shared/widgets/surface/surface.dart';
 import 'dashboard_widgets.dart';
 
 /// Institution admin dashboard: people and money at a glance — student and
@@ -29,7 +29,7 @@ class InstitutionAdminDashboard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GlassDashboardHeader(
+          SurfaceDashboardHeader(
             eyebrow: 'Institution Admin',
             title: 'Good morning, Institution Admin',
             subtitle: '${DemoData.institutionName} · ${DemoData.academicYear}',
@@ -45,7 +45,7 @@ class InstitutionAdminDashboard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: GlassMetricCard(
+                child: SurfaceMetricCard(
                   label: 'Total students',
                   value: NumberFormat.decimalPattern(
                     'en_IN',
@@ -56,7 +56,7 @@ class InstitutionAdminDashboard extends StatelessWidget {
               ),
               const SizedBox(width: AppTokens.space12),
               Expanded(
-                child: GlassMetricCard(
+                child: SurfaceMetricCard(
                   label: 'Faculty',
                   value: '${DemoData.totalFaculty}',
                   icon: Icons.group_outlined,
@@ -69,7 +69,7 @@ class InstitutionAdminDashboard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: GlassMetricCard(
+                child: SurfaceMetricCard(
                   label: 'Attendance today',
                   value:
                       '${DemoData.institutionAttendance.toStringAsFixed(1)}%',
@@ -79,7 +79,7 @@ class InstitutionAdminDashboard extends StatelessWidget {
               ),
               const SizedBox(width: AppTokens.space12),
               Expanded(
-                child: GlassMetricCard(
+                child: SurfaceMetricCard(
                   label: 'Fee collection',
                   value: '${DemoData.feeCollectedPercent.toStringAsFixed(0)}%',
                   icon: Icons.payments_outlined,
@@ -91,32 +91,32 @@ class InstitutionAdminDashboard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppTokens.space24),
-          const GlassSectionHeader(title: 'Institution overview'),
+          const SurfaceSectionHeader(title: 'Institution overview'),
           const SizedBox(height: AppTokens.space12),
-          GlassChartContainer(
+          SurfaceChartContainer(
             title: 'Attendance analytics',
             subtitle:
                 'Percentage (%) · today vs the 90% goal and the 75% minimum '
                 '(demo data)',
-            child: GlassBarChart(
+            child: SurfaceBarChart(
               maxValue: 100,
               semanticSummary:
                   'Attendance analytics, in percent: today '
                   '${DemoData.institutionAttendance.toStringAsFixed(1)}, '
                   'goal 90, minimum 75.',
               bars: [
-                GlassBarData(
+                SurfaceBarData(
                   label: 'Today',
                   value: DemoData.institutionAttendance,
                   displayValue:
                       '${DemoData.institutionAttendance.toStringAsFixed(1)}%',
                 ),
-                const GlassBarData(
+                const SurfaceBarData(
                   label: 'Goal',
                   value: 90,
                   displayValue: '90%',
                 ),
-                const GlassBarData(
+                const SurfaceBarData(
                   label: 'Minimum',
                   value: 75,
                   displayValue: '75%',
@@ -125,17 +125,17 @@ class InstitutionAdminDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          GlassCard(
+          SurfaceCard(
             child: Column(
               children: [
-                GlassSummaryBar(
+                SurfaceSummaryBar(
                   label: 'Attendance',
                   value:
                       '${DemoData.institutionAttendance.toStringAsFixed(1)}%',
                   progress: DemoData.institutionAttendance / 100,
                 ),
                 const SizedBox(height: AppTokens.space16),
-                GlassSummaryBar(
+                SurfaceSummaryBar(
                   label: 'Fees collected',
                   value:
                       '${DemoData.feeCollectedPercent.toStringAsFixed(0)}% · '
@@ -147,9 +147,9 @@ class InstitutionAdminDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'Departments'),
+          const SurfaceSectionHeader(title: 'Departments'),
           const SizedBox(height: AppTokens.space12),
-          GlassCard(
+          SurfaceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -180,9 +180,9 @@ class InstitutionAdminDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'Academic calendar'),
+          const SurfaceSectionHeader(title: 'Academic calendar'),
           const SizedBox(height: AppTokens.space12),
-          GlassCard(
+          SurfaceCard(
             child: Column(
               children: [
                 _CalendarRow(
@@ -207,15 +207,15 @@ class InstitutionAdminDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'Academic alerts'),
+          const SurfaceSectionHeader(title: 'Academic alerts'),
           const SizedBox(height: AppTokens.space12),
           for (final alert in DemoData.academicAlerts)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: GlassAlertRow(text: alert),
+              child: SurfaceAlertRow(text: alert),
             ),
           const SizedBox(height: AppTokens.space12),
-          GlassSectionHeader(
+          SurfaceSectionHeader(
             title: 'Announcements',
             actionLabel: 'All',
             onAction: () => context.push('/notifications'),
@@ -224,7 +224,7 @@ class InstitutionAdminDashboard extends StatelessWidget {
           for (final announcement in DemoData.announcements)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: GlassAnnouncementRow(
+              child: SurfaceAnnouncementRow(
                 title: announcement.title,
                 body: announcement.body,
                 date: announcement.date,
@@ -233,17 +233,17 @@ class InstitutionAdminDashboard extends StatelessWidget {
               ),
             ),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'Quick navigation'),
+          const SurfaceSectionHeader(title: 'Quick navigation'),
           const SizedBox(height: AppTokens.space12),
           Row(
             children: [
-              GlassQuickActionTile(
+              SurfaceQuickActionTile(
                 icon: Icons.notifications_outlined,
                 label: 'Notifications',
                 onTap: () => context.push('/notifications'),
               ),
               const SizedBox(width: AppTokens.space12),
-              GlassQuickActionTile(
+              SurfaceQuickActionTile(
                 icon: Icons.calendar_today_outlined,
                 label: 'Schedule',
                 onTap: () => context.go('/schedule'),
@@ -272,7 +272,7 @@ class _CalendarRow extends StatelessWidget {
     final theme = Theme.of(context);
     return Row(
       children: [
-        GlassIconChip(icon: icon),
+        SurfaceIconChip(icon: icon),
         const SizedBox(width: AppTokens.space12),
         Expanded(
           child: Column(

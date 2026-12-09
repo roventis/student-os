@@ -8,7 +8,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/glass/glass.dart';
+import '../../shared/widgets/surface/surface.dart';
 import '../../shared/widgets/states.dart';
 
 /// Notifications / announcements screen.
@@ -67,9 +67,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final theme = Theme.of(context);
     final offline = ref.watch(offlineProvider);
     // Standalone route (outside the app shell), so the screen owns its
-    // glass scaffold and background.
-    return GlassScaffold(
-      appBar: GlassAppBar(
+    // surface scaffold and background.
+    return SurfaceScaffold(
+      appBar: SurfaceAppBar(
         title: const Text('Notifications'),
         actions: [
           IconButton(
@@ -143,7 +143,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         rows.add(
           Padding(
             padding: const EdgeInsets.only(bottom: AppTokens.space12),
-            child: GlassNotificationTile(
+            child: SurfaceNotificationTile(
               title: a.title,
               body: a.body,
               timestamp: a.date,

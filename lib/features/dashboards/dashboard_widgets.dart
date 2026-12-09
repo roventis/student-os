@@ -3,17 +3,17 @@ import 'package:student_os/core/demo_data.dart';
 import 'package:student_os/core/theme/tokens.dart';
 import 'package:student_os/core/theme/typography.dart';
 import 'package:student_os/shared/widgets/cards.dart';
-import 'package:student_os/shared/widgets/glass/glass.dart';
+import 'package:student_os/shared/widgets/surface/surface.dart';
 
-/// Shared glass building blocks for the seven role dashboards
-/// (Phase 1.6). Every surface here is a glass component; inner elements
-/// use opaque container colours only — glass is never nested.
+/// Shared surface building blocks for the seven role dashboards
+/// (Phase 1.6). Every surface here is a surface component; inner elements
+/// use opaque container colours only — surface is never nested.
 ///
 /// Section strings asserted by tests live in the dashboard files
 /// themselves, never here, so a helper change cannot silently rename a
 /// tested section.
-class GlassSectionHeader extends StatelessWidget {
-  const GlassSectionHeader({
+class SurfaceSectionHeader extends StatelessWidget {
+  const SurfaceSectionHeader({
     super.key,
     required this.title,
     this.actionLabel,
@@ -47,10 +47,10 @@ class GlassSectionHeader extends StatelessWidget {
   }
 }
 
-/// Opaque icon chip for use *inside* a glass surface (inner panels must
-/// not be glass — see DESIGN_SYSTEM.md §2).
-class GlassIconChip extends StatelessWidget {
-  const GlassIconChip({
+/// Opaque icon chip for use *inside* a surface surface (inner panels must
+/// not be surface — see DESIGN_SYSTEM.md §2).
+class SurfaceIconChip extends StatelessWidget {
+  const SurfaceIconChip({
     super.key,
     required this.icon,
     this.color,
@@ -78,10 +78,10 @@ class GlassIconChip extends StatelessWidget {
 }
 
 /// Plain (non-surface) dashboard header: eyebrow + title + subtitle.
-/// Sits directly on the shell glass background, like the legacy
-/// [PageHeader] it replaces on redesigned dashboards.
-class GlassDashboardHeader extends StatelessWidget {
-  const GlassDashboardHeader({
+/// Sits directly on the shell surface background (plain theme
+/// background, no card behind it).
+class SurfaceDashboardHeader extends StatelessWidget {
+  const SurfaceDashboardHeader({
     super.key,
     required this.eyebrow,
     required this.title,
@@ -135,10 +135,10 @@ class GlassDashboardHeader extends StatelessWidget {
   }
 }
 
-/// Label + value + glass progress bar. The value uses the onSurface
-/// colour (never primary body text on glass).
-class GlassSummaryBar extends StatelessWidget {
-  const GlassSummaryBar({
+/// Label + value + surface progress bar. The value uses the onSurface
+/// colour (never primary body text on surface).
+class SurfaceSummaryBar extends StatelessWidget {
+  const SurfaceSummaryBar({
     super.key,
     required this.label,
     required this.value,
@@ -168,7 +168,7 @@ class GlassSummaryBar extends StatelessWidget {
           ],
         ),
         const SizedBox(height: AppTokens.space8),
-        GlassProgressIndicator(
+        SurfaceProgressIndicator(
           value: progress.clamp(0.0, 1.0),
           semanticLabel: '$label: $value',
         ),
@@ -177,9 +177,9 @@ class GlassSummaryBar extends StatelessWidget {
   }
 }
 
-/// One bar of a [GlassBarChart].
-class GlassBarData {
-  const GlassBarData({
+/// One bar of a [SurfaceBarChart].
+class SurfaceBarData {
+  const SurfaceBarData({
     required this.label,
     required this.value,
     required this.displayValue,
@@ -188,7 +188,7 @@ class GlassBarData {
   /// Short category label shown under the bar.
   final String label;
 
-  /// Numeric height (0..[GlassBarChart.maxValue]).
+  /// Numeric height (0..[SurfaceBarChart.maxValue]).
   final double value;
 
   /// Value text shown above the bar (with its unit, e.g. "42/50").
@@ -199,15 +199,15 @@ class GlassBarData {
 /// shows its value with its unit; the axis unit lives in the chart
 /// container's subtitle, and [semanticSummary] gives screen readers the
 /// full values in words.
-class GlassBarChart extends StatelessWidget {
-  const GlassBarChart({
+class SurfaceBarChart extends StatelessWidget {
+  const SurfaceBarChart({
     super.key,
     required this.bars,
     required this.maxValue,
     required this.semanticSummary,
   });
 
-  final List<GlassBarData> bars;
+  final List<SurfaceBarData> bars;
   final double maxValue;
   final String semanticSummary;
 
@@ -264,10 +264,10 @@ class GlassBarChart extends StatelessWidget {
   }
 }
 
-/// Timetable row on a secondary glass panel. The current class gets a
+/// Timetable row on a secondary surface panel. The current class gets a
 /// "Now" badge (icon + text, never colour alone).
-class GlassTimetableRow extends StatelessWidget {
-  const GlassTimetableRow({
+class SurfaceTimetableRow extends StatelessWidget {
+  const SurfaceTimetableRow({
     super.key,
     required this.startTime,
     required this.endTime,
@@ -289,7 +289,7 @@ class GlassTimetableRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return GlassPanel(
+    return SurfacePanel(
       semanticLabel:
           '$subject, $startTime to $endTime, $faculty, $room'
           '${isCurrent ? ', happening now' : ''}',
@@ -333,7 +333,7 @@ class GlassTimetableRow extends StatelessWidget {
                     ),
                     if (isCurrent) ...[
                       const SizedBox(width: AppTokens.space8),
-                      const GlassStatusBadge(
+                      const SurfaceStatusBadge(
                         tone: BadgeTone.success,
                         label: 'Now',
                       ),
@@ -360,10 +360,10 @@ class GlassTimetableRow extends StatelessWidget {
   }
 }
 
-/// Assignment row on a secondary glass panel: subject + title + due date,
+/// Assignment row on a secondary surface panel: subject + title + due date,
 /// with status and priority badges (icon + text).
-class GlassAssignmentRow extends StatelessWidget {
-  const GlassAssignmentRow({
+class SurfaceAssignmentRow extends StatelessWidget {
+  const SurfaceAssignmentRow({
     super.key,
     required this.subject,
     required this.title,
@@ -385,12 +385,12 @@ class GlassAssignmentRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return GlassPanel(
+    return SurfacePanel(
       semanticLabel: '$title, $subject, $due, status $status',
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const GlassIconChip(icon: Icons.assignment_outlined),
+          const SurfaceIconChip(icon: Icons.assignment_outlined),
           const SizedBox(width: AppTokens.space12),
           Expanded(
             child: Column(
@@ -413,10 +413,10 @@ class GlassAssignmentRow extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              GlassStatusBadge(tone: statusTone, label: status),
+              SurfaceStatusBadge(tone: statusTone, label: status),
               if (priorityLabel != null) ...[
                 const SizedBox(height: AppTokens.space4),
-                GlassStatusBadge(tone: priorityTone, label: priorityLabel!),
+                SurfaceStatusBadge(tone: priorityTone, label: priorityLabel!),
               ],
             ],
           ),
@@ -426,10 +426,10 @@ class GlassAssignmentRow extends StatelessWidget {
   }
 }
 
-/// Announcement row on a secondary glass panel: category badge, title,
+/// Announcement row on a secondary surface panel: category badge, title,
 /// body and date.
-class GlassAnnouncementRow extends StatelessWidget {
-  const GlassAnnouncementRow({
+class SurfaceAnnouncementRow extends StatelessWidget {
+  const SurfaceAnnouncementRow({
     super.key,
     required this.title,
     required this.body,
@@ -447,7 +447,7 @@ class GlassAnnouncementRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return GlassPanel(
+    return SurfacePanel(
       onTap: onTap,
       semanticLabel: '$title. $body. $date',
       child: Column(
@@ -457,7 +457,7 @@ class GlassAnnouncementRow extends StatelessWidget {
             children: [
               Expanded(child: Text(title, style: AppTypography.cardTitle)),
               const SizedBox(width: AppTokens.space8),
-              GlassStatusBadge(tone: BadgeTone.info, label: category),
+              SurfaceStatusBadge(tone: BadgeTone.info, label: category),
             ],
           ),
           const SizedBox(height: AppTokens.space4),
@@ -480,10 +480,10 @@ class GlassAnnouncementRow extends StatelessWidget {
   }
 }
 
-/// Person row (faculty, student) on a secondary glass panel: initials
+/// Person row (faculty, student) on a secondary surface panel: initials
 /// avatar, name and a detail line.
-class GlassPersonRow extends StatelessWidget {
-  const GlassPersonRow({
+class SurfacePersonRow extends StatelessWidget {
+  const SurfacePersonRow({
     super.key,
     required this.name,
     required this.detail,
@@ -497,7 +497,7 @@ class GlassPersonRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return GlassPanel(
+    return SurfacePanel(
       semanticLabel: '$name, $detail',
       child: Row(
         children: [
@@ -537,10 +537,10 @@ class GlassPersonRow extends StatelessWidget {
   }
 }
 
-/// Alert row on a secondary glass panel: warning icon + text + optional
+/// Alert row on a secondary surface panel: warning icon + text + optional
 /// trailing badge.
-class GlassAlertRow extends StatelessWidget {
-  const GlassAlertRow({super.key, required this.text, this.trailing});
+class SurfaceAlertRow extends StatelessWidget {
+  const SurfaceAlertRow({super.key, required this.text, this.trailing});
 
   final String text;
   final Widget? trailing;
@@ -548,7 +548,7 @@ class GlassAlertRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return GlassPanel(
+    return SurfacePanel(
       semanticLabel: text,
       child: Row(
         children: [
@@ -565,11 +565,11 @@ class GlassAlertRow extends StatelessWidget {
   }
 }
 
-/// Exam countdown on a primary glass card: large day count, exam name and
+/// Exam countdown on a primary surface card: large day count, exam name and
 /// timetable note. The day count is large text (3:1) in the primary
 /// colour; all body text stays onSurface / onSurfaceVariant.
-class GlassExamCountdownCard extends StatelessWidget {
-  const GlassExamCountdownCard({super.key, this.note});
+class SurfaceExamCountdownCard extends StatelessWidget {
+  const SurfaceExamCountdownCard({super.key, this.note});
 
   /// Extra line under the countdown (e.g. hall-allocation status).
   final String? note;
@@ -577,7 +577,7 @@ class GlassExamCountdownCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return GlassCard(
+    return SurfaceCard(
       semanticLabel:
           '${DemoData.examName}, ${DemoData.examCountdownDays} days to go',
       child: Row(
@@ -627,7 +627,7 @@ class GlassExamCountdownCard extends StatelessWidget {
               ],
             ),
           ),
-          GlassIconChip(
+          SurfaceIconChip(
             icon: Icons.hourglass_top,
             color: theme.colorScheme.secondary,
           ),
@@ -637,9 +637,9 @@ class GlassExamCountdownCard extends StatelessWidget {
   }
 }
 
-/// Thumb-friendly quick action tile on a secondary glass panel.
-class GlassQuickActionTile extends StatelessWidget {
-  const GlassQuickActionTile({
+/// Thumb-friendly quick action tile on a secondary surface panel.
+class SurfaceQuickActionTile extends StatelessWidget {
+  const SurfaceQuickActionTile({
     super.key,
     required this.icon,
     required this.label,
@@ -654,7 +654,7 @@ class GlassQuickActionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Expanded(
-      child: GlassPanel(
+      child: SurfacePanel(
         onTap: onTap,
         padding: const EdgeInsets.symmetric(
           vertical: AppTokens.space12,
@@ -679,11 +679,11 @@ class GlassQuickActionTile extends StatelessWidget {
   }
 }
 
-/// Metric tile mirroring [GlassMetricCard] but with a scale-down value,
+/// Metric tile mirroring [SurfaceMetricCard] but with a scale-down value,
 /// so long values (e.g. "₹18,500.00") shrink instead of overflowing a
 /// half-width card at 320dp.
-class GlassStatTile extends StatelessWidget {
-  const GlassStatTile({
+class SurfaceStatTile extends StatelessWidget {
+  const SurfaceStatTile({
     super.key,
     required this.icon,
     required this.label,
@@ -702,14 +702,14 @@ class GlassStatTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = accent ?? theme.colorScheme.primary;
-    return GlassCard(
+    return SurfaceCard(
       semanticLabel: subtext == null
           ? '$label: $value'
           : '$label: $value, $subtext',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GlassIconChip(icon: icon, color: color),
+          SurfaceIconChip(icon: icon, color: color),
           const SizedBox(height: AppTokens.space12),
           FittedBox(
             fit: BoxFit.scaleDown,

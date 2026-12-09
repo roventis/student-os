@@ -7,7 +7,7 @@ import '../../core/providers/role_provider.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/glass/glass.dart';
+import '../../shared/widgets/surface/surface.dart';
 import '../../shared/widgets/motion.dart';
 
 const _roleIcons = {
@@ -26,7 +26,7 @@ const _roleIcons = {
 ///
 /// A single tap selects and continues: the tapped card shows its selected
 /// state (primary border + check) while the choice is saved, then the
-/// dashboard opens. Each role is a frosted glass card with its own icon.
+/// dashboard opens. Each role is a surface surface card with its own icon.
 class RolePickerScreen extends ConsumerStatefulWidget {
   const RolePickerScreen({super.key});
 
@@ -48,9 +48,9 @@ class _RolePickerScreenState extends ConsumerState<RolePickerScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     // Standalone route (outside the app shell), so the screen owns its
-    // glass scaffold and background.
-    return GlassScaffold(
-      appBar: const GlassAppBar(title: Text('Student OS')),
+    // surface scaffold and background.
+    return SurfaceScaffold(
+      appBar: const SurfaceAppBar(title: Text('Student OS')),
       body: ResponsiveBody(
         child: SingleChildScrollView(
           child: Column(
@@ -60,7 +60,7 @@ class _RolePickerScreenState extends ConsumerState<RolePickerScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    GlassSurface(
+                    SurfaceSurface(
                       padding: const EdgeInsets.all(AppTokens.space16),
                       borderRadius: BorderRadius.circular(AppTokens.radiusHero),
                       child: Icon(
@@ -143,7 +143,7 @@ class _RoleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final card = GlassPanel(
+    final card = SurfacePanel(
       onTap: onTap,
       semanticLabel: '${role.displayName}. ${role.description}',
       child: Row(

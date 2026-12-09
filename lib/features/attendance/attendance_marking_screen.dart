@@ -5,7 +5,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/glass/glass.dart';
+import '../../shared/widgets/surface/surface.dart';
 import '../../shared/widgets/states.dart';
 
 /// Fast attendance marking for faculty (Phase 4 scope, local-only in
@@ -15,7 +15,7 @@ import '../../shared/widgets/states.dart';
 ///
 /// One-handed marking: big Present/Absent segmented toggles, a live
 /// present count, and Mark-all shortcuts above the list. Class and student
-/// rows are frosted glass panels; the Save button stays pinned while the
+/// rows are surface surface panels; the Save button stays pinned while the
 /// (short) student list scrolls above it.
 class AttendanceMarkingScreen extends StatefulWidget {
   const AttendanceMarkingScreen({super.key});
@@ -51,10 +51,10 @@ class _AttendanceMarkingScreenState extends State<AttendanceMarkingScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     // Standalone route (outside the app shell), so the screen owns its
-    // glass scaffold and background. Save stays pinned and reachable
+    // surface scaffold and background. Save stays pinned and reachable
     // while the (short) student list scrolls above it.
-    return GlassScaffold(
-      appBar: const GlassAppBar(title: Text('Mark attendance')),
+    return SurfaceScaffold(
+      appBar: const SurfaceAppBar(title: Text('Mark attendance')),
       bottomNavigationBar: _selectedClass == null
           ? null
           : SafeArea(
@@ -102,7 +102,7 @@ class _AttendanceMarkingScreenState extends State<AttendanceMarkingScreen> {
                 final isSelected = _selectedClass == cls.subject;
                 return Padding(
                   padding: const EdgeInsets.only(bottom: AppTokens.space8),
-                  child: GlassPanel(
+                  child: SurfacePanel(
                     onTap: () => setState(() {
                       _selectedClass = cls.subject;
                     }),
@@ -129,7 +129,7 @@ class _AttendanceMarkingScreenState extends State<AttendanceMarkingScreen> {
                         ),
                         const SizedBox(width: AppTokens.space12),
                         if (isSelected)
-                          const GlassStatusBadge(
+                          const SurfaceStatusBadge(
                             tone: BadgeTone.info,
                             label: 'Selected',
                           )
@@ -159,7 +159,7 @@ class _AttendanceMarkingScreenState extends State<AttendanceMarkingScreen> {
                         ),
                       ),
                     ),
-                    GlassStatusBadge(
+                    SurfaceStatusBadge(
                       tone: BadgeTone.success,
                       label: '$_presentCount present',
                     ),
@@ -192,7 +192,7 @@ class _AttendanceMarkingScreenState extends State<AttendanceMarkingScreen> {
                   final isPresent = _present[student.admissionNo] ?? true;
                   return Padding(
                     padding: const EdgeInsets.only(bottom: AppTokens.space8),
-                    child: GlassPanel(
+                    child: SurfacePanel(
                       semanticLabel:
                           '${student.name}, ${student.admissionNo}, '
                           '${isPresent ? 'present' : 'absent'}',

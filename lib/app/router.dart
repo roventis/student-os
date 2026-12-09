@@ -17,7 +17,7 @@ import '../features/profile/settings_screen.dart';
 import '../features/schedule/schedule_screen.dart';
 import '../features/tasks/tasks_screen.dart';
 import '../shared/widgets/demo_banner.dart';
-import '../shared/widgets/glass/glass.dart';
+import '../shared/widgets/surface/surface.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -131,23 +131,22 @@ class _AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final offline = ref.watch(offlineProvider);
-    // Glass shell (Phase 1.6): the gradient + orbs background is painted
-    // once by GlassScaffold; the navigation bar is a floating glass
-    // strip the route shows through frosted. Navigation, routing and
-    // business logic are unchanged — only the surfaces changed.
+    // Surface shell (Phase 1.8): a plain scaffold on the theme
+    // background; the navigation bar is an opaque floating surface
+    // strip. Navigation, routing and business logic are unchanged —
+    // only the surfaces changed.
     //
     // extendBody stays FALSE: with it true, the body (and nested
     // screens' FABs / bottom input rows) extends under the nav bar and
-    // the bar's blur layer intercepts their taps. The bar still reads
-    // as glass — it blurs the gradient behind it.
-    return GlassScaffold(
+    // the bar covers their taps.
+    return SurfaceScaffold(
       body: Column(
         children: [
           if (offline) const OfflineBanner(),
           Expanded(child: navigationShell),
         ],
       ),
-      bottomNavigationBar: GlassNavigationBar(
+      bottomNavigationBar: SurfaceNavigationBar(
         selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: (index) => navigationShell.goBranch(index),
         destinations: List.generate(

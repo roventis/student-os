@@ -8,11 +8,11 @@ import '../../core/utils/academic_calc.dart';
 import '../../shared/widgets/buttons.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/glass/glass.dart';
+import '../../shared/widgets/surface/surface.dart';
 import '../../shared/widgets/motion.dart';
 import 'dashboard_widgets.dart';
 
-/// Student dashboard (flagship): glass hero greeting, quick actions,
+/// Student dashboard (flagship): surface hero greeting, quick actions,
 /// today's classes, academic performance (marks chart + attendance ring),
 /// subjects, upcoming assignments, study planner, exam countdown,
 /// productivity (streak, daily goal, focus-session entry), AI tutor entry
@@ -61,7 +61,7 @@ class StudentDashboard extends StatelessWidget {
           const SizedBox(height: AppTokens.space16),
           const DemoBanner(),
           const SizedBox(height: AppTokens.space24),
-          GlassSectionHeader(
+          SurfaceSectionHeader(
             title: "Today's classes",
             actionLabel: 'Schedule',
             onAction: () => context.go('/schedule'),
@@ -70,7 +70,7 @@ class StudentDashboard extends StatelessWidget {
           for (var i = 0; i < DemoData.todaysClasses.length; i++)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: GlassTimetableRow(
+              child: SurfaceTimetableRow(
                 startTime: DemoData.todaysClasses[i].start,
                 endTime: DemoData.todaysClasses[i].end,
                 subject: DemoData.todaysClasses[i].subject,
@@ -80,17 +80,17 @@ class StudentDashboard extends StatelessWidget {
               ),
             ),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'Academic performance'),
+          const SurfaceSectionHeader(title: 'Academic performance'),
           const SizedBox(height: AppTokens.space12),
-          GlassChartContainer(
+          SurfaceChartContainer(
             title: 'Latest marks',
             subtitle: 'Marks out of 50 · Internal assessment 1 (demo data)',
-            child: GlassBarChart(
+            child: SurfaceBarChart(
               maxValue: 50,
               semanticSummary: 'Latest marks, marks out of 50: $marksSummary.',
               bars: [
                 for (final mark in DemoData.linkedStudentMarks)
-                  GlassBarData(
+                  SurfaceBarData(
                     label: mark.subject,
                     value: mark.score.toDouble(),
                     displayValue: '${mark.score}/50',
@@ -99,14 +99,14 @@ class StudentDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          GlassCard(
+          SurfaceCard(
             semanticLabel:
                 'Attendance ${pct.toStringAsFixed(0)} percent, '
                 '${DemoData.attendanceAttended} of '
                 '${DemoData.attendanceTotal} classes attended',
             child: Row(
               children: [
-                GlassProgressIndicator.circular(
+                SurfaceProgressIndicator.circular(
                   value: pct / 100,
                   semanticLabel: 'Attendance',
                 ),
@@ -138,15 +138,15 @@ class StudentDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'My subjects'),
+          const SurfaceSectionHeader(title: 'My subjects'),
           const SizedBox(height: AppTokens.space12),
           for (final entry in subjects.entries)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: GlassPersonRow(name: entry.key, detail: entry.value),
+              child: SurfacePersonRow(name: entry.key, detail: entry.value),
             ),
           const SizedBox(height: AppTokens.space12),
-          GlassSectionHeader(
+          SurfaceSectionHeader(
             title: 'Upcoming assignments',
             actionLabel: 'Tasks',
             onAction: () => context.go('/tasks'),
@@ -155,7 +155,7 @@ class StudentDashboard extends StatelessWidget {
           for (final assignment in DemoData.upcomingAssignments)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: GlassAssignmentRow(
+              child: SurfaceAssignmentRow(
                 subject: assignment.subject,
                 title: assignment.title,
                 due: 'Due ${assignment.due}',
@@ -172,15 +172,15 @@ class StudentDashboard extends StatelessWidget {
               ),
             ),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'Study planner'),
+          const SurfaceSectionHeader(title: 'Study planner'),
           const SizedBox(height: AppTokens.space12),
-          GlassCard(
+          SurfaceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
-                    const GlassIconChip(icon: Icons.checklist_outlined),
+                    const SurfaceIconChip(icon: Icons.checklist_outlined),
                     const SizedBox(width: AppTokens.space12),
                     Expanded(
                       child: Text(
@@ -188,14 +188,14 @@ class StudentDashboard extends StatelessWidget {
                         style: AppTypography.cardTitle,
                       ),
                     ),
-                    GlassStatusBadge(
+                    SurfaceStatusBadge(
                       tone: BadgeTone.info,
                       label: '$remainingTasks left',
                     ),
                   ],
                 ),
                 const SizedBox(height: AppTokens.space12),
-                GlassProgressIndicator(
+                SurfaceProgressIndicator(
                   value: tasks.isEmpty
                       ? 0
                       : (tasks.length - remainingTasks) / tasks.length,
@@ -214,18 +214,18 @@ class StudentDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'Upcoming assessments'),
+          const SurfaceSectionHeader(title: 'Upcoming assessments'),
           const SizedBox(height: AppTokens.space12),
-          const GlassExamCountdownCard(),
+          const SurfaceExamCountdownCard(),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'Productivity'),
+          const SurfaceSectionHeader(title: 'Productivity'),
           const SizedBox(height: AppTokens.space12),
-          GlassCard(
+          SurfaceCard(
             child: Column(
               children: [
                 Row(
                   children: [
-                    GlassIconChip(
+                    SurfaceIconChip(
                       icon: Icons.local_fire_department,
                       color: theme.colorScheme.tertiary,
                     ),
@@ -253,7 +253,7 @@ class StudentDashboard extends StatelessWidget {
                 const Divider(height: AppTokens.space24),
                 Row(
                   children: [
-                    const GlassIconChip(icon: Icons.track_changes_outlined),
+                    const SurfaceIconChip(icon: Icons.track_changes_outlined),
                     const SizedBox(width: AppTokens.space12),
                     Expanded(
                       child: Column(
@@ -279,7 +279,7 @@ class StudentDashboard extends StatelessWidget {
                 const Divider(height: AppTokens.space24),
                 Row(
                   children: [
-                    const GlassIconChip(icon: Icons.timer_outlined),
+                    const SurfaceIconChip(icon: Icons.timer_outlined),
                     const SizedBox(width: AppTokens.space12),
                     Expanded(
                       child: Column(
@@ -317,7 +317,7 @@ class StudentDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          GlassCard(
+          SurfaceCard(
             onTap: () => context.go('/ai'),
             semanticLabel:
                 'AI Study Assistant. Backend not connected yet, replies '
@@ -365,12 +365,12 @@ class StudentDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space24),
-          const GlassSectionHeader(title: 'Announcements'),
+          const SurfaceSectionHeader(title: 'Announcements'),
           const SizedBox(height: AppTokens.space12),
           for (final announcement in DemoData.announcements)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: GlassAnnouncementRow(
+              child: SurfaceAnnouncementRow(
                 title: announcement.title,
                 body: announcement.body,
                 date: announcement.date,
@@ -385,7 +385,7 @@ class StudentDashboard extends StatelessWidget {
 
 /// Hero greeting card: the one hero moment on this screen (M3 expressive,
 /// radius 32). Personalised greeting, identity, notifications and profile
-/// access, on a primary glass surface.
+/// access, on a primary surface surface.
 class _HeroCard extends StatelessWidget {
   const _HeroCard();
 
@@ -393,8 +393,8 @@ class _HeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    return GlassSurface(
-      variant: GlassVariant.primary,
+    return SurfaceSurface(
+      variant: SurfaceVariant.primary,
       borderRadius: BorderRadius.circular(AppTokens.radiusHero),
       padding: const EdgeInsets.all(AppTokens.space20),
       child: Row(
@@ -469,25 +469,25 @@ class _QuickActions extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        GlassQuickActionTile(
+        SurfaceQuickActionTile(
           icon: Icons.calendar_today_outlined,
           label: 'Schedule',
           onTap: () => context.go('/schedule'),
         ),
         const SizedBox(width: AppTokens.space12),
-        GlassQuickActionTile(
+        SurfaceQuickActionTile(
           icon: Icons.checklist_outlined,
           label: 'Tasks',
           onTap: () => context.go('/tasks'),
         ),
         const SizedBox(width: AppTokens.space12),
-        GlassQuickActionTile(
+        SurfaceQuickActionTile(
           icon: Icons.auto_awesome_outlined,
           label: 'AI Tutor',
           onTap: () => context.go('/ai'),
         ),
         const SizedBox(width: AppTokens.space12),
-        GlassQuickActionTile(
+        SurfaceQuickActionTile(
           icon: Icons.notifications_outlined,
           label: 'Alerts',
           onTap: () => context.push('/notifications'),

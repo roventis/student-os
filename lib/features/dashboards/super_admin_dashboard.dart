@@ -7,7 +7,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/glass/glass.dart';
+import '../../shared/widgets/surface/surface.dart';
 import 'dashboard_widgets.dart';
 
 /// Super admin dashboard: platform-management concept only. Institution
@@ -31,7 +31,7 @@ class SuperAdminDashboard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GlassDashboardHeader(
+          SurfaceDashboardHeader(
             eyebrow: 'Super Admin',
             title: 'Good morning, Super Admin',
             subtitle: 'Platform overview · All institutions',
@@ -47,7 +47,7 @@ class SuperAdminDashboard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: GlassMetricCard(
+                child: SurfaceMetricCard(
                   label: 'Institutions',
                   value: '1',
                   icon: Icons.domain_outlined,
@@ -56,7 +56,7 @@ class SuperAdminDashboard extends StatelessWidget {
               ),
               const SizedBox(width: AppTokens.space12),
               Expanded(
-                child: GlassMetricCard(
+                child: SurfaceMetricCard(
                   label: 'Total users',
                   value: NumberFormat.decimalPattern(
                     'en_IN',
@@ -71,7 +71,7 @@ class SuperAdminDashboard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: GlassMetricCard(
+                child: SurfaceMetricCard(
                   label: 'Total students',
                   value: NumberFormat.decimalPattern(
                     'en_IN',
@@ -82,7 +82,7 @@ class SuperAdminDashboard extends StatelessWidget {
               ),
               const SizedBox(width: AppTokens.space12),
               Expanded(
-                child: GlassMetricCard(
+                child: SurfaceMetricCard(
                   label: 'Faculty',
                   value: '${DemoData.totalFaculty}',
                   icon: Icons.badge_outlined,
@@ -92,20 +92,20 @@ class SuperAdminDashboard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppTokens.space24),
-          const GlassSectionHeader(title: 'Platform health'),
+          const SurfaceSectionHeader(title: 'Platform health'),
           const SizedBox(height: AppTokens.space12),
-          GlassCard(
+          SurfaceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Row(
                   children: [
-                    GlassStatusBadge(
+                    SurfaceStatusBadge(
                       tone: BadgeTone.info,
                       label: 'Not connected',
                     ),
                     SizedBox(width: AppTokens.space8),
-                    GlassStatusBadge(
+                    SurfaceStatusBadge(
                       tone: BadgeTone.neutral,
                       label: 'Demo placeholder',
                     ),
@@ -125,9 +125,9 @@ class SuperAdminDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'Institution onboarding'),
+          const SurfaceSectionHeader(title: 'Institution onboarding'),
           const SizedBox(height: AppTokens.space12),
-          GlassCard(
+          SurfaceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -160,23 +160,23 @@ class SuperAdminDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          GlassChartContainer(
+          SurfaceChartContainer(
             title: 'Demo users by role',
             subtitle: 'Users (count) · demo institution',
-            child: GlassBarChart(
+            child: SurfaceBarChart(
               maxValue: DemoData.totalStudents.toDouble(),
               semanticSummary:
                   'Demo users by role: ${DemoData.totalStudents} students, '
                   '${DemoData.totalFaculty} faculty.',
               bars: [
-                GlassBarData(
+                SurfaceBarData(
                   label: 'Students',
                   value: DemoData.totalStudents.toDouble(),
                   displayValue: NumberFormat.decimalPattern(
                     'en_IN',
                   ).format(DemoData.totalStudents),
                 ),
-                GlassBarData(
+                SurfaceBarData(
                   label: 'Faculty',
                   value: DemoData.totalFaculty.toDouble(),
                   displayValue: '${DemoData.totalFaculty}',
@@ -185,9 +185,9 @@ class SuperAdminDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'User management'),
+          const SurfaceSectionHeader(title: 'User management'),
           const SizedBox(height: AppTokens.space12),
-          GlassCard(
+          SurfaceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -217,13 +217,13 @@ class SuperAdminDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'Platform configuration'),
+          const SurfaceSectionHeader(title: 'Platform configuration'),
           const SizedBox(height: AppTokens.space12),
-          GlassCard(
+          SurfaceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const GlassStatusBadge(
+                const SurfaceStatusBadge(
                   tone: BadgeTone.info,
                   label: 'Backend not connected yet',
                 ),
@@ -241,7 +241,7 @@ class SuperAdminDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          GlassSectionHeader(
+          SurfaceSectionHeader(
             title: 'System announcements',
             actionLabel: 'All',
             onAction: () => context.push('/notifications'),
@@ -250,7 +250,7 @@ class SuperAdminDashboard extends StatelessWidget {
           for (final announcement in DemoData.announcements)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: GlassAnnouncementRow(
+              child: SurfaceAnnouncementRow(
                 title: announcement.title,
                 body: announcement.body,
                 date: announcement.date,

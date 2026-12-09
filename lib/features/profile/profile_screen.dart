@@ -12,20 +12,20 @@ import '../../core/utils/academic_calc.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/glass/glass.dart';
+import '../../shared/widgets/surface/surface.dart';
 
 /// Profile tab: who is signed in (demo), role, institution, and actions:
 /// switch role, settings, sign out (back to onboarding).
 ///
-/// The identity header is a frosted glass profile card; the role is
-/// shown as an info badge (primary body text on glass would fall below
+/// The identity header is a surface surface profile card; the role is
+/// shown as an info badge (primary body text on surface would fall below
 /// 4.5:1 in dark mode — see DESIGN_SYSTEM §1e). Account and academic
-/// details sit on glass cards.
+/// details sit on surface cards.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   Future<void> _signOut(BuildContext context, WidgetRef ref) async {
-    final confirmed = await GlassDialog.show<bool>(
+    final confirmed = await SurfaceDialog.show<bool>(
       context,
       title: const Text('Sign out?'),
       content: const Text(
@@ -65,11 +65,11 @@ class ProfileScreen extends ConsumerWidget {
         : role == UserRole.parent
         ? 'Parent of ${DemoData.studentName}'
         : DemoData.studentName;
-    // Inside the app shell: transparent so the shell's glass background
-    // shows through the frosted panels.
+    // Inside the app shell: transparent so the shell's surface background
+    // shows through the surface panels.
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: const GlassAppBar(title: Text('Profile')),
+      appBar: const SurfaceAppBar(title: Text('Profile')),
       body: ResponsiveBody(
         child: SingleChildScrollView(
           child: Column(
@@ -77,13 +77,13 @@ class ProfileScreen extends ConsumerWidget {
             children: [
               const DemoBanner(),
               const SizedBox(height: AppTokens.space16),
-              GlassProfileCard(
+              SurfaceProfileCard(
                 name: name,
                 initials: name.characters.first,
                 subtitle: DemoData.institutionName,
                 trailing: role == null
                     ? null
-                    : GlassStatusBadge(
+                    : SurfaceStatusBadge(
                         tone: BadgeTone.info,
                         label: role.displayName,
                       ),
@@ -91,7 +91,7 @@ class ProfileScreen extends ConsumerWidget {
               const SizedBox(height: AppTokens.space16),
               SectionHeader(title: 'Account'),
               const SizedBox(height: AppTokens.space8),
-              GlassCard(
+              SurfaceCard(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppTokens.space16,
                   vertical: AppTokens.space8,
@@ -124,7 +124,7 @@ class ProfileScreen extends ConsumerWidget {
               const SizedBox(height: AppTokens.space16),
               SectionHeader(title: 'Academic information'),
               const SizedBox(height: AppTokens.space8),
-              GlassCard(
+              SurfaceCard(
                 child: Column(
                   children: [
                     _InfoRow(

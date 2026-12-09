@@ -10,6 +10,10 @@ abstract final class PrefsService {
 
   static Future<void> init() async {
     _prefs ??= await SharedPreferences.getInstance();
+    // Phase 1.8 removed the glass-mode setting: drop its orphaned key
+    // once, so no device keeps a stale `student_os.glass_mode` value
+    // after the upgrade. Harmless if the key was never written.
+    await _prefs?.remove('student_os.glass_mode');
   }
 
   static String? getString(String key) => _prefs?.getString(key);

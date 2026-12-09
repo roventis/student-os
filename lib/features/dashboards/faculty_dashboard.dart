@@ -7,7 +7,7 @@ import '../../core/theme/typography.dart';
 import '../../shared/widgets/buttons.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/glass/glass.dart';
+import '../../shared/widgets/surface/surface.dart';
 import 'dashboard_widgets.dart';
 
 /// Faculty dashboard: built around the fast classroom workflow — one large
@@ -49,7 +49,7 @@ class FacultyDashboard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GlassDashboardHeader(
+          SurfaceDashboardHeader(
             eyebrow: 'Faculty',
             title: 'Good morning, ${DemoData.facultyName}',
             subtitle: 'Computer Science · ${DemoData.academicYear}',
@@ -62,14 +62,14 @@ class FacultyDashboard extends StatelessWidget {
           const SizedBox(height: AppTokens.space16),
           const DemoBanner(),
           const SizedBox(height: AppTokens.space16),
-          GlassProfileCard(
+          SurfaceProfileCard(
             name: DemoData.facultyName,
             initials: 'MN',
             subtitle: 'Associate Professor · Data Structures',
           ),
           const SizedBox(height: AppTokens.space16),
           if (nextClass != null)
-            GlassCard(
+            SurfaceCard(
               semanticLabel:
                   'Up next, mark attendance: ${nextClass.subject}, '
                   '${nextClass.start} to ${nextClass.end}, ${nextClass.room}',
@@ -107,7 +107,7 @@ class FacultyDashboard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: GlassMetricCard(
+                child: SurfaceMetricCard(
                   label: 'Pending evaluations',
                   value: '${DemoData.pendingEvaluations}',
                   icon: Icons.rate_review_outlined,
@@ -116,7 +116,7 @@ class FacultyDashboard extends StatelessWidget {
               ),
               const SizedBox(width: AppTokens.space12),
               Expanded(
-                child: GlassMetricCard(
+                child: SurfaceMetricCard(
                   label: 'Assignments to review',
                   value: '${DemoData.assignmentsToReview}',
                   icon: Icons.assignment_outlined,
@@ -126,12 +126,12 @@ class FacultyDashboard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppTokens.space24),
-          const GlassSectionHeader(title: "Today's teaching schedule"),
+          const SurfaceSectionHeader(title: "Today's teaching schedule"),
           const SizedBox(height: AppTokens.space12),
           for (final cls in myClassesToday)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: GlassTimetableRow(
+              child: SurfaceTimetableRow(
                 startTime: cls.start,
                 endTime: cls.end,
                 subject: cls.subject,
@@ -145,20 +145,20 @@ class FacultyDashboard extends StatelessWidget {
               ),
             ),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'Assigned subjects'),
+          const SurfaceSectionHeader(title: 'Assigned subjects'),
           const SizedBox(height: AppTokens.space12),
           for (final subject in mySubjects)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: GlassPersonRow(
+              child: SurfacePersonRow(
                 name: subject,
                 detail: 'B.Tech CSE · Semester 4',
               ),
             ),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'Attendance summary'),
+          const SurfaceSectionHeader(title: 'Attendance summary'),
           const SizedBox(height: AppTokens.space12),
-          GlassCard(
+          SurfaceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -177,7 +177,7 @@ class FacultyDashboard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppTokens.space12),
-                GlassProgressIndicator(
+                SurfaceProgressIndicator(
                   value: DemoData.institutionAttendance / 100,
                   semanticLabel:
                       'Institution attendance today '
@@ -196,12 +196,12 @@ class FacultyDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'Pending assignment reviews'),
+          const SurfaceSectionHeader(title: 'Pending assignment reviews'),
           const SizedBox(height: AppTokens.space12),
           for (final assignment in DemoData.upcomingAssignments)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: GlassAssignmentRow(
+              child: SurfaceAssignmentRow(
                 subject: assignment.subject,
                 title: assignment.title,
                 due: 'Due ${assignment.due}',
@@ -216,13 +216,13 @@ class FacultyDashboard extends StatelessWidget {
               ),
             ),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'Upcoming examinations'),
+          const SurfaceSectionHeader(title: 'Upcoming examinations'),
           const SizedBox(height: AppTokens.space12),
-          const GlassExamCountdownCard(),
+          const SurfaceExamCountdownCard(),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'Class performance'),
+          const SurfaceSectionHeader(title: 'Class performance'),
           const SizedBox(height: AppTokens.space12),
-          GlassCard(
+          SurfaceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -241,7 +241,7 @@ class FacultyDashboard extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: AppTokens.space12),
-                GlassProgressIndicator(
+                SurfaceProgressIndicator(
                   value: DemoData.classAverage / 100,
                   semanticLabel:
                       'Class average ${DemoData.classAverage.toStringAsFixed(1)} percent',
@@ -259,7 +259,7 @@ class FacultyDashboard extends StatelessWidget {
                   label: 'View class report',
                   // No icon: with the icon the button's content row
                   // overflows by 1px at 360dp in the Roboto test font
-                  // (glass border takes 2px the legacy Card did not).
+                  // (surface border takes 2px the legacy Card did not).
                   onPressed: () {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
@@ -274,15 +274,15 @@ class FacultyDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          GlassChartContainer(
+          SurfaceChartContainer(
             title: 'Teaching load this week',
             subtitle: 'Classes per day · Mon–Fri (demo timetable)',
-            child: GlassBarChart(
+            child: SurfaceBarChart(
               maxValue: 2,
               semanticSummary: 'Teaching load this week: $loadSummary.',
               bars: [
                 for (final day in DemoData.weekDays)
-                  GlassBarData(
+                  SurfaceBarData(
                     label: day,
                     value: (loadByDay[day] ?? 0).toDouble(),
                     displayValue: '${loadByDay[day] ?? 0}',
@@ -291,9 +291,9 @@ class FacultyDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'Students in Section A'),
+          const SurfaceSectionHeader(title: 'Students in Section A'),
           const SizedBox(height: AppTokens.space12),
-          GlassCard(
+          SurfaceCard(
             padding: EdgeInsets.zero,
             child: Column(
               children: [

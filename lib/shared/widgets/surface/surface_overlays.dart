@@ -3,16 +3,16 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/typography.dart';
 import '../buttons.dart';
-import 'glass_surface.dart';
+import 'surface_surface.dart';
 
-/// Glass dialog: title, content and actions on a floating glass surface.
+/// Surface dialog: title, content and actions on a floating surface surface.
 ///
 /// Mirrors the [AlertDialog] slot shape (title / content / actions) so
 /// redesigned screens can swap it one-for-one. The dialog surface is one
-/// [GlassSurface] ([GlassVariant.floating]); the barrier behind it is the
-/// theme scrim. Show it with [GlassDialog.show].
-class GlassDialog extends StatelessWidget {
-  const GlassDialog({
+/// [SurfaceSurface] ([SurfaceVariant.floating]); the barrier behind it is the
+/// theme scrim. Show it with [SurfaceDialog.show].
+class SurfaceDialog extends StatelessWidget {
+  const SurfaceDialog({
     super.key,
     this.title,
     this.content,
@@ -44,7 +44,7 @@ class GlassDialog extends StatelessWidget {
       context: context,
       barrierDismissible: barrierDismissible,
       barrierColor: Theme.of(context).colorScheme.scrim,
-      builder: (context) => GlassDialog(
+      builder: (context) => SurfaceDialog(
         title: title,
         content: content,
         actions: actions,
@@ -62,8 +62,8 @@ class GlassDialog extends StatelessWidget {
       backgroundColor: Colors.transparent,
       elevation: 0,
       insetPadding: const EdgeInsets.all(AppTokens.space24),
-      child: GlassSurface(
-        variant: GlassVariant.floating,
+      child: SurfaceSurface(
+        variant: SurfaceVariant.floating,
         padding: const EdgeInsets.all(AppTokens.space24),
         borderRadius: BorderRadius.circular(AppTokens.radiusSheet),
         semanticLabel: label,
@@ -106,13 +106,13 @@ class GlassDialog extends StatelessWidget {
   }
 }
 
-/// Glass bottom sheet: drag handle, title with an optional Reset action,
+/// Surface bottom sheet: drag handle, title with an optional Reset action,
 /// scrollable content and a full-width Apply button. Mirrors the
 /// [FilterBottomSheet] API so redesigned screens can swap it one-for-one.
-/// Shown via [showGlassBottomSheet], which uses a transparent sheet
-/// background so the floating glass surface is the sheet.
-class GlassBottomSheet extends StatelessWidget {
-  const GlassBottomSheet({
+/// Shown via [showSurfaceBottomSheet], which uses a transparent sheet
+/// background so the floating surface surface is the sheet.
+class SurfaceBottomSheet extends StatelessWidget {
+  const SurfaceBottomSheet({
     super.key,
     required this.title,
     required this.children,
@@ -131,8 +131,8 @@ class GlassBottomSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassSurface(
-      variant: GlassVariant.floating,
+    return SurfaceSurface(
+      variant: SurfaceVariant.floating,
       borderRadius: const BorderRadius.vertical(
         top: Radius.circular(AppTokens.radiusSheet),
       ),
@@ -199,11 +199,11 @@ class GlassBottomSheet extends StatelessWidget {
   }
 }
 
-/// Shows [GlassBottomSheet] as a modal bottom sheet with a drag handle,
+/// Shows [SurfaceBottomSheet] as a modal bottom sheet with a drag handle,
 /// safe-area handling and a scroll-controlled height. The sheet
-/// background is transparent — the glass surface is the sheet — and the
+/// background is transparent — the surface surface is the sheet — and the
 /// barrier is the theme scrim.
-Future<T?> showGlassBottomSheet<T>(
+Future<T?> showSurfaceBottomSheet<T>(
   BuildContext context, {
   required String title,
   required List<Widget> children,
@@ -219,7 +219,7 @@ Future<T?> showGlassBottomSheet<T>(
     showDragHandle: false,
     backgroundColor: Colors.transparent,
     barrierColor: Theme.of(context).colorScheme.scrim,
-    builder: (context) => GlassBottomSheet(
+    builder: (context) => SurfaceBottomSheet(
       title: title,
       onApply: onApply,
       onReset: onReset,

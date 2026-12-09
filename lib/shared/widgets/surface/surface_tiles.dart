@@ -6,20 +6,17 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/theme/typography.dart';
 import '../cards.dart';
 import '../motion.dart';
-import 'glass_cards.dart';
+import 'surface_cards.dart';
 
-/// Glass status badge: pill badge with an icon and a text label.
+/// Surface status badge: pill badge with an icon and a text label.
 ///
-/// Mirrors the [StatusBadge] API (same [BadgeTone] values, same
-/// parameter names). One deliberate difference: the fill is the same
-/// **opaque** semantic container colour as [StatusBadge], not a
-/// translucent tint. Small text must stay legible at a glance, and a
-/// translucent fill over a busy glass background would put its 4.5:1
-/// pair at risk; the badge keeps the glass language through its
-/// light-catching 1px edge border instead. Colour is never the sole
-/// signal — every badge renders an icon plus text.
-class GlassStatusBadge extends StatelessWidget {
-  const GlassStatusBadge({
+/// This is the [StatusBadge] from the shared content-row library, kept
+/// under the surface name so screens use one badge spelling. The fill is
+/// the opaque semantic container colour — small text must stay legible
+/// at a glance. Colour is never the sole signal — every badge renders
+/// an icon plus text.
+class SurfaceStatusBadge extends StatelessWidget {
+  const SurfaceStatusBadge({
     super.key,
     required this.tone,
     required this.label,
@@ -34,47 +31,22 @@ class GlassStatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = tone.onContainer(context);
-    final isLight = Theme.of(context).brightness == Brightness.light;
-    return Semantics(
-      label: label,
-      child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppTokens.space8,
-          vertical: AppTokens.space4,
-        ),
-        decoration: BoxDecoration(
-          color: tone.container(context),
-          borderRadius: BorderRadius.circular(AppTokens.radiusFull),
-          border: Border.all(
-            color: Colors.white.withValues(alpha: isLight ? 0.6 : 0.25),
-          ),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon ?? tone.icon, size: 14, color: color),
-            const SizedBox(width: AppTokens.space4),
-            Text(label, style: AppTypography.caption.copyWith(color: color)),
-          ],
-        ),
-      ),
-    );
+    return StatusBadge(tone: tone, label: label, icon: icon);
   }
 }
 
-/// Glass progress indicator: a determinate (or indeterminate) progress
-/// bar on a frosted track, plus a circular ring variant.
+/// Surface progress indicator: a determinate (or indeterminate) progress
+/// bar on a surface-container track, plus a circular ring variant.
 ///
-/// The linear form renders a 6dp track in the glass fill with the
-/// progress in the theme primary; the circular form
-/// ([GlassProgressIndicator.circular]) is an animated ring like
-/// [AnimatedProgressRing] with a glass track. Both expose their
+/// The linear form renders a 6dp track in the surface-container
+/// colour with the progress in the theme primary; the circular form
+/// ([SurfaceProgressIndicator.circular]) is an animated ring with a
+/// surface track. Both expose their
 /// percentage to screen readers and skip animation when reduced motion
 /// is on.
-class GlassProgressIndicator extends StatelessWidget {
+class SurfaceProgressIndicator extends StatelessWidget {
   /// Linear progress bar. [value] 0.0–1.0, or null for indeterminate.
-  const GlassProgressIndicator({
+  const SurfaceProgressIndicator({
     super.key,
     required this.value,
     this.color,
@@ -85,7 +57,7 @@ class GlassProgressIndicator extends StatelessWidget {
        centerLabel = null;
 
   /// Circular progress ring. [value] 0.0–1.0 (clamped).
-  const GlassProgressIndicator.circular({
+  const SurfaceProgressIndicator.circular({
     super.key,
     required this.value,
     this.size = 96,
@@ -127,7 +99,7 @@ class GlassProgressIndicator extends StatelessWidget {
             curve: AppMotion.emphasizedDecelerate,
             builder: (context, animatedValue, child) {
               return CustomPaint(
-                painter: _GlassRingPainter(
+                painter: _SurfaceRingPainter(
                   progress: animatedValue,
                   trackColor: theme.colorScheme.surfaceContainerHighest,
                   color: barColor,
@@ -180,8 +152,8 @@ class GlassProgressIndicator extends StatelessWidget {
   }
 }
 
-class _GlassRingPainter extends CustomPainter {
-  _GlassRingPainter({
+class _SurfaceRingPainter extends CustomPainter {
+  _SurfaceRingPainter({
     required this.progress,
     required this.trackColor,
     required this.color,
@@ -220,7 +192,7 @@ class _GlassRingPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_GlassRingPainter oldDelegate) {
+  bool shouldRepaint(_SurfaceRingPainter oldDelegate) {
     return oldDelegate.progress != progress ||
         oldDelegate.color != color ||
         oldDelegate.trackColor != trackColor ||
@@ -228,12 +200,14 @@ class _GlassRingPainter extends CustomPainter {
   }
 }
 
-/// Glass notification tile: unread dot + icon, title, body, timestamp.
-/// Mirrors the [NotificationItem] API (same parameter names and
-/// meanings) on a [GlassVariant.secondary] surface. Unread is a filled
-/// primary dot plus a semibold/bold title — never colour alone.
-class GlassNotificationTile extends StatelessWidget {
-  const GlassNotificationTile({
+/// Surface notification tile: unread dot + icon, title, body, timestamp.
+///
+/// This is the [NotificationItem] from the shared content-row library,
+/// kept under the surface name so screens use one tile spelling.
+/// Unread is a filled primary dot plus a semibold/bold title — never
+/// colour alone.
+class SurfaceNotificationTile extends StatelessWidget {
+  const SurfaceNotificationTile({
     super.key,
     required this.title,
     required this.body,
@@ -252,68 +226,21 @@ class GlassNotificationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return GlassPanel(
+    return NotificationItem(
+      title: title,
+      body: body,
+      timestamp: timestamp,
+      icon: icon,
+      isRead: isRead,
       onTap: onTap,
-      semanticLabel: isRead
-          ? '$title. $body. $timestamp'
-          : 'Unread. $title. $body. $timestamp',
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            width: 8,
-            height: 8,
-            margin: const EdgeInsets.only(top: AppTokens.space8),
-            decoration: BoxDecoration(
-              color: isRead
-                  ? theme.colorScheme.outlineVariant
-                  : theme.colorScheme.primary,
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: AppTokens.space12),
-          Icon(icon, size: 22, color: theme.colorScheme.onSurfaceVariant),
-          const SizedBox(width: AppTokens.space12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: AppTypography.cardTitle.copyWith(
-                    fontWeight: isRead ? FontWeight.w600 : FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: AppTokens.space4),
-                Text(
-                  body,
-                  style: AppTypography.bodySmall.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: AppTokens.space4),
-                Text(
-                  timestamp,
-                  style: AppTypography.caption.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
     );
   }
 }
 
-/// Glass profile card: avatar circle (initials), name, role/subtitle and
+/// Surface profile card: avatar circle (initials), name, role/subtitle and
 /// an optional trailing action. Optionally tappable.
-class GlassProfileCard extends StatelessWidget {
-  const GlassProfileCard({
+class SurfaceProfileCard extends StatelessWidget {
+  const SurfaceProfileCard({
     super.key,
     required this.name,
     this.initials,
@@ -335,7 +262,7 @@ class GlassProfileCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return GlassCard(
+    return SurfaceCard(
       onTap: onTap,
       semanticLabel: subtitle == null ? name : '$name, $subtitle',
       child: Row(

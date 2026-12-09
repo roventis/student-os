@@ -8,7 +8,7 @@ import '../../core/providers/onboarding_provider.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../shared/widgets/buttons.dart';
-import '../../shared/widgets/glass/glass.dart';
+import '../../shared/widgets/surface/surface.dart';
 import '../../shared/widgets/motion.dart';
 
 class _OnboardingPage {
@@ -51,12 +51,12 @@ const _pages = [
   ),
 ];
 
-/// Three-page swipeable onboarding in the glass language. "Get started"
+/// Three-page swipeable onboarding in the surface language. "Get started"
 /// marks onboarding complete and moves to the role picker.
 ///
 /// Each page paints original vector artwork with [CustomPaint] — simple
 /// geometric academic motifs (graduation cap + open book, checklist +
-/// clock, rising bars + star) — set on a frosted hero card. No photos,
+/// clock, rising bars + star) — set on a surface hero card. No photos,
 /// no emoji, no network images. Page transitions run at the onboarding
 /// motion token (350ms).
 class OnboardingScreen extends ConsumerStatefulWidget {
@@ -93,8 +93,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final theme = Theme.of(context);
     final isLast = _page == _pages.length - 1;
     // Standalone route (outside the app shell), so the screen owns its
-    // glass scaffold and background.
-    return GlassScaffold(
+    // surface scaffold and background.
+    return SurfaceScaffold(
       body: SafeArea(
         child: Column(
           children: [
@@ -118,9 +118,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          // Frosted hero card: the vector art floats on
-                          // glass instead of a flat coloured disc.
-                          GlassSurface(
+                          // Surface hero card: the vector art floats on
+                          // surface instead of a flat coloured disc.
+                          SurfaceSurface(
                             padding: const EdgeInsets.all(AppTokens.space24),
                             borderRadius: BorderRadius.circular(
                               AppTokens.radiusHero,

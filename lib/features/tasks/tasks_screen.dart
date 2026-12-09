@@ -7,14 +7,14 @@ import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/glass/glass.dart';
+import '../../shared/widgets/surface/surface.dart';
 import '../../shared/widgets/states.dart';
 
 /// Personal task manager (Phase 7 scope, local-only in Phase 1).
 /// Add with validation, toggle done, delete with confirmation.
 ///
-/// Phase 1.6: rows are frosted glass panels with priority and due-date
-/// indicators; the filter sheet and the delete/add dialogs are glass
+/// Phase 1.6: rows are surface surface panels with priority and due-date
+/// indicators; the filter sheet and the delete/add dialogs are surface
 /// overlays. Priorities and due dates are demo metadata derived from
 /// the seeded tasks (see [_priorityFor] / [_dueFor]); tasks added in
 /// the app are Medium priority with no due date until the task model
@@ -104,7 +104,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
   _PriorityFilter _priority = _PriorityFilter.all;
 
   Future<void> _showAddDialog(BuildContext context, WidgetRef ref) async {
-    final title = await GlassDialog.show<String>(
+    final title = await SurfaceDialog.show<String>(
       context,
       title: const Text('Add a task'),
       content: const _AddTaskForm(),
@@ -121,7 +121,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     String id,
     String title,
   ) async {
-    final confirmed = await GlassDialog.show<bool>(
+    final confirmed = await SurfaceDialog.show<bool>(
       context,
       title: const Text('Delete task?'),
       content: Text('"$title" will be removed from your list.'),
@@ -156,7 +156,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
       _status,
       _priority,
     ));
-    await showGlassBottomSheet<void>(
+    await showSurfaceBottomSheet<void>(
       context,
       title: 'Filter tasks',
       onApply: () {
@@ -247,12 +247,12 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
       };
       return matchesStatus && matchesPriority;
     }).toList();
-    // Inside the app shell: transparent so the shell's glass background
-    // shows through the frosted panels.
+    // Inside the app shell: transparent so the shell's surface background
+    // shows through the surface panels.
     return Scaffold(
       backgroundColor: Colors.transparent,
-      appBar: const GlassAppBar(title: Text('Tasks')),
-      floatingActionButton: GlassFloatingActionButton(
+      appBar: const SurfaceAppBar(title: Text('Tasks')),
+      floatingActionButton: SurfaceFloatingActionButton(
         icon: Icons.add,
         tooltip: 'Add task',
         onPressed: () => _showAddDialog(context, ref),
@@ -357,7 +357,7 @@ class _AllDoneBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return GlassCard(
+    return SurfaceCard(
       child: Row(
         children: [
           Container(
@@ -397,7 +397,7 @@ class _AllDoneBanner extends StatelessWidget {
 }
 
 /// One task row: checkbox, title, due date + priority badge, delete.
-/// The whole row is a frosted glass panel; swipe-to-delete (end to
+/// The whole row is a surface surface panel; swipe-to-delete (end to
 /// start) still works and asks for confirmation first.
 class _TaskRow extends StatelessWidget {
   const _TaskRow({
@@ -433,7 +433,7 @@ class _TaskRow extends StatelessWidget {
         onDelete();
         return false;
       },
-      child: GlassPanel(
+      child: SurfacePanel(
         padding: const EdgeInsets.symmetric(
           horizontal: AppTokens.space8,
           vertical: AppTokens.space8,
@@ -481,7 +481,7 @@ class _TaskRow extends StatelessWidget {
                           ),
                         ),
                       ),
-                      GlassStatusBadge(
+                      SurfaceStatusBadge(
                         tone: _toneFor(priority),
                         label: _priorityLabel(priority),
                         icon: _iconFor(priority),
@@ -503,7 +503,7 @@ class _TaskRow extends StatelessWidget {
   }
 }
 
-/// Add-task form shown inside the glass dialog. Owns its
+/// Add-task form shown inside the surface dialog. Owns its
 /// [TextEditingController] and disposes it in its own [State.dispose] —
 /// disposing it from the caller right after `showDialog` returns breaks
 /// the field while the pop animation runs.
@@ -543,7 +543,7 @@ class _AddTaskFormState extends State<_AddTaskForm> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        GlassInputField(
+        SurfaceInputField(
           controller: _controller,
           label: 'Task',
           hint: 'e.g. Revise chapter 5',

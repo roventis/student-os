@@ -7,7 +7,7 @@ import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/glass/glass.dart';
+import '../../shared/widgets/surface/surface.dart';
 import '../../shared/widgets/states.dart';
 import 'dashboard_widgets.dart';
 
@@ -32,7 +32,7 @@ class PrincipalDashboard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          GlassDashboardHeader(
+          SurfaceDashboardHeader(
             eyebrow: 'Principal',
             title: 'Good morning, Principal',
             subtitle: '${DemoData.institutionName} · Academic oversight',
@@ -48,7 +48,7 @@ class PrincipalDashboard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: GlassMetricCard(
+                child: SurfaceMetricCard(
                   label: 'Total students',
                   value: NumberFormat.decimalPattern(
                     'en_IN',
@@ -59,7 +59,7 @@ class PrincipalDashboard extends StatelessWidget {
               ),
               const SizedBox(width: AppTokens.space12),
               Expanded(
-                child: GlassMetricCard(
+                child: SurfaceMetricCard(
                   label: 'Faculty',
                   value: '${DemoData.totalFaculty}',
                   icon: Icons.group_outlined,
@@ -72,7 +72,7 @@ class PrincipalDashboard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: GlassMetricCard(
+                child: SurfaceMetricCard(
                   label: 'Attendance today',
                   value:
                       '${DemoData.institutionAttendance.toStringAsFixed(1)}%',
@@ -82,7 +82,7 @@ class PrincipalDashboard extends StatelessWidget {
               ),
               const SizedBox(width: AppTokens.space12),
               Expanded(
-                child: GlassMetricCard(
+                child: SurfaceMetricCard(
                   label: 'Fee collection',
                   value: '${DemoData.feeCollectedPercent.toStringAsFixed(0)}%',
                   icon: Icons.payments_outlined,
@@ -94,23 +94,23 @@ class PrincipalDashboard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: AppTokens.space24),
-          const GlassSectionHeader(title: 'Pending institutional actions'),
+          const SurfaceSectionHeader(title: 'Pending institutional actions'),
           const SizedBox(height: AppTokens.space12),
           for (final alert in DemoData.academicAlerts)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: GlassAlertRow(
+              child: SurfaceAlertRow(
                 text: alert,
-                trailing: const GlassStatusBadge(
+                trailing: const SurfaceStatusBadge(
                   tone: BadgeTone.warning,
                   label: 'Action needed',
                 ),
               ),
             ),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'Faculty activity'),
+          const SurfaceSectionHeader(title: 'Faculty activity'),
           const SizedBox(height: AppTokens.space12),
-          GlassCard(
+          SurfaceCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -122,7 +122,7 @@ class PrincipalDashboard extends StatelessWidget {
                         style: AppTypography.cardTitle,
                       ),
                     ),
-                    const GlassStatusBadge(
+                    const SurfaceStatusBadge(
                       tone: BadgeTone.warning,
                       label: '2 leave requests',
                     ),
@@ -141,14 +141,14 @@ class PrincipalDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'Performance trends'),
+          const SurfaceSectionHeader(title: 'Performance trends'),
           const SizedBox(height: AppTokens.space12),
-          GlassChartContainer(
+          SurfaceChartContainer(
             title: 'Performance snapshot',
             subtitle:
                 'Percentage (%) · current snapshot from demo data, not a '
                 'trend',
-            child: GlassBarChart(
+            child: SurfaceBarChart(
               maxValue: 100,
               semanticSummary:
                   'Performance snapshot, in percent: institution attendance '
@@ -158,18 +158,18 @@ class PrincipalDashboard extends StatelessWidget {
                   'collection '
                   '${DemoData.feeCollectedPercent.toStringAsFixed(0)}.',
               bars: [
-                GlassBarData(
+                SurfaceBarData(
                   label: 'Attendance',
                   value: DemoData.institutionAttendance,
                   displayValue:
                       '${DemoData.institutionAttendance.toStringAsFixed(1)}%',
                 ),
-                GlassBarData(
+                SurfaceBarData(
                   label: 'Class avg.',
                   value: DemoData.classAverage,
                   displayValue: '${DemoData.classAverage.toStringAsFixed(1)}%',
                 ),
-                GlassBarData(
+                SurfaceBarData(
                   label: 'Fees',
                   value: DemoData.feeCollectedPercent,
                   displayValue:
@@ -179,23 +179,23 @@ class PrincipalDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          GlassCard(
+          SurfaceCard(
             child: Column(
               children: [
-                GlassSummaryBar(
+                SurfaceSummaryBar(
                   label: 'Institution attendance',
                   value:
                       '${DemoData.institutionAttendance.toStringAsFixed(1)}%',
                   progress: DemoData.institutionAttendance / 100,
                 ),
                 const SizedBox(height: AppTokens.space16),
-                GlassSummaryBar(
+                SurfaceSummaryBar(
                   label: 'Class average · Section A (demo class)',
                   value: '${DemoData.classAverage.toStringAsFixed(1)}%',
                   progress: DemoData.classAverage / 100,
                 ),
                 const SizedBox(height: AppTokens.space16),
-                GlassSummaryBar(
+                SurfaceSummaryBar(
                   label: 'Fees collected',
                   value: '${DemoData.feeCollectedPercent.toStringAsFixed(0)}%',
                   progress: DemoData.feeCollectedPercent / 100,
@@ -212,9 +212,9 @@ class PrincipalDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          const GlassSectionHeader(title: 'Department comparison'),
+          const SurfaceSectionHeader(title: 'Department comparison'),
           const SizedBox(height: AppTokens.space12),
-          const GlassCard(
+          const SurfaceCard(
             child: EmptyState(
               icon: Icons.bar_chart_outlined,
               title: 'Department comparison not available in demo',
@@ -225,7 +225,7 @@ class PrincipalDashboard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: AppTokens.space12),
-          GlassSectionHeader(
+          SurfaceSectionHeader(
             title: 'Announcements',
             actionLabel: 'All',
             onAction: () => context.push('/notifications'),
@@ -234,7 +234,7 @@ class PrincipalDashboard extends StatelessWidget {
           for (final announcement in DemoData.announcements)
             Padding(
               padding: const EdgeInsets.only(bottom: AppTokens.space12),
-              child: GlassAnnouncementRow(
+              child: SurfaceAnnouncementRow(
                 title: announcement.title,
                 body: announcement.body,
                 date: announcement.date,

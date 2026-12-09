@@ -3,27 +3,27 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/theme/typography.dart';
 import '../cards.dart';
-import 'glass_surface.dart';
-import 'glass_tiles.dart';
+import 'surface_surface.dart';
+import 'surface_tiles.dart';
 
-/// Glass card: the standard glass content surface.
+/// Surface card: the standard surface content surface.
 ///
-/// [GlassVariant.primary] by default — prominent dashboard panels and
-/// hero cards. Use [GlassPanel] for smaller info surfaces. Optional
+/// [SurfaceVariant.primary] by default — prominent dashboard panels and
+/// hero cards. Use [SurfacePanel] for smaller info surfaces. Optional
 /// [onTap] (InkWell with a matching radius) and [semanticLabel], mirroring
 /// the [AppCard] API it replaces on redesigned screens.
-class GlassCard extends StatelessWidget {
-  const GlassCard({
+class SurfaceCard extends StatelessWidget {
+  const SurfaceCard({
     super.key,
     required this.child,
-    this.variant = GlassVariant.primary,
+    this.variant = SurfaceVariant.primary,
     this.padding = const EdgeInsets.all(AppTokens.space16),
     this.onTap,
     this.semanticLabel,
   });
 
   final Widget child;
-  final GlassVariant variant;
+  final SurfaceVariant variant;
   final EdgeInsetsGeometry padding;
   final VoidCallback? onTap;
 
@@ -33,7 +33,7 @@ class GlassCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassSurface(
+    return SurfaceSurface(
       variant: variant,
       padding: padding,
       onTap: onTap,
@@ -43,11 +43,11 @@ class GlassCard extends StatelessWidget {
   }
 }
 
-/// Glass panel: the smaller, calmer glass surface for info cards, tiles
-/// and list rows. [GlassVariant.secondary] with a 16dp radius and 12dp
-/// padding — the same API shape as [GlassCard], lighter material.
-class GlassPanel extends StatelessWidget {
-  const GlassPanel({
+/// Surface panel: the smaller, calmer surface surface for info cards, tiles
+/// and list rows. [SurfaceVariant.secondary] with a 16dp radius and 12dp
+/// padding — the same API shape as [SurfaceCard], lighter material.
+class SurfacePanel extends StatelessWidget {
+  const SurfacePanel({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(AppTokens.space12),
@@ -65,8 +65,8 @@ class GlassPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GlassSurface(
-      variant: GlassVariant.secondary,
+    return SurfaceSurface(
+      variant: SurfaceVariant.secondary,
       padding: padding,
       onTap: onTap,
       semanticLabel: semanticLabel,
@@ -75,12 +75,11 @@ class GlassPanel extends StatelessWidget {
   }
 }
 
-/// Glass metric card: icon chip, label, large tabular metric value,
-/// subtext and an optional delta chip. Mirrors the [DashboardMetricCard]
-/// API (same parameter names and meanings) on a [GlassVariant.primary]
-/// surface, so redesigned dashboards can swap the widget one-for-one.
-class GlassMetricCard extends StatelessWidget {
-  const GlassMetricCard({
+/// Surface metric card: icon chip, label, large tabular metric value,
+/// subtext and an optional delta chip, on a [SurfaceVariant.primary]
+/// surface.
+class SurfaceMetricCard extends StatelessWidget {
+  const SurfaceMetricCard({
     super.key,
     required this.icon,
     required this.label,
@@ -100,7 +99,7 @@ class GlassMetricCard extends StatelessWidget {
   final String? subtext;
 
   /// Optional delta chip text (e.g. "+12%"). Always paired with an icon
-  /// and text inside [GlassStatusBadge] — colour is never the sole signal.
+  /// and text inside [SurfaceStatusBadge] — colour is never the sole signal.
   final String? delta;
   final BadgeTone deltaTone;
   final VoidCallback? onTap;
@@ -110,7 +109,7 @@ class GlassMetricCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final color = accent ?? theme.colorScheme.primary;
-    return GlassCard(
+    return SurfaceCard(
       onTap: onTap,
       semanticLabel: subtext == null
           ? '$label: $value'
@@ -131,7 +130,7 @@ class GlassMetricCard extends StatelessWidget {
               ),
               const Spacer(),
               if (delta != null)
-                GlassStatusBadge(tone: deltaTone, label: delta!),
+                SurfaceStatusBadge(tone: deltaTone, label: delta!),
             ],
           ),
           const SizedBox(height: AppTokens.space12),
@@ -158,12 +157,12 @@ class GlassMetricCard extends StatelessWidget {
   }
 }
 
-/// Glass chart container: a titled glass panel that frames a chart or
+/// Surface chart container: a titled surface panel that frames a chart or
 /// other visualisation. The title is a semantics header; the chart child
 /// is the caller's widget (this library ships no charting — charts are
 /// drawn by the screen, inside this container).
-class GlassChartContainer extends StatelessWidget {
-  const GlassChartContainer({
+class SurfaceChartContainer extends StatelessWidget {
+  const SurfaceChartContainer({
     super.key,
     required this.title,
     required this.child,
@@ -181,7 +180,7 @@ class GlassChartContainer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return GlassCard(
+    return SurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

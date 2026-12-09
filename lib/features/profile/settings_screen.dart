@@ -7,17 +7,24 @@ import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/demo_banner.dart';
-import '../../shared/widgets/glass/glass.dart';
+import '../../shared/widgets/surface/surface.dart';
 
-/// Settings: theme (system/light/dark), glass mode (full/reduced),
-/// offline simulation toggle, and about. The offline toggle is a manual
-/// Phase 1 demo — a real connectivity check lands in Phase 11.
+/// Settings: theme (system/light/dark), offline simulation toggle, and
+/// about. The offline toggle is a manual Phase 1 demo — a real
+/// connectivity check lands in Phase 11.
 ///
-/// Every change confirms itself with a SnackBar, and the theme choice,
-/// glass choice and offline toggle persist exactly as implemented in
-/// Phase 1 (via [themeProvider] / [glassModeProvider] /
-/// [offlineProvider]). The glass choice is applied app-wide at once
-/// through the [GlassModeScope] installed by the app root.
+/// Every change confirms itself with a SnackBar, and the theme choice
+/// and offline toggle persist exactly as implemented in Phase 1 (via
+/// [themeProvider] / [offlineProvider]).
+///
+/// Phase 1.8 removed the "Glass effect" section outright: the surface
+/// system has no glass mode, so there is nothing to choose. The setting
+/// represented no legitimate user preference beyond the material itself
+/// (it was a performance/aesthetic fallback for blur, not a density or
+/// content choice); any future display preference (e.g. density)
+/// belongs to the Settings rebuild in the redesign wave, not to a
+/// leftover control. The orphaned `student_os.glass_mode`
+/// SharedPreferences key is removed once in `PrefsService.init`.
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
@@ -25,11 +32,6 @@ class SettingsScreen extends ConsumerWidget {
     AppThemeMode.system: Icons.settings_brightness_outlined,
     AppThemeMode.light: Icons.light_mode_outlined,
     AppThemeMode.dark: Icons.dark_mode_outlined,
-  };
-
-  static const _glassIcons = {
-    GlassMode.full: Icons.blur_on_outlined,
-    GlassMode.reduced: Icons.blur_off_outlined,
   };
 
   void _showFeedback(BuildContext context, String message) {
@@ -42,12 +44,11 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final mode = ref.watch(themeProvider);
-    final glassMode = ref.watch(glassModeProvider);
     final offline = ref.watch(offlineProvider);
     // Standalone route (outside the app shell), so the screen owns its
-    // glass scaffold and background.
-    return GlassScaffold(
-      appBar: const GlassAppBar(title: Text('Settings')),
+    // surface scaffold and background.
+    return SurfaceScaffold(
+      appBar: const SurfaceAppBar(title: Text('Settings')),
       body: ResponsiveBody(
         child: SingleChildScrollView(
           child: Column(
@@ -57,7 +58,7 @@ class SettingsScreen extends ConsumerWidget {
               const SizedBox(height: AppTokens.space16),
               SectionHeader(title: 'Appearance'),
               const SizedBox(height: AppTokens.space8),
-              GlassCard(
+              SurfaceCard(
                 child: RadioGroup<AppThemeMode>(
                   groupValue: mode,
                   onChanged: (value) {
@@ -79,41 +80,9 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: AppTokens.space24),
-              SectionHeader(title: 'Glass effect'),
-              const SizedBox(height: AppTokens.space8),
-              GlassCard(
-                child: RadioGroup<GlassMode>(
-                  groupValue: glassMode,
-                  onChanged: (value) {
-                    if (value != null) {
-                      ref.read(glassModeProvider.notifier).setMode(value);
-                      _showFeedback(context, 'Glass set to ${value.label}');
-                    }
-                  },
-                  child: Column(
-                    children: GlassMode.values.map((option) {
-                      return RadioListTile<GlassMode>(
-                        value: option,
-                        title: Text(option.label),
-                        subtitle: Text(
-                          option == GlassMode.full
-                              ? 'Frosted panels with blur'
-                              : 'Same layout, flat panels, no blur',
-                          style: AppTypography.bodySmall.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        secondary: Icon(_glassIcons[option]),
-                        contentPadding: EdgeInsets.zero,
-                      );
-                    }).toList(),
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppTokens.space24),
               SectionHeader(title: 'Connectivity'),
               const SizedBox(height: AppTokens.space8),
-              GlassCard(
+              SurfaceCard(
                 child: SwitchListTile(
                   value: offline,
                   title: const Text('Simulate offline (demo)'),
@@ -137,7 +106,7 @@ class SettingsScreen extends ConsumerWidget {
               const SizedBox(height: AppTokens.space24),
               SectionHeader(title: 'About'),
               const SizedBox(height: AppTokens.space8),
-              GlassCard(
+              SurfaceCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
