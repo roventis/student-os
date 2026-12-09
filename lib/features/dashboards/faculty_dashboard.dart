@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/demo_data.dart';
+import '../../core/models/demo_models.dart';
+import '../../core/models/user_role.dart';
+import '../../core/providers/dashboard_layout_provider.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
 import '../../shared/widgets/buttons.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
 import '../../shared/widgets/surface/surface.dart';
+import 'dashboard_customise_sheet.dart';
 import 'dashboard_widgets.dart';
 
 /// Faculty dashboard: built around the fast classroom workflow — one large
@@ -22,15 +27,22 @@ import 'dashboard_widgets.dart';
 /// header and its content, 12dp between list items) instead of the
 /// mixed 12/24 gaps the screen had.
 ///
+/// Wave 3b — personalization: like the student dashboard, the sections
+/// are built as a keyed map and rendered in the order (and visibility)
+/// of [dashboardLayoutProvider] for the faculty role. The "Up next"
+/// section renders nothing once the day's last class has ended, so it
+/// drops out of the visible list instead of leaving a gap.
+///
 /// All values come from [DemoData] and are labelled demo by [DemoBanner].
 /// Per-class attendance and per-subject attendance do not exist in demo
 /// data, so the attendance summary honestly shows the institution average.
-class FacultyDashboard extends StatelessWidget {
+class FacultyDashboard extends ConsumerWidget {
   const FacultyDashboard({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final layout = ref.watch(dashboardLayoutProvider(UserRole.faculty));
     final myClassesToday = DemoData.todaysClasses
         .where((cls) => cls.faculty == DemoData.facultyName)
         .toList();
@@ -51,6 +63,18 @@ class FacultyDashboard extends StatelessWidget {
     final loadSummary = DemoData.weekDays
         .map((day) => '$day: ${loadByDay[day]} classes')
         .join(', ');
+    final sections = _sections(
+      context,
+      theme,
+      myClassesToday: myClassesToday,
+      mySubjects: mySubjects,
+      nextClass: nextClass,
+      loadByDay: loadByDay,
+      loadSummary: loadSummary,
+    );
+    final visible = layout.visible
+        .where((key) => sections[key] != null)
+        .toList();
 
     return SingleChildScrollView(
       child: Column(
@@ -65,14 +89,41 @@ class FacultyDashboard extends StatelessWidget {
           const SizedBox(height: AppTokens.headerSpacing),
           const DemoBanner(),
           const SizedBox(height: AppTokens.headerSpacing),
-          SurfaceProfileCard(
-            name: DemoData.facultyName,
-            initials: 'MN',
-            subtitle: 'Associate Professor · Data Structures',
+          for (var i = 0; i < visible.length; i++) ...[
+            if (i > 0) const SizedBox(height: AppTokens.sectionSpacing),
+            sections[visible[i]]!,
+          ],
+          const SizedBox(height: AppTokens.sectionSpacing),
+          SecondaryButton(
+            label: 'Customise dashboard',
+            icon: Icons.tune_outlined,
+            fullWidth: true,
+            onPressed: () =>
+                showCustomiseDashboardSheet(context, ref, UserRole.faculty),
           ),
-          const SizedBox(height: AppTokens.space16),
-          if (nextClass != null)
-            SurfaceCard(
+        ],
+      ),
+    );
+  }
+
+  Map<String, Widget?> _sections(
+    BuildContext context,
+    ThemeData theme, {
+    required List<DemoClass> myClassesToday,
+    required Set<String> mySubjects,
+    required DemoClass? nextClass,
+    required Map<String, int> loadByDay,
+    required String loadSummary,
+  }) {
+    return {
+      'profile': SurfaceProfileCard(
+        name: DemoData.facultyName,
+        initials: 'MN',
+        subtitle: 'Associate Professor · Data Structures',
+      ),
+      'upNext': nextClass == null
+          ? null
+          : SurfaceCard(
               semanticLabel:
                   'Up next, mark attendance: ${nextClass.subject}, '
                   '${nextClass.start} to ${nextClass.end}, ${nextClass.room}',
@@ -106,29 +157,30 @@ class FacultyDashboard extends StatelessWidget {
                 ],
               ),
             ),
-          const SizedBox(height: AppTokens.sectionSpacing),
-          Row(
-            children: [
-              Expanded(
-                child: SurfaceMetricCard(
-                  label: 'Pending evaluations',
-                  value: '${DemoData.pendingEvaluations}',
-                  icon: Icons.rate_review_outlined,
-                  subtext: 'Mid-term answer scripts',
-                ),
-              ),
-              const SizedBox(width: AppTokens.space12),
-              Expanded(
-                child: SurfaceMetricCard(
-                  label: 'Assignments to review',
-                  value: '${DemoData.assignmentsToReview}',
-                  icon: Icons.assignment_outlined,
-                  subtext: 'Submitted this week',
-                ),
-              ),
-            ],
+      'metrics': Row(
+        children: [
+          Expanded(
+            child: SurfaceMetricCard(
+              label: 'Pending evaluations',
+              value: '${DemoData.pendingEvaluations}',
+              icon: Icons.rate_review_outlined,
+              subtext: 'Mid-term answer scripts',
+            ),
           ),
-          const SizedBox(height: AppTokens.sectionSpacing),
+          const SizedBox(width: AppTokens.space12),
+          Expanded(
+            child: SurfaceMetricCard(
+              label: 'Assignments to review',
+              value: '${DemoData.assignmentsToReview}',
+              icon: Icons.assignment_outlined,
+              subtext: 'Submitted this week',
+            ),
+          ),
+        ],
+      ),
+      'schedule': Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           const SurfaceSectionHeader(title: "Today's teaching schedule"),
           const SizedBox(height: AppTokens.space12),
           for (final cls in myClassesToday)
@@ -147,7 +199,11 @@ class FacultyDashboard extends StatelessWidget {
                 ),
               ),
             ),
-          const SizedBox(height: AppTokens.sectionSpacing),
+        ],
+      ),
+      'subjects': Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           const SurfaceSectionHeader(title: 'Assigned subjects'),
           const SizedBox(height: AppTokens.space12),
           for (final subject in mySubjects)
@@ -158,7 +214,11 @@ class FacultyDashboard extends StatelessWidget {
                 detail: 'B.Tech CSE · Semester 4',
               ),
             ),
-          const SizedBox(height: AppTokens.sectionSpacing),
+        ],
+      ),
+      'attendance': Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           const SurfaceSectionHeader(title: 'Attendance summary'),
           const SizedBox(height: AppTokens.space12),
           SurfaceCard(
@@ -198,7 +258,11 @@ class FacultyDashboard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.sectionSpacing),
+        ],
+      ),
+      'reviews': Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           const SurfaceSectionHeader(title: 'Pending assignment reviews'),
           const SizedBox(height: AppTokens.space12),
           for (final assignment in DemoData.upcomingAssignments)
@@ -218,11 +282,19 @@ class FacultyDashboard extends StatelessWidget {
                     : BadgeTone.neutral,
               ),
             ),
-          const SizedBox(height: AppTokens.sectionSpacing),
+        ],
+      ),
+      'exams': Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           const SurfaceSectionHeader(title: 'Upcoming examinations'),
           const SizedBox(height: AppTokens.space12),
           const SurfaceExamCountdownCard(),
-          const SizedBox(height: AppTokens.sectionSpacing),
+        ],
+      ),
+      'performance': Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           const SurfaceSectionHeader(title: 'Class performance'),
           const SizedBox(height: AppTokens.space12),
           SurfaceCard(
@@ -297,7 +369,11 @@ class FacultyDashboard extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.sectionSpacing),
+        ],
+      ),
+      'students': Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           const SurfaceSectionHeader(title: 'Students in Section A'),
           const SizedBox(height: AppTokens.space12),
           SurfaceCard(
@@ -357,6 +433,6 @@ class FacultyDashboard extends StatelessWidget {
           ),
         ],
       ),
-    );
+    };
   }
 }

@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/demo_data.dart';
 import '../../core/models/demo_models.dart';
+import '../../core/models/user_role.dart';
+import '../../core/providers/dashboard_layout_provider.dart';
 import '../../core/providers/schedule_provider.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/theme/typography.dart';
@@ -12,6 +14,7 @@ import '../../shared/widgets/buttons.dart';
 import '../../shared/widgets/cards.dart';
 import '../../shared/widgets/demo_banner.dart';
 import '../../shared/widgets/surface/surface.dart';
+import 'dashboard_customise_sheet.dart';
 import 'dashboard_widgets.dart';
 
 /// Student dashboard (flagship), Phase 1.8 wave 3a.
@@ -27,6 +30,12 @@ import 'dashboard_widgets.dart';
 /// quick actions. Summaries, lists and sections — not a grid of
 /// oversized cards.
 ///
+/// Wave 3b — personalization: the sections are built as a keyed map
+/// and rendered in the order (and visibility) of
+/// [dashboardLayoutProvider] for the student role, so the "Customise
+/// dashboard" sheet can hide/reorder them. The default order is the
+/// brief-§6 order above, and every section is shown by default.
+///
 /// All values come from [DemoData] and are labelled demo by [DemoBanner];
 /// nothing here is a real record. Subject "progress" is the linked
 /// student's latest demo marks; focus-session counts do not exist in demo
@@ -39,6 +48,7 @@ class StudentDashboard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final now = ref.watch(scheduleNowProvider);
+    final layout = ref.watch(dashboardLayoutProvider(UserRole.student));
     final pct = attendancePercentage(
       attended: DemoData.attendanceAttended,
       total: DemoData.attendanceTotal,
@@ -49,6 +59,16 @@ class StudentDashboard extends ConsumerWidget {
         .map((m) => '${m.subject} ${m.score} out of ${m.total}')
         .join(', ');
     final nextClass = _nextClass(now);
+    final sections = _sections(
+      context,
+      theme,
+      nextClass: nextClass,
+      pct: pct,
+      tasks: tasks,
+      remainingTasks: remainingTasks,
+      marksSummary: marksSummary,
+    );
+    final visible = layout.visible.where(sections.containsKey).toList();
 
     return SingleChildScrollView(
       child: Column(
@@ -63,8 +83,37 @@ class StudentDashboard extends ConsumerWidget {
           const SizedBox(height: AppTokens.headerSpacing),
           const DemoBanner(),
           const SizedBox(height: AppTokens.headerSpacing),
-          _UpNextCard(nextClass: nextClass),
+          for (var i = 0; i < visible.length; i++) ...[
+            if (i > 0) const SizedBox(height: AppTokens.sectionSpacing),
+            sections[visible[i]]!,
+          ],
           const SizedBox(height: AppTokens.sectionSpacing),
+          SecondaryButton(
+            label: 'Customise dashboard',
+            icon: Icons.tune_outlined,
+            fullWidth: true,
+            onPressed: () =>
+                showCustomiseDashboardSheet(context, ref, UserRole.student),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Map<String, Widget> _sections(
+    BuildContext context,
+    ThemeData theme, {
+    required DemoClass? nextClass,
+    required double pct,
+    required List<DemoTaskItem> tasks,
+    required int remainingTasks,
+    required String marksSummary,
+  }) {
+    return {
+      'upNext': _UpNextCard(nextClass: nextClass),
+      'academicSummary': Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           const SurfaceSectionHeader(title: 'Academic summary'),
           const SizedBox(height: AppTokens.space12),
           SurfaceChartContainer(
@@ -83,7 +132,11 @@ class StudentDashboard extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.sectionSpacing),
+        ],
+      ),
+      'todaysClasses': Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           SurfaceSectionHeader(
             title: "Today's classes",
             actionLabel: 'Schedule',
@@ -102,7 +155,11 @@ class StudentDashboard extends ConsumerWidget {
                 isCurrent: nextClass == DemoData.todaysClasses[i],
               ),
             ),
-          const SizedBox(height: AppTokens.sectionSpacing),
+        ],
+      ),
+      'assignments': Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           SurfaceSectionHeader(
             title: 'Upcoming assignments',
             actionLabel: 'Tasks',
@@ -128,7 +185,11 @@ class StudentDashboard extends ConsumerWidget {
                     : BadgeTone.neutral,
               ),
             ),
-          const SizedBox(height: AppTokens.space12),
+        ],
+      ),
+      'studyPlanner': Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           const SurfaceSectionHeader(title: 'Study planner'),
           const SizedBox(height: AppTokens.space12),
           SurfaceCard(
@@ -170,7 +231,11 @@ class StudentDashboard extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.sectionSpacing),
+        ],
+      ),
+      'attendance': Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           const SurfaceSectionHeader(title: 'Attendance summary'),
           const SizedBox(height: AppTokens.space12),
           SurfaceCard(
@@ -211,11 +276,19 @@ class StudentDashboard extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.sectionSpacing),
+        ],
+      ),
+      'assessments': Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           const SurfaceSectionHeader(title: 'Upcoming assessments'),
           const SizedBox(height: AppTokens.space12),
           const SurfaceExamCountdownCard(),
-          const SizedBox(height: AppTokens.sectionSpacing),
+        ],
+      ),
+      'productivity': Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           const SurfaceSectionHeader(title: 'Productivity'),
           const SizedBox(height: AppTokens.space12),
           SurfaceCard(
@@ -314,55 +387,55 @@ class StudentDashboard extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: AppTokens.sectionSpacing),
-          SurfaceCard(
-            onTap: () => context.go('/ai'),
-            semanticLabel:
-                'AI Study Assistant. Backend not connected yet, replies '
-                'are canned in Phase 1.',
-            child: Row(
-              children: [
-                Container(
-                  width: 48,
-                  height: 48,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primary,
-                    borderRadius: BorderRadius.circular(AppTokens.radiusS),
-                  ),
-                  child: Icon(
-                    Icons.auto_awesome,
-                    color: theme.colorScheme.onPrimary,
-                  ),
-                ),
-                const SizedBox(width: AppTokens.space16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'AI Study Assistant',
-                        style: AppTypography.cardTitle,
-                      ),
-                      const SizedBox(height: AppTokens.space4),
-                      Text(
-                        'Ask about a concept, get a revision plan. '
-                        'Backend not connected yet — replies are canned '
-                        'in Phase 1.',
-                        style: AppTypography.bodySmall.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Icon(
-                  Icons.chevron_right,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ],
+        ],
+      ),
+      'aiAssistant': SurfaceCard(
+        onTap: () => context.go('/ai'),
+        semanticLabel:
+            'AI Study Assistant. Backend not connected yet, replies '
+            'are canned in Phase 1.',
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.primary,
+                borderRadius: BorderRadius.circular(AppTokens.radiusS),
+              ),
+              child: Icon(
+                Icons.auto_awesome,
+                color: theme.colorScheme.onPrimary,
+              ),
             ),
-          ),
-          const SizedBox(height: AppTokens.sectionSpacing),
+            const SizedBox(width: AppTokens.space16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('AI Study Assistant', style: AppTypography.cardTitle),
+                  const SizedBox(height: AppTokens.space4),
+                  Text(
+                    'Ask about a concept, get a revision plan. '
+                    'Backend not connected yet — replies are canned '
+                    'in Phase 1.',
+                    style: AppTypography.bodySmall.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(
+              Icons.chevron_right,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ],
+        ),
+      ),
+      'announcements': Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           const SurfaceSectionHeader(title: 'Announcements'),
           const SizedBox(height: AppTokens.space12),
           for (final announcement in DemoData.announcements)
@@ -375,13 +448,17 @@ class StudentDashboard extends ConsumerWidget {
                 category: announcement.tag,
               ),
             ),
-          const SizedBox(height: AppTokens.sectionSpacing),
+        ],
+      ),
+      'quickActions': Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           const SurfaceSectionHeader(title: 'Quick actions'),
           const SizedBox(height: AppTokens.space12),
           _QuickActions(),
         ],
       ),
-    );
+    };
   }
 }
 

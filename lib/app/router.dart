@@ -9,12 +9,14 @@ import '../core/providers/tasks_provider.dart';
 import '../features/ai_assistant/ai_screen.dart';
 import '../features/attendance/attendance_marking_screen.dart';
 import '../features/dashboards/home_screen.dart';
+import '../features/notifications/notification_detail_screen.dart';
 import '../features/notifications/notifications_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/onboarding/role_picker_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/profile/settings_screen.dart';
 import '../features/schedule/schedule_screen.dart';
+import '../features/search/search_screen.dart';
 import '../features/tasks/tasks_screen.dart';
 import '../shared/widgets/demo_banner.dart';
 import '../shared/widgets/surface/surface.dart';
@@ -98,6 +100,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/notifications',
         builder: (context, state) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/notification/:index',
+        builder: (context, state) {
+          final index = int.tryParse(state.pathParameters['index'] ?? '');
+          if (index == null) return const NotificationsScreen();
+          return NotificationDetailScreen(index: index);
+        },
+      ),
+      GoRoute(
+        path: '/search',
+        builder: (context, state) => const SearchScreen(),
       ),
       GoRoute(
         path: '/attendance-mark',

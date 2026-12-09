@@ -36,12 +36,12 @@ class DashboardLayout {
     );
   }
 
-  Map<String, Object> toJson() => {
-    'order': order,
-    'hidden': hidden.toList(),
-  };
+  Map<String, Object> toJson() => {'order': order, 'hidden': hidden.toList()};
 
-  static DashboardLayout fromJson(Map<String, Object?> json, List<String> defaults) {
+  static DashboardLayout fromJson(
+    Map<String, Object?> json,
+    List<String> defaults,
+  ) {
     final storedOrder = (json['order'] as List?)
         ?.whereType<String>()
         .where(defaults.contains)
@@ -109,7 +109,8 @@ class DashboardSections {
   }
 }
 
-class DashboardLayoutNotifier extends FamilyNotifier<DashboardLayout, UserRole> {
+class DashboardLayoutNotifier
+    extends FamilyNotifier<DashboardLayout, UserRole> {
   UserRole get role => arg;
 
   String get _key => 'student_os.dashboard_layout.${role.name}';
@@ -134,6 +135,13 @@ class DashboardLayoutNotifier extends FamilyNotifier<DashboardLayout, UserRole> 
 
   Future<void> _save() async {
     await PrefsService.setString(_key, jsonEncode(state.toJson()));
+  }
+
+  /// Replaces the whole layout at once (used by the customise sheet's
+  /// Apply, which stages order + hidden set together).
+  Future<void> apply(DashboardLayout layout) async {
+    state = layout;
+    await _save();
   }
 
   Future<void> setVisible(String key, bool visible) async {
@@ -166,8 +174,7 @@ class DashboardLayoutNotifier extends FamilyNotifier<DashboardLayout, UserRole> 
   }
 }
 
-final dashboardLayoutProvider = NotifierProvider.family<
-  DashboardLayoutNotifier,
-  DashboardLayout,
-  UserRole
->(DashboardLayoutNotifier.new);
+final dashboardLayoutProvider =
+    NotifierProvider.family<DashboardLayoutNotifier, DashboardLayout, UserRole>(
+      DashboardLayoutNotifier.new,
+    );

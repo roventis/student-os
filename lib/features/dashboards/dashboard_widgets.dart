@@ -150,8 +150,9 @@ class SurfaceDashboardHeader extends StatelessWidget {
 /// Every dashboard now renders the same structure, in the same order:
 /// eyebrow (role) + greeting title (semantics header) + a subtitle of
 /// "date · context", with the same trailing actions on the right: a
-/// notifications button (tooltip "Notifications") and an avatar button
-/// (tooltip "Open profile"). The date comes from
+/// search button (tooltip "Search", wave 3b — opens the global search),
+/// a notifications button (tooltip "Notifications") and an avatar
+/// button (tooltip "Open profile"). The date comes from
 /// [scheduleNowProvider] — the device clock in production, the fixed
 /// Wednesday 2026-12-09 08:33 in tests — so the header is deterministic
 /// in goldens and honest on a device.
@@ -190,6 +191,12 @@ class DashboardHeader extends ConsumerWidget {
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
+          IconButton(
+            icon: const Icon(Icons.search),
+            tooltip: 'Search',
+            onPressed: () => context.push('/search'),
+          ),
+          const SizedBox(width: AppTokens.space8),
           IconButton(
             icon: const Icon(Icons.notifications_outlined),
             tooltip: 'Notifications',
