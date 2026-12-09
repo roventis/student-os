@@ -3,7 +3,7 @@
 #
 # Run by .github/workflows/android-emulator-qa.yml inside the
 # ReactiveCircus android-emulator-runner step, with the emulator already
-# booted and adb connected. The APK (StudentOS-0.1.0-glassmorphic-debug.apk)
+# booted and adb connected. The APK (StudentOS-0.1.0-surface-debug.apk)
 # is built earlier in the same job.
 #
 # NOTE: this lives in a file instead of an inline `script:` block because
@@ -31,7 +31,7 @@ flutter test integration_test/app_test.dart
 flutter drive --driver=test_driver/integration_driver.dart --target=integration_test/screenshots_test.dart
 
 # (b) Install the debug APK built earlier in this job.
-adb install -r StudentOS-0.1.0-glassmorphic-debug.apk
+adb install -r StudentOS-0.1.0-surface-debug.apk
 
 # (c) Launch the app and prove its process is alive.
 adb shell am start -n com.roventis.student_os/.MainActivity

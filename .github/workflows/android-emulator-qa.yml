@@ -127,14 +127,14 @@ jobs:
         run: flutter build apk --debug
 
       - name: Copy APK to QA name
-        run: cp build/app/outputs/flutter-apk/app-debug.apk StudentOS-0.1.0-glassmorphic-debug.apk
+        run: cp build/app/outputs/flutter-apk/app-debug.apk StudentOS-0.1.0-surface-debug.apk
 
       - name: Upload APK
         # actions/upload-artifact@v4 -> v4.6.2 (2025-03-19). Verified.
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: StudentOS-0.1.0-glassmorphic-debug
-          path: StudentOS-0.1.0-glassmorphic-debug.apk
+          name: StudentOS-0.1.0-surface-debug
+          path: StudentOS-0.1.0-surface-debug.apk
           retention-days: 30
 
       - name: Enable KVM
