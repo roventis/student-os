@@ -261,7 +261,17 @@ void main() {
       await tester.tap(find.text('Weekly'));
       await tester.pumpAndSettle();
       expect(find.text('Tue'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('Fri'), 200);
+      // The schedule screen has two scrollables (the horizontal
+      // subject-chip row and the weekly list), so scope the scroll to
+      // the keyed weekly list.
+      await tester.scrollUntilVisible(
+        find.text('Fri'),
+        200,
+        scrollable: find.descendant(
+          of: find.byKey(const ValueKey('schedule-weekly-list')),
+          matching: find.byType(Scrollable),
+        ),
+      );
       expect(find.text('Fri'), findsOneWidget);
 
       await tester.tap(find.text('Daily'));
