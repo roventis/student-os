@@ -408,6 +408,10 @@ void main() {
         await pumpApp(tester);
         await tapNav(tester, 4);
         await tester.tap(find.text('Notifications'));
+        // The screen simulates a 500ms load; pumpAndSettle alone never
+        // fires it (same convention as pumpApp/tapNav/pickRole above),
+        // so advance past it explicitly before settling.
+        await tester.pump(const Duration(milliseconds: 700));
         await tester.pumpAndSettle();
         expect(find.text('Notifications'), findsOneWidget);
         expect(find.text('Mid-term timetable published'), findsOneWidget);
